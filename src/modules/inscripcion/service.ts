@@ -5,7 +5,6 @@ import { entorno } from "@/shared/config/env";
 import { estadoConvocatoria } from "@/shared/config/convocatoria";
 import type { PaisSlug } from "@/shared/config/paises";
 import { hashIp } from "@/shared/security/hash";
-import { notificador } from "@/shared/notificaciones/notificador";
 import { hoyIso } from "@/shared/validation/fechas";
 import { calcularAlertas } from "./alertas";
 import type { DefinicionPais } from "./config/tipos";
@@ -25,7 +24,7 @@ export type ContextoEnvio = {
 };
 
 export type ResultadoRegistro =
-  | { ok: true; radicado: string; nombres: string; yaExistia: boolean }
+  | { ok: true; id: string; radicado: string; nombres: string; yaExistia: boolean }
   | { ok: false; error: "cerrada" | "mantenimiento" | "no_disponible" }
   | { ok: false; error: "datos_invalidos"; errores: Record<string, string>; paso?: string }
   | { ok: false; error: "duplicado" };
@@ -79,7 +78,7 @@ export async function registrar(pais: PaisSlug, entrada: unknown, ctx: ContextoE
   if (ctx.idempotencia) {
     const previo = await repo.buscarPorIdempotencia(ctx.idempotencia);
     if (previo && previo.documento === datos.documento && previo.tipoDocumento === datos.tipoDocumento) {
-      return { ok: true, radicado: previo.radicado, nombres: previo.nombres, yaExistia: true };
+      return { ok: true, id: previo._id.toHexString(), radicado: previo.radicado, nombres: previo.nombres, yaExistia: true };
     }
   }
 
@@ -111,14 +110,14 @@ export async function registrar(pais: PaisSlug, entrada: unknown, ctx: ContextoE
 
     const res = await repo.insertar(doc);
     if (res.ok) {
-      await notificador().inscripcionRegistrada({ radicado: doc.radicado, pais, nombres: doc.nombres, correo: doc.correo, correoAcudiente: doc.acudiente?.correo });
-      return { ok: true, radicado: doc.radicado, nombres: doc.nombres, yaExistia: false };
+      // El correo de confirmación lo dispara la ruta después de responder (correo/service.ts).
+      return { ok: true, id: _id.toHexString(), radicado: doc.radicado, nombres: doc.nombres, yaExistia: false };
     }
     if (res.motivo === "radicado") continue;
     // Choque de documento o de idempotencia: ¿es el mismo envío repetido (doble clic que llegó a la vez)?
     const existente = await repo.buscarPorDocumento(convocatoria, pais, datos.tipoDocumento, datos.documento);
     if (existente && ctx.idempotencia && existente.idempotencia === ctx.idempotencia) {
-      return { ok: true, radicado: existente.radicado, nombres: existente.nombres, yaExistia: true };
+      return { ok: true, id: existente._id.toHexString(), radicado: existente.radicado, nombres: existente.nombres, yaExistia: true };
     }
     return { ok: false, error: "duplicado" };
   }

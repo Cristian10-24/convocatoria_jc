@@ -1,13 +1,16 @@
 // POST /api/inscripciones: recibe una inscripción del formulario público.
 // Orden (de lo más barato a lo más caro): mismo origen → tamaño y forma → señales antibots → rate limit por IP
 // → Turnstile → reglas de negocio y guardado (service.ts). Responde siempre JSON y nunca se guarda en caché.
+// El correo de confirmación sale después de responder (after): nunca demora ni hace fallar la inscripción.
 import { NextResponse } from "next/server";
 import { entorno } from "@/shared/config/env";
 import { errorJson, ipCliente, leerCuerpo, mismoOrigen } from "@/shared/http/peticion";
+import { enSegundoPlano } from "@/shared/http/segundoPlano";
 import { senalBot, CAMPO_TRAMPA } from "@/shared/security/antibots";
 import { consumir } from "@/shared/security/rateLimit";
 import { verificarTurnstile } from "@/shared/security/turnstile";
 import { SobreEnvio, type RespuestaExito } from "@/modules/inscripcion/api";
+import { confirmarInscripcion } from "@/modules/inscripcion/correo/service";
 import { registrar } from "@/modules/inscripcion/service";
 
 export async function POST(req: Request): Promise<NextResponse> {
@@ -50,6 +53,8 @@ export async function POST(req: Request): Promise<NextResponse> {
       }
       return errorJson(409, r.error);
     }
+    // Correo de confirmación: después de responder. Si es un reintento, no se duplica (registro único).
+    enSegundoPlano("correo", () => confirmarInscripcion(r.id));
     const cuerpoOk: RespuestaExito = { radicado: r.radicado, nombres: r.nombres, yaExistia: r.yaExistia };
     return NextResponse.json(cuerpoOk, { status: r.yaExistia ? 200 : 201, headers: { "Cache-Control": "no-store" } });
   } catch (e) {

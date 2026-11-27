@@ -18,7 +18,7 @@ export const fuerte = (t: string) => `<strong style="color:${COLORES.marino};">$
 
 /** Recuadro destacado (p. ej. el número de inscripción). */
 export const destacado = (rotulo: string, valor: string) =>
-  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;"><tr><td style="background:${COLORES.durazno};border:1px solid ${COLORES.borde};border-left:4px solid ${COLORES.naranja};border-radius:8px;padding:16px 20px;font-family:${FUENTE};">` +
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;"><tr><td style="background:${COLORES.durazno};border:1px solid ${COLORES.borde};border-radius:12px;padding:16px 20px;text-align:center;font-family:${FUENTE};">` +
   `<div style="font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:${COLORES.gris};">${escapar(rotulo)}</div>` +
   `<div style="font-size:24px;font-weight:700;color:${COLORES.marino};letter-spacing:.02em;margin-top:4px;">${escapar(valor)}</div></td></tr></table>`;
 

@@ -20,6 +20,14 @@ export const CONTACTO_CORREO = {
   porPais: {} as Partial<Record<PaisSlug, { telefono?: string }>>,
 };
 
+/**
+ * Cuándo inicia la segunda fase en cada país (va en el paso 2: "A {segundaFase} inicia la segunda fase…").
+ * Un país sin valor muestra el paso 2 sin fecha.
+ */
+export const SEGUNDA_FASE: Partial<Record<PaisSlug, string>> = {
+  uy: "mediados de febrero de 2027",
+};
+
 /** Singular de la etapa para el correo. */
 const ETAPA_SINGULAR: Record<Etapa, string> = { inscripciones: "inscripción", preinscripciones: "preinscripción" };
 
@@ -39,11 +47,21 @@ export const TEXTOS_CORREO = {
       tu: "Guarda este número: para cualquier consulta puedes usarlo, o tu número de documento, escribiéndonos.",
       vos: "Guardá este número: para cualquier consulta podés usarlo, o tu número de documento, escribiéndonos.",
     },
-    pasos: [
-      "Revisamos tu {etapa} y validamos que cumplas los requisitos.",
-      { tu: "Te contactaremos por WhatsApp o correo con los siguientes pasos.", vos: "Te vamos a contactar por WhatsApp o correo con los siguientes pasos." },
-      { tu: "El programa inicia en marzo de {anio}: el cronograma te llegará por correo.", vos: "El programa inicia en marzo de {anio}: el cronograma te va a llegar por correo." },
-    ],
+    pasos: {
+      revision: { tu: "Revisamos tu {etapa} y validamos que cumplas los requisitos.", vos: "Revisamos tu {etapa} y validamos que cumplás los requisitos." },
+      contacto: {
+        // {segundaFase}: valor del país en SEGUNDA_FASE. Sin fecha se usa `sinFecha`.
+        conFecha: {
+          tu: "A {segundaFase} inicia la segunda fase: en ese momento te contactaremos por WhatsApp o correo para indicarte cuál es el siguiente paso.",
+          vos: "A {segundaFase} inicia la segunda fase: en ese momento te vamos a contactar por WhatsApp o correo para indicarte cuál es el siguiente paso.",
+        },
+        sinFecha: {
+          tu: "Te contactaremos por WhatsApp o correo para indicarte cuál es el siguiente paso.",
+          vos: "Te vamos a contactar por WhatsApp o correo para indicarte cuál es el siguiente paso.",
+        },
+      },
+      inicio: "El programa inicia en marzo de {anio}.",
+    },
     legal: {
       tu: "Recibes este correo porque te inscribiste en la convocatoria Jóvenes creaTIvos. Fundación ROFÉ.",
       vos: "Recibís este correo porque te inscribiste en la convocatoria Jóvenes creaTIvos. Fundación ROFÉ.",
@@ -62,11 +80,14 @@ export const TEXTOS_CORREO = {
       tu: "Para cualquier consulta sobre esta {etapa}, escríbenos indicando este número.",
       vos: "Para cualquier consulta sobre esta {etapa}, escribinos indicando este número.",
     },
-    pasos: [
-      "Revisamos la {etapa} y validamos los requisitos.",
-      { tu: "Contactaremos a {nombre} por WhatsApp o correo con los siguientes pasos.", vos: "Vamos a contactar a {nombre} por WhatsApp o correo con los siguientes pasos." },
-      "El programa inicia en marzo de {anio}.",
-    ],
+    pasos: {
+      revision: "Revisamos la {etapa} y validamos los requisitos.",
+      contacto: {
+        conFecha: "A {segundaFase} inicia la segunda fase: en ese momento contactaremos a {nombre} por WhatsApp o correo para indicarle el siguiente paso.",
+        sinFecha: "Contactaremos a {nombre} por WhatsApp o correo para indicarle el siguiente paso.",
+      },
+      inicio: "El programa inicia en marzo de {anio}.",
+    },
     legal: {
       tu: "Recibes este correo porque tu dirección figura como la del adulto responsable en una inscripción a la convocatoria Jóvenes creaTIvos. Fundación ROFÉ.",
       vos: "Recibís este correo porque tu dirección figura como la del adulto responsable en una inscripción a la convocatoria Jóvenes creaTIvos. Fundación ROFÉ.",
@@ -104,11 +125,12 @@ export type DatosConfirmacion = {
 export function correoConfirmacion(d: DatosConfirmacion, sitio = urlSitio()): Correo {
   const T = d.destinatario === "adulto" ? TEXTOS_CORREO.adulto : TEXTOS_CORREO.persona;
   const etapa = ETAPA_SINGULAR[d.etapa];
-  const v = { etapa, pais: d.pais, anio: d.anio, radicado: d.radicado, nombre: d.nombre, adulto: d.adulto ?? "" };
+  const segundaFase = SEGUNDA_FASE[d.paisSlug];
+  const v = { etapa, pais: d.pais, anio: d.anio, radicado: d.radicado, nombre: d.nombre, adulto: d.adulto ?? "", segundaFase: segundaFase ?? "" };
   const tx = (x: Txt | string) => llenar(t(x, d.trato), v);
   const rotulo = tx(TEXTOS_CORREO.rotuloNumero);
   const rotuloMayus = rotulo.charAt(0).toUpperCase() + rotulo.slice(1);
-  const listaPasos = T.pasos.map(tx);
+  const listaPasos = [T.pasos.revision, segundaFase ? T.pasos.contacto.conFecha : T.pasos.contacto.sinFecha, T.pasos.inicio].map(tx);
   const enlace = `${sitio}/${SEGMENTO_URL[d.paisSlug]}`;
   const textoBoton = t(TEXTOS_CORREO.boton, d.trato);
   const pie: Pie = {

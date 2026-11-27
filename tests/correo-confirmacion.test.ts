@@ -203,6 +203,41 @@ describe("plantilla", () => {
     expect(c.html).toContain("Conoce el programa");
   });
 
+  const uy = { ...base, etapa: "preinscripciones" as const, paisSlug: "uy" as const, pais: "Uruguay", trato: "vos" as const };
+  const pasosDe = (texto: string) => texto.split("\n").filter((l) => /^\d\. /.test(l));
+
+  it("próximos pasos de Uruguay (vos): segunda fase con fecha, «cumplás» y «te vamos a contactar»", () => {
+    const c = correoConfirmacion({ ...uy, destinatario: "persona" });
+    expect(pasosDe(c.texto)).toEqual([
+      "1. Revisamos tu preinscripción y validamos que cumplás los requisitos.",
+      "2. A mediados de febrero de 2027 inicia la segunda fase: en ese momento te vamos a contactar por WhatsApp o correo para indicarte cuál es el siguiente paso.",
+      "3. El programa inicia en marzo de 2027.",
+    ]);
+    expect(c.html).toContain("A mediados de febrero de 2027 inicia la segunda fase");
+    expect(c.html).toContain("validamos que cumplás los requisitos");
+  });
+
+  it("próximos pasos de un país sin fecha de segunda fase (tú): «cumplas» y «te contactaremos», sin fecha", () => {
+    const c = correoConfirmacion({ ...base, destinatario: "persona", trato: "tu" });
+    expect(pasosDe(c.texto)).toEqual([
+      "1. Revisamos tu inscripción y validamos que cumplas los requisitos.",
+      "2. Te contactaremos por WhatsApp o correo para indicarte cuál es el siguiente paso.",
+      "3. El programa inicia en marzo de 2027.",
+    ]);
+    expect(c.texto).not.toContain("segunda fase");
+    expect(c.html).not.toContain("segunda fase");
+  });
+
+  it("próximos pasos del adulto responsable: con fecha en Uruguay y sin fecha en los demás", () => {
+    const conFecha = correoConfirmacion({ ...uy, destinatario: "adulto", adulto: "Laura" });
+    expect(pasosDe(conFecha.texto)[1]).toBe(
+      "2. A mediados de febrero de 2027 inicia la segunda fase: en ese momento contactaremos a Ana por WhatsApp o correo para indicarle el siguiente paso.",
+    );
+    const sinFecha = correoConfirmacion({ ...base, destinatario: "adulto", trato: "tu", adulto: "Laura" });
+    expect(pasosDe(sinFecha.texto)[1]).toBe("2. Contactaremos a Ana por WhatsApp o correo para indicarle el siguiente paso.");
+    expect(sinFecha.html).toContain("Contactaremos a Ana por WhatsApp o correo para indicarle el siguiente paso.");
+  });
+
   it("escapa el HTML de los datos", () => {
     const c = correoConfirmacion({ ...base, nombre: "<b>Ana</b>", destinatario: "persona", trato: "tu" });
     expect(c.html).not.toContain("<b>Ana</b>");

@@ -231,8 +231,10 @@ describe("plantilla", () => {
   it("próximos pasos del adulto responsable: con fecha en Uruguay y sin fecha en los demás", () => {
     const conFecha = correoConfirmacion({ ...uy, destinatario: "adulto", adulto: "Laura" });
     expect(pasosDe(conFecha.texto)[1]).toBe(
-      "2. A mediados de febrero de 2027 inicia la segunda fase: en ese momento contactaremos a Ana por WhatsApp o correo para indicarle el siguiente paso.",
+      "2. A mediados de febrero de 2027 inicia la segunda fase: en ese momento vamos a contactar a Ana por WhatsApp o correo para indicarle el siguiente paso.",
     );
+    expect(pasosDe(conFecha.texto)[0]).toBe("1. Revisamos la preinscripción y validamos los requisitos.");
+    expect(pasosDe(conFecha.texto)[2]).toBe("3. El programa inicia en marzo de 2027.");
     const sinFecha = correoConfirmacion({ ...base, destinatario: "adulto", trato: "tu", adulto: "Laura" });
     expect(pasosDe(sinFecha.texto)[1]).toBe("2. Contactaremos a Ana por WhatsApp o correo para indicarle el siguiente paso.");
     expect(sinFecha.html).toContain("Contactaremos a Ana por WhatsApp o correo para indicarle el siguiente paso.");

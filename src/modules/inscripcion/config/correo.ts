@@ -83,8 +83,14 @@ export const TEXTOS_CORREO = {
     pasos: {
       revision: "Revisamos la {etapa} y validamos los requisitos.",
       contacto: {
-        conFecha: "A {segundaFase} inicia la segunda fase: en ese momento contactaremos a {nombre} por WhatsApp o correo para indicarle el siguiente paso.",
-        sinFecha: "Contactaremos a {nombre} por WhatsApp o correo para indicarle el siguiente paso.",
+        conFecha: {
+          tu: "A {segundaFase} inicia la segunda fase: en ese momento contactaremos a {nombre} por WhatsApp o correo para indicarle el siguiente paso.",
+          vos: "A {segundaFase} inicia la segunda fase: en ese momento vamos a contactar a {nombre} por WhatsApp o correo para indicarle el siguiente paso.",
+        },
+        sinFecha: {
+          tu: "Contactaremos a {nombre} por WhatsApp o correo para indicarle el siguiente paso.",
+          vos: "Vamos a contactar a {nombre} por WhatsApp o correo para indicarle el siguiente paso.",
+        },
       },
       inicio: "El programa inicia en marzo de {anio}.",
     },

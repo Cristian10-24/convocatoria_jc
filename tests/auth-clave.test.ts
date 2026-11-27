@@ -4,7 +4,7 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { reiniciarEntorno } from "@/shared/config/env";
 import { cerrarDb, getDb } from "@/shared/db/mongo";
-import type { EventoRestablecer } from "@/shared/notificaciones/notificador";
+import type { Correo } from "@/shared/notificaciones/notificador";
 import { POST as login } from "@/app/api/auth/login/route";
 import { POST as cambiar } from "@/app/api/auth/clave/route";
 import { POST as olvide } from "@/app/api/auth/olvide/route";
@@ -15,9 +15,17 @@ import { CambioClave } from "@/modules/auth/schema";
 import { claveConEnlace, crearUsuario, editarUsuario, restablecerClave, solicitarEnlace, verificarSesion } from "@/modules/auth/service";
 import { exigirApi } from "@/modules/auth/servidor";
 
-const enviados = vi.hoisted(() => [] as EventoRestablecer[]);
+// SES simulado: guarda lo que se habría enviado. `enlace` se saca del texto plano del correo.
+type Enviado = Correo & { correo: string; enlace: string };
+const enviados = vi.hoisted(() => [] as Enviado[]);
 vi.mock("@/shared/notificaciones/notificador", () => ({
-  notificador: () => ({ inscripcionRegistrada: async () => {}, restablecerClave: async (e: EventoRestablecer) => void enviados.push(e) }),
+  notificador: () => ({
+    activo: true,
+    enviar: async (c: Correo) => {
+      enviados.push({ ...c, correo: c.para, enlace: /https?:\/\/\S+/.exec(c.texto)?.[0] ?? "" });
+      return { ok: true, messageId: "simulado" };
+    },
+  }),
 }));
 
 let mongo: MongoMemoryServer;
@@ -139,7 +147,8 @@ describe("olvidé mi contraseña", () => {
     expect(existe.status).toBe(200);
     expect(await existe.json()).toEqual(await noExiste.json());
     expect(enviados).toHaveLength(1);
-    expect(enviados[0]).toMatchObject({ correo, minutos: MINUTOS_ENLACE });
+    expect(enviados[0]).toMatchObject({ correo });
+    expect(enviados[0]!.texto).toContain(`${MINUTOS_ENLACE} minutos`);
     expect(enviados[0]!.enlace).toMatch(/\/admin\/restablecer#t=[A-Za-z0-9_-]{43}$/);
   });
 

@@ -22,9 +22,13 @@ const Esquema = z.object({
   RATE_LIMIT_LOGIN: entero(10),
   TURNSTILE_SECRET_KEY: opcional,
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: opcional,
-  // Correo saliente (Resend). Sin RESEND_API_KEY no se envía nada.
-  RESEND_API_KEY: opcional,
+  // Correo saliente (Amazon SES v2). Sin las tres SES_* y CORREO_REMITENTE no se envía nada.
+  // Prefijo SES_ porque Vercel reserva los nombres AWS_*.
+  SES_REGION: opcional,
+  SES_ACCESS_KEY_ID: opcional,
+  SES_SECRET_ACCESS_KEY: opcional,
   CORREO_REMITENTE: opcional,
+  CORREO_RESPONDER_A: opcional,
 });
 export type Entorno = z.infer<typeof Esquema>;
 

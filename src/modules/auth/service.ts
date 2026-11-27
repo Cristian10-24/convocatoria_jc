@@ -3,11 +3,13 @@
 import "server-only";
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { MongoServerError, ObjectId } from "mongodb";
+import { entorno } from "@/shared/config/env";
 import { notificador } from "@/shared/notificaciones/notificador";
 import { hashIp } from "@/shared/security/hash";
 import { consumir } from "@/shared/security/rateLimit";
 import type { PaisSlug } from "@/shared/config/paises";
 import { conPaises, type Rol } from "./config/roles";
+import { correoRestablecer } from "./config/correo";
 import { MAX_INTENTOS, MAX_INTENTOS_CONEXION, MINUTOS_BLOQUEO, MINUTOS_ENLACE, RUTA_RESTABLECER } from "./config/acceso";
 import { MENSAJES_AUTH } from "./config/textos";
 import { compararClave, hashearClave } from "./password";
@@ -342,7 +344,9 @@ export async function solicitarEnlace(entrada: unknown, ctx: { ip: string; orige
   await guardarRestablecimiento({ _id: hashEnlace(token), usuarioId: u._id, creadoEn: new Date(ahora), expiraEn: new Date(ahora + MINUTOS_ENLACE * 60_000) });
   // El token va después de "#": el navegador no lo manda al servidor, así no queda en registros ni en el Referer.
   const enlace = `${ctx.origen}${RUTA_RESTABLECER}#t=${token}`;
-  await notificador().restablecerClave({ correo, nombre: u.nombre, enlace, minutos: MINUTOS_ENLACE });
+  // El correo no se reintenta: si falla, la persona vuelve a pedirlo. Sin SES (desarrollo) el enlace va al log local.
+  const envio = await notificador().enviar(correoRestablecer({ correo, nombre: u.nombre, enlace, minutos: MINUTOS_ENLACE }));
+  if (!envio.ok && envio.desactivado && entorno().NODE_ENV === "development") console.info(`[correo] Enlace (sin SES): ${enlace}`);
   await registrarAuditoria({ accion: "enlace_solicitado", usuario: u.usuario, usuarioId: u._id, ipHash: hashIp(ctx.ip) });
   return { ok: true };
 }

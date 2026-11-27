@@ -6,7 +6,9 @@ import Icono from "@/shared/ui/Icono";
 import { TEXTOS_PANEL as T, ZONAS } from "../../config/panel";
 import { viveEnSede } from "../../panel/consultas";
 import { filasConsentimiento, nombreCompleto, seccionesDetalle, type EstadoConsentimiento } from "../../panel/presentacion";
+import type { EstadoCorreo, RegistroCorreo } from "../../correo/repository";
 import type { Inscripcion } from "../../repository";
+import ReenviarCorreo from "./ReenviarCorreo";
 import "./tablero.css";
 import "./inscritos.css";
 
@@ -17,12 +19,22 @@ const ESTADO: Record<EstadoConsentimiento, { texto: string; clase: string }> = {
   no_pedido: { texto: "No se pedía (formulario anterior)", clase: "chip mini c-no" },
 };
 
+const ESTADO_CORREO: Record<EstadoCorreo, { texto: string; clase: string }> = {
+  enviado: { texto: "Enviado", clase: "chip mini c-si" },
+  pendiente: { texto: "Pendiente", clase: "chip mini c-info" },
+  enviando: { texto: "Enviando", clase: "chip mini c-info" },
+  fallido: { texto: "Fallido", clase: "chip mini c-alerta" },
+};
+const TIPO_CORREO: Record<RegistroCorreo["tipo"], string> = { confirmacion: "Confirmación a la persona", confirmacion_adulto: "Confirmación al adulto responsable" };
+
 // Datos de origen que se muestran, con su nombre en el panel.
 const ORIGEN: [keyof Inscripcion["origen"], string][] = [
   ["utm_source", "utm_source"], ["utm_medium", "utm_medium"], ["utm_campaign", "utm_campaign"], ["origen", "Página de origen"], ["ubicacion", "Botón o enlace"],
 ];
 
-export default function DetalleInscrito({ doc, verSensibles }: { doc: Inscripcion; verSensibles: boolean }) {
+type Props = { doc: Inscripcion; verSensibles: boolean; correos: RegistroCorreo[]; puedeReenviar: boolean };
+
+export default function DetalleInscrito({ doc, verSensibles, correos, puedeReenviar }: Props) {
   const secciones = seccionesDetalle(doc, verSensibles);
   const zona = ZONAS[doc.pais].iana;
   const fecha = new Intl.DateTimeFormat("es", { dateStyle: "long", timeStyle: "short", timeZone: zona });
@@ -120,6 +132,42 @@ export default function DetalleInscrito({ doc, verSensibles }: { doc: Inscripcio
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section className="caja t-caja" aria-labelledby="t-correo">
+        <div className="d-consent-cab">
+          <h2 id="t-correo" className="h-caja">Correo de confirmación</h2>
+          <small>Se envía después de inscribirse, por Amazon SES</small>
+        </div>
+        {correos.length ? (
+          <div className="tbl-marco" tabIndex={0} role="region" aria-labelledby="t-correo">
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th scope="col">Correo</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col">Intentos</th>
+                  <th scope="col">Último cambio</th>
+                  <th scope="col">Último error</th>
+                </tr>
+              </thead>
+              <tbody>
+                {correos.map((c) => (
+                  <tr key={c.tipo}>
+                    <td>{TIPO_CORREO[c.tipo]}</td>
+                    <td><span className={ESTADO_CORREO[c.estado].clase}>{ESTADO_CORREO[c.estado].texto}</span></td>
+                    <td className="i-num">{c.intentos}</td>
+                    <td className="i-num">{fechaHora.format(c.enviadoEn ?? c.actualizadoEn)}</td>
+                    <td>{c.estado === "enviado" ? "—" : (c.ultimoError ?? "—")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="t-vacio">Sin registro de correo (inscripción anterior al envío de confirmaciones).</p>
+        )}
+        {puedeReenviar ? <ReenviarCorreo id={doc._id.toHexString()} /> : null}
       </section>
     </>
   );

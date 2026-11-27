@@ -1,11 +1,13 @@
 // Tablero (diseño 2027: Admin, AdminTableroMovil, AdminCoordTablero): cifras clave y gráficas de las inscripciones
 // dentro del alcance del usuario. Los datos sensibles (género, poblaciones, ingresos) se muestran solo sumados: así
 // los puede ver cualquier rol.
+import { entorno } from "@/shared/config/env";
 import { NOMBRE_PAIS } from "@/shared/config/paises";
 import Icono from "@/shared/ui/Icono";
 import RefrescoAutomatico from "@/shared/ui/RefrescoAutomatico";
 import { TEXTOS_PANEL as T, ZONAS } from "../../config/panel";
 import { CONFIG_PAISES } from "../../config/paises";
+import { contarCorreosSinEnviar } from "../../correo/service";
 import { estadisticas, paisesConsultados } from "../../panel/consultas";
 import { hayFiltros, type AlcancePanel, type Filtros } from "../../panel/filtros";
 import { seriesTablero } from "../../panel/tablero";
@@ -29,9 +31,9 @@ function variacion(semana: number, anterior: number): string {
 const unir = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}`);
 
 export default async function Tablero({ alcance, filtros }: { alcance: AlcancePanel; filtros: Filtros }) {
-  const e = await estadisticas(alcance, filtros);
-  const g = seriesTablero(e);
   const paises = paisesConsultados(alcance, filtros);
+  const [e, correos] = await Promise.all([estadisticas(alcance, filtros), contarCorreosSinEnviar(entorno().CONVOCATORIA_ID, paises)]);
+  const g = seriesTablero(e);
   const nombres = paises.map((p) => NOMBRE_PAIS[p]);
   const ambito = alcance.paises.length === 0 ? "Sin países asignados" : unir(nombres) || "—";
   const zona = CIUDAD_ZONA[e.zona] ?? (paises.length === 1 ? ZONAS[paises[0]!].iana : e.zona);
@@ -79,6 +81,15 @@ export default async function Tablero({ alcance, filtros }: { alcance: AlcancePa
           <small>{pct(e.conAlertas, e.total)}</small>
         </div>
       </div>
+
+      {/* Correos de confirmación sin enviar (de los países consultados): el detalle de cada inscrito permite reenviarlo. */}
+      <p className={correos.fallidos ? "t-correos con-fallos" : "t-correos"} role="status">
+        <Icono nombre={correos.fallidos ? "alerta" : "info"} />
+        <span>
+          <b>Correos de confirmación:</b> {formato.format(correos.fallidos)} {correos.fallidos === 1 ? "fallido" : "fallidos"} ·{" "}
+          {formato.format(correos.pendientes)} {correos.pendientes === 1 ? "pendiente" : "pendientes"}
+        </span>
+      </p>
 
       {e.total === 0 ? (
         <div className="caja estado vacio">

@@ -86,3 +86,10 @@
 @media (max-width: 760px) {
   .ad .kpi strong { font-size: 34px; }
 }
+
+/* Contador de correos de confirmación sin enviar (tablero) y estado del correo (detalle). */
+.ad .t-correos { display: flex; gap: 10px; align-items: center; margin: 0; font-size: 14px; color: var(--texto-suave); }
+.ad .t-correos svg.i { width: 18px; height: 18px; flex: none; }
+.ad .t-correos.con-fallos { color: var(--naranja-hover); }
+.ad .d-correo-acciones { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.ad .d-correo-acciones p { margin: 0; font-size: 14px; color: var(--texto-suave); }

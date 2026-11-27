@@ -16,3 +16,10 @@ export function urlSitio(): string {
 
 /** Canal único de contacto de todo el sitio (dudas y derechos sobre los datos): pie, legales, confirmación y errores. */
 export const CONTACTO = { correo: "jovenescreativos@tocaunavida.org" } as const;
+
+/** Redes de la Fundación: las usan el pie de las landings y el de los correos. Sin `url`, el enlace queda pendiente. */
+export const REDES_FUNDACION: ReadonlyArray<{ nombre: "Instagram" | "YouTube" | "LinkedIn"; url?: string }> = [
+  { nombre: "Instagram", url: "https://www.instagram.com/tocaunavida/" },
+  { nombre: "YouTube", url: "https://www.youtube.com/channel/UCnb0QeYM_z_91NcTkjjm3SQ" },
+  { nombre: "LinkedIn", url: "https://www.linkedin.com/company/tocaunavida/" },
+];

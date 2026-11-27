@@ -80,6 +80,7 @@ async function armarCorreo(r: repo.RegistroCorreo) {
     destinatario: r.tipo === "confirmacion_adulto" ? "adulto" : "persona",
     trato,
     etapa: etapaDe(doc.pais),
+    paisSlug: doc.pais,
     pais: NOMBRE_PAIS[doc.pais],
     anio: anioDe(doc.convocatoria),
     radicado: doc.radicado,

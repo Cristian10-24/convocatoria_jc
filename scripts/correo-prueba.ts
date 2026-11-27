@@ -27,6 +27,7 @@ async function main(): Promise<number> {
     destinatario: quien === "adulto" ? "adulto" : "persona",
     trato: uy ? "vos" : "tu",
     etapa: uy ? "preinscripciones" : "inscripciones",
+    paisSlug: uy ? "uy" : "col",
     pais: uy ? "Uruguay" : "Colombia",
     anio: "2027",
     radicado: uy ? "JC27-UY-PRUEBA01" : "JC27-COL-PRUEBA01",

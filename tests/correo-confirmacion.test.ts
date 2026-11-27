@@ -125,7 +125,7 @@ describe("envío al inscribirse", () => {
     await esperarSegundoPlano();
     const c = ses.enviados[0]!;
     expect(c.asunto).toBe("Recibimos tu preinscripción · Jóvenes creaTIvos");
-    expect(c.texto).toContain("Hola, María José:");
+    expect(c.texto).toContain("¡Hola, María José!");
     expect(c.texto).toContain("Uruguay");
     expect(c.texto).toContain(r.radicado!);
     expect(c.texto).toContain("Guardá este número");
@@ -151,7 +151,7 @@ describe("envío al inscribirse", () => {
     expect(ses.enviados.map((c) => c.para).sort()).toEqual(["laura.gomez@hotmail.com", "maria.perez@gmail.com"]);
     const adulto = ses.enviados.find((c) => c.para === "laura.gomez@hotmail.com")!;
     expect(adulto.asunto).toBe("Recibimos la preinscripción de María José · Jóvenes creaTIvos");
-    expect(adulto.texto).toContain("Hola, Laura:");
+    expect(adulto.texto).toContain("¡Hola, Laura!");
     const todo = JSON.stringify(adulto);
     for (const dato of [String(datos.documento), "Artigas", "maria.perez@gmail.com", "Pérez", "098 111 222"]) expect(todo).not.toContain(dato);
     expect((await registros(r.radicado)).map((x) => x.tipo)).toEqual(["confirmacion", "confirmacion_adulto"]);
@@ -192,14 +192,15 @@ describe("sin variables SES_*", () => {
 });
 
 describe("plantilla", () => {
-  const base = { para: "a@b.com", etapa: "inscripciones" as const, pais: "Colombia", anio: "2027", radicado: "JC27-COL-ABCDEFGH", nombre: "Ana" };
+  const base = { para: "a@b.com", etapa: "inscripciones" as const, paisSlug: "col" as const, pais: "Colombia", anio: "2027", radicado: "JC27-COL-ABCDEFGH", nombre: "Ana" };
 
   it("tú para los demás países, con «inscripción»", () => {
     const c = correoConfirmacion({ ...base, destinatario: "persona", trato: "tu" });
     expect(c.asunto).toBe("Recibimos tu inscripción · Jóvenes creaTIvos");
     expect(c.texto).toContain("Guarda este número: para cualquier consulta puedes usarlo");
     expect(c.texto).not.toMatch(/Guardá|podés|escribinos/);
-    expect(c.html).toContain("¿Dudas? Escríbenos a");
+    expect(c.html).toContain("Si tienes alguna inquietud, por favor haz uso de nuestros canales de información.");
+    expect(c.html).toContain("Conoce el programa");
   });
 
   it("escapa el HTML de los datos", () => {

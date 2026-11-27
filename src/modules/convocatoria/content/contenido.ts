@@ -2,6 +2,7 @@
 // componentes solo los dibujan. Lo que depende del trato (tú / vos) sale de `voz`: Uruguay va en voseo.
 // Lo que la Fundación aún no confirma va marcado con `pendiente` y se muestra resaltado (ver MOSTRAR_PENDIENTES).
 import { SEGMENTO_URL, type PaisSlug } from "@/shared/config/paises";
+import { REDES_FUNDACION } from "@/shared/config/sitio";
 
 /** Cohorte a la que se convoca. */
 export const COHORTE = { anio: 2027, inicio: "Marzo de 2027", fin: "Noviembre de 2027", horasSemana: 8 } as const;
@@ -308,9 +309,5 @@ export function preguntas(pais: PaisLanding | null): Array<{ q: string; a: strin
 /** Preguntas de la landing principal. */
 export const PREGUNTAS = preguntas(null);
 
-/** Redes de la Fundación. Sin `url`, el enlace queda marcado como pendiente. */
-export const REDES: Array<{ nombre: "Instagram" | "YouTube" | "LinkedIn"; url?: string }> = [
-  { nombre: "Instagram", url: "https://www.instagram.com/tocaunavida/" },
-  { nombre: "YouTube", url: "https://www.youtube.com/channel/UCnb0QeYM_z_91NcTkjjm3SQ" },
-  { nombre: "LinkedIn", url: "https://www.linkedin.com/company/tocaunavida/" },
-];
+/** Redes de la Fundación (una sola lista para el sitio y los correos: shared/config/sitio.ts). */
+export const REDES = REDES_FUNDACION;

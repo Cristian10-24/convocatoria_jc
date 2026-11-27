@@ -1,13 +1,24 @@
-// Correo de confirmación de la inscripción: TODO su texto está en este archivo (asunto, saludo, pasos, pie).
-// El marco (colores, logo y pie de contacto) es el común de los correos (src/shared/notificaciones/marco.ts).
-// Vista previa local: `npm run correo:vista` (genera los HTML en .vista-correo/).
+// Correo de confirmación de la inscripción: TODO su texto y los datos de contacto están en este archivo (asunto,
+// títulos, pasos, botón, pie). El marco visual (banner, colores del manual, pie gris) está en
+// src/shared/notificaciones/marco.ts. Vista previa local: `npm run correo:vista` (genera .vista-correo/).
 //
 // Reglas: tú / vos según el país; el nombre de la etapa según el país ("preinscripción" en Uruguay); sin datos
 // sensibles (ni documento, ni dirección, ni teléfono). Al adulto responsable solo se le nombra a la persona menor.
+// "Jóvenes creaTIvos" lleva el TI en naranja en el HTML (marco.ts lo pinta); en el asunto y el texto plano, sin color.
 import type { Etapa } from "@/shared/config/convocatoria";
+import { SEGMENTO_URL, type PaisSlug } from "@/shared/config/paises";
+import { CONTACTO, REDES_FUNDACION, urlSitio } from "@/shared/config/sitio";
 import type { Correo } from "@/shared/notificaciones/notificador";
-import { destacado, escapar, fuerte, lista, marcoHtml, parrafo, pieTexto, subtitulo } from "@/shared/notificaciones/marco";
+import { boton, conMarca, destacado, escapar, fuerte, marcoHtml, parrafo, pasos, pieTexto, subtitulo, type Pie } from "@/shared/notificaciones/marco";
 import type { Trato } from "./tipos";
+
+/** Datos de contacto del pie. El teléfono es común; se puede sobrescribir por país en `porPais`. */
+export const CONTACTO_CORREO = {
+  telefono: "+57 322 433 77 76",
+  correo: CONTACTO.correo,
+  redes: REDES_FUNDACION,
+  porPais: {} as Partial<Record<PaisSlug, { telefono?: string }>>,
+};
 
 /** Singular de la etapa para el correo. */
 const ETAPA_SINGULAR: Record<Etapa, string> = { inscripciones: "inscripción", preinscripciones: "preinscripción" };
@@ -22,31 +33,27 @@ export const TEXTOS_CORREO = {
     asunto: "Recibimos tu {etapa} · Jóvenes creaTIvos",
     titulo: "¡Recibimos tu {etapa}!",
     resumen: "Tu número de {etapa} es {radicado}.",
-    saludo: "Hola, {nombre}:",
-    cuerpo: {
-      tu: "Tu {etapa} a Jóvenes creaTIvos {anio} en {pais} quedó registrada. ¡Gracias por postularte!",
-      vos: "Tu {etapa} a Jóvenes creaTIvos {anio} en {pais} quedó registrada. ¡Gracias por postularte!",
-    },
+    saludo: "¡Hola, {nombre}!",
+    cuerpo: "Tu {etapa} a Jóvenes creaTIvos {anio} en {pais} quedó registrada. ¡Gracias por postularte!",
     guardar: {
       tu: "Guarda este número: para cualquier consulta puedes usarlo, o tu número de documento, escribiéndonos.",
       vos: "Guardá este número: para cualquier consulta podés usarlo, o tu número de documento, escribiéndonos.",
     },
-    pasosTitulo: "Próximos pasos",
     pasos: [
-      { tu: "Revisamos tu {etapa} y validamos que cumplas los requisitos.", vos: "Revisamos tu {etapa} y validamos que cumplas los requisitos." },
+      "Revisamos tu {etapa} y validamos que cumplas los requisitos.",
       { tu: "Te contactaremos por WhatsApp o correo con los siguientes pasos.", vos: "Te vamos a contactar por WhatsApp o correo con los siguientes pasos." },
-      { tu: "El programa inicia en marzo de {anio}: el cronograma detallado te llegará por correo.", vos: "El programa inicia en marzo de {anio}: el cronograma detallado te va a llegar por correo." },
+      { tu: "El programa inicia en marzo de {anio}: el cronograma te llegará por correo.", vos: "El programa inicia en marzo de {anio}: el cronograma te va a llegar por correo." },
     ],
-    pie: {
-      tu: "Recibes este correo porque te inscribiste en la convocatoria Jóvenes creaTIvos. Si no fuiste tú, escríbenos.",
-      vos: "Recibís este correo porque te inscribiste en la convocatoria Jóvenes creaTIvos. Si no fuiste vos, escribinos.",
+    legal: {
+      tu: "Recibes este correo porque te inscribiste en la convocatoria Jóvenes creaTIvos. Fundación ROFÉ.",
+      vos: "Recibís este correo porque te inscribiste en la convocatoria Jóvenes creaTIvos. Fundación ROFÉ.",
     },
   },
   adulto: {
     asunto: "Recibimos la {etapa} de {nombre} · Jóvenes creaTIvos",
     titulo: "Recibimos la {etapa} de {nombre}",
     resumen: "Número de {etapa}: {radicado}.",
-    saludo: "Hola, {adulto}:",
+    saludo: "¡Hola, {adulto}!",
     cuerpo: {
       tu: "Te escribimos porque figuras como adulto responsable de {nombre} en su {etapa} a Jóvenes creaTIvos {anio} en {pais}. La {etapa} quedó registrada.",
       vos: "Te escribimos porque figurás como adulto responsable de {nombre} en su {etapa} a Jóvenes creaTIvos {anio} en {pais}. La {etapa} quedó registrada.",
@@ -55,19 +62,24 @@ export const TEXTOS_CORREO = {
       tu: "Para cualquier consulta sobre esta {etapa}, escríbenos indicando este número.",
       vos: "Para cualquier consulta sobre esta {etapa}, escribinos indicando este número.",
     },
-    pasosTitulo: "Próximos pasos",
     pasos: [
-      { tu: "Revisamos la {etapa} y validamos los requisitos.", vos: "Revisamos la {etapa} y validamos los requisitos." },
+      "Revisamos la {etapa} y validamos los requisitos.",
       { tu: "Contactaremos a {nombre} por WhatsApp o correo con los siguientes pasos.", vos: "Vamos a contactar a {nombre} por WhatsApp o correo con los siguientes pasos." },
-      { tu: "El programa inicia en marzo de {anio}.", vos: "El programa inicia en marzo de {anio}." },
+      "El programa inicia en marzo de {anio}.",
     ],
-    pie: {
-      tu: "Recibes este correo porque tu dirección figura como la del adulto responsable en esta {etapa}. Si no reconoces esta {etapa}, escríbenos.",
-      vos: "Recibís este correo porque tu dirección figura como la del adulto responsable en esta {etapa}. Si no reconocés esta {etapa}, escribinos.",
+    legal: {
+      tu: "Recibes este correo porque tu dirección figura como la del adulto responsable en una inscripción a la convocatoria Jóvenes creaTIvos. Fundación ROFÉ.",
+      vos: "Recibís este correo porque tu dirección figura como la del adulto responsable en una inscripción a la convocatoria Jóvenes creaTIvos. Fundación ROFÉ.",
     },
   },
   rotuloNumero: "Número de {etapa}",
-  dudas: { tu: "¿Dudas? Escríbenos a", vos: "¿Dudas? Escribinos a" },
+  pasosTitulo: "Próximos pasos",
+  boton: { tu: "Conoce el programa", vos: "Conocé el programa" },
+  inquietud: {
+    tu: "Si tienes alguna inquietud, por favor haz uso de nuestros canales de información.",
+    vos: "Si tenés alguna inquietud, por favor hacé uso de nuestros canales de información.",
+  },
+  privacidad: "Política de privacidad",
 } as const;
 
 export type DatosConfirmacion = {
@@ -76,6 +88,8 @@ export type DatosConfirmacion = {
   destinatario: "persona" | "adulto";
   trato: Trato;
   etapa: Etapa;
+  /** País de la convocatoria: arma el enlace del botón (landing del país) y el teléfono del pie. */
+  paisSlug: PaisSlug;
   /** Nombre del país ("Uruguay"). */
   pais: string;
   /** Año de la cohorte ("2027"). */
@@ -87,46 +101,64 @@ export type DatosConfirmacion = {
   adulto?: string;
 };
 
-export function correoConfirmacion(d: DatosConfirmacion): Correo {
+export function correoConfirmacion(d: DatosConfirmacion, sitio = urlSitio()): Correo {
   const T = d.destinatario === "adulto" ? TEXTOS_CORREO.adulto : TEXTOS_CORREO.persona;
   const etapa = ETAPA_SINGULAR[d.etapa];
   const v = { etapa, pais: d.pais, anio: d.anio, radicado: d.radicado, nombre: d.nombre, adulto: d.adulto ?? "" };
   const tx = (x: Txt | string) => llenar(t(x, d.trato), v);
-  const titulo = tx(T.titulo);
   const rotulo = tx(TEXTOS_CORREO.rotuloNumero);
   const rotuloMayus = rotulo.charAt(0).toUpperCase() + rotulo.slice(1);
-  const pasos = T.pasos.map(tx);
-  const pie = tx(T.pie);
-  const saludo = d.destinatario === "adulto" && !d.adulto ? "Hola:" : tx(T.saludo);
+  const listaPasos = T.pasos.map(tx);
+  const enlace = `${sitio}/${SEGMENTO_URL[d.paisSlug]}`;
+  const textoBoton = t(TEXTOS_CORREO.boton, d.trato);
+  const pie: Pie = {
+    telefono: CONTACTO_CORREO.porPais[d.paisSlug]?.telefono ?? CONTACTO_CORREO.telefono,
+    correo: CONTACTO_CORREO.correo,
+    inquietud: t(TEXTOS_CORREO.inquietud, d.trato),
+    redes: CONTACTO_CORREO.redes,
+    legal: tx(T.legal),
+    privacidad: TEXTOS_CORREO.privacidad,
+  };
 
-  // El nombre de la persona va en negrita en el cuerpo HTML.
-  const cuerpoHtml = escapar(tx(T.cuerpo)).replace(escapar(d.nombre), fuerte(d.nombre));
+  // Saludo con el nombre en negrita: "¡Hola, **María José**!". Sin nombre del adulto, "¡Hola!".
+  const quien = d.destinatario === "adulto" ? d.adulto : d.nombre;
+  const saludoTexto = quien ? tx(T.saludo) : "¡Hola!";
+  const saludoHtml = quien ? `¡Hola, ${fuerte(quien)}!` : "¡Hola!";
+  // En el cuerpo, el nombre de la persona va en negrita.
+  const cuerpoHtml = conMarca(tx(T.cuerpo)).replace(escapar(d.nombre), fuerte(d.nombre));
 
-  const html = marcoHtml({
-    titulo,
-    resumen: tx(T.resumen),
-    cuerpo:
-      parrafo(escapar(saludo)) +
-      parrafo(cuerpoHtml) +
-      destacado(rotuloMayus, d.radicado) +
-      parrafo(escapar(tx(T.guardar))) +
-      subtitulo(T.pasosTitulo) +
-      lista(pasos),
-    pie,
-    dudas: t(TEXTOS_CORREO.dudas, d.trato),
-  });
+  const html = marcoHtml(
+    {
+      titulo: tx(T.titulo),
+      resumen: tx(T.resumen),
+      cuerpo:
+        parrafo(saludoHtml) +
+        parrafo(cuerpoHtml) +
+        destacado(rotuloMayus, d.radicado) +
+        parrafo(conMarca(tx(T.guardar))) +
+        subtitulo(TEXTOS_CORREO.pasosTitulo) +
+        pasos(listaPasos) +
+        boton(textoBoton, enlace),
+      pie,
+    },
+    sitio,
+  );
 
   const texto = [
-    saludo,
+    tx(T.titulo),
+    "",
+    saludoTexto,
     "",
     tx(T.cuerpo),
     "",
     `${rotuloMayus}: ${d.radicado}`,
     tx(T.guardar),
     "",
-    `${T.pasosTitulo}:`,
-    ...pasos.map((p, i) => `${i + 1}. ${p}`),
-    pieTexto(pie),
+    `${TEXTOS_CORREO.pasosTitulo}:`,
+    ...listaPasos.map((p, i) => `${i + 1}. ${p}`),
+    "",
+    `${textoBoton}: ${enlace}`,
+    pieTexto(pie, sitio),
   ].join("\n");
 
   return { para: d.para, asunto: tx(T.asunto), texto, html, etiqueta: d.destinatario === "adulto" ? "confirmacion-adulto" : "confirmacion" };

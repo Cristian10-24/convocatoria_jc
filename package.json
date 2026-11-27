@@ -13,7 +13,8 @@
     "admin:crear": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/crear-admin.ts",
     "semilla:demo": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/semilla-demo.ts",
     "correo:vista": "tsx --conditions=react-server scripts/correo-vista.ts",
-    "correo:prueba": "tsx --conditions=react-server scripts/correo-prueba.ts"
+    "correo:prueba": "tsx --conditions=react-server scripts/correo-prueba.ts",
+    "correo:banner": "tsx scripts/correo-banner.ts"
   },
   "dependencies": {
     "@aws-sdk/client-sesv2": "^3.1178.0",

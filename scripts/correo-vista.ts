@@ -13,10 +13,10 @@ function main(): void {
 
   const base = { para: "prueba@ejemplo.org", anio: "2027", nombre: "María José" } as const;
   const casos: [string, DatosConfirmacion][] = [
-    ["uy-persona", { ...base, destinatario: "persona", trato: "vos", etapa: "preinscripciones", pais: "Uruguay", radicado: "JC27-UY-7K3Q9M2A" }],
-    ["uy-adulto", { ...base, destinatario: "adulto", trato: "vos", etapa: "preinscripciones", pais: "Uruguay", radicado: "JC27-UY-7K3Q9M2A", adulto: "Laura" }],
-    ["col-persona", { ...base, destinatario: "persona", trato: "tu", etapa: "inscripciones", pais: "Colombia", radicado: "JC27-COL-4F8B2X1Z" }],
-    ["col-adulto", { ...base, destinatario: "adulto", trato: "tu", etapa: "inscripciones", pais: "Colombia", radicado: "JC27-COL-4F8B2X1Z", adulto: "Laura" }],
+    ["uy-persona", { ...base, destinatario: "persona", trato: "vos", etapa: "preinscripciones", paisSlug: "uy", pais: "Uruguay", radicado: "JC27-UY-7K3Q9M2A" }],
+    ["uy-adulto", { ...base, destinatario: "adulto", trato: "vos", etapa: "preinscripciones", paisSlug: "uy", pais: "Uruguay", radicado: "JC27-UY-7K3Q9M2A", adulto: "Laura" }],
+    ["col-persona", { ...base, destinatario: "persona", trato: "tu", etapa: "inscripciones", paisSlug: "col", pais: "Colombia", radicado: "JC27-COL-4F8B2X1Z" }],
+    ["col-adulto", { ...base, destinatario: "adulto", trato: "tu", etapa: "inscripciones", paisSlug: "col", pais: "Colombia", radicado: "JC27-COL-4F8B2X1Z", adulto: "Laura" }],
   ];
 
   const indice: string[] = [];

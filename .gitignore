@@ -38,3 +38,6 @@ capturas/
 
 # base local de desarrollo (npm run dev:local)
 .local-db/
+
+# vista previa local de los correos (npm run correo:vista)
+.vista-correo/

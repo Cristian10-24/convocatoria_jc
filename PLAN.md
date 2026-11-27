@@ -21,7 +21,7 @@
 | 4 | Duplicados | Índice único `{ convocatoria, pais, tipoDocumento, documento }`. El correo repetido **no** se bloquea: se marca `posibleDuplicado` (alerta). |
 | 5 | Textos legales | Provisionales, marcados con `[PROVISIONAL]`, en archivos fáciles de reemplazar (`config/legal/<pais>.ts`, `acudiente.ts`). Se guarda la versión aceptada. |
 | 6 | Dominio y rutas | Subdominio de `tocaunavida.org` (p. ej. `convocatoria.tocaunavida.org`). `/` = selector de país. Landings en `/col`, `/panama`, `/ecu`, `/uy`; `/conv_*` redirigen (308). **Landings indexables**; formulario, confirmación y panel con `noindex`. |
-| 7 | Correo | Sin correo por ahora (solo pantalla de confirmación). La estructura queda lista: interfaz `Notificador` con implementación vacía que se puede reemplazar. **Resend sale de la fase 5.** |
+| 7 | Correo | Confirmación de la inscripción por **Amazon SES v2** (`us-east-1`), después de responder (`after()`): una por inscripción y destinatario (registro en `insc_correos`, hasta 3 intentos con espera creciente). Sin variables `SES_*` no se envía nada. **Resend ya no se usa.** El resto de la fase 7 (Avísame, módulo de comunicaciones) queda para otra entrega. |
 
 **Decisiones del formulario (fase 2, sobre el formulario oficial de Uruguay 2026)**
 
@@ -216,11 +216,24 @@ Rama `feature/rediseno-2027`. Nada de esto se hace antes: son pasos del cierre, 
 - [x] **Textos legales:** /privacidad, el aviso y las casillas del formulario siguen la política oficial DE-010-D v1 (una sola para los 4 países; versiones `politica-`, `datos-` y `acudiente-DE-010-D-v1`). /terminos redirige (307) a /privacidad hasta que haya términos oficiales: al tenerlos, quitar la redirección en `next.config.ts` y volver a crear la página.
 - [ ] **Correos de los usuarios del panel** (login por correo): asignar el correo a cada usuario existente en la pantalla de usuarios (mientras no lo tenga, entra con su usuario anterior).
 - [ ] **Variables de entorno en Vercel** (Production y Preview). Nuevas en esta rama:
-  - `RESEND_API_KEY`: clave de la API de Resend para enviar el enlace de "Olvidé mi contraseña". Sin ella no se envía ningún correo (el resto funciona igual). Marcarla como secreta.
-  - `CORREO_REMITENTE`: remitente de esos correos, p. ej. `Jóvenes creaTIvos <jovenescreativos@tocaunavida.org>`. El dominio tiene que estar verificado en Resend. Si falta, se usa ese mismo valor.
+  - `SES_REGION`: región de Amazon SES, `us-east-1`.
+  - `SES_ACCESS_KEY_ID` y `SES_SECRET_ACCESS_KEY`: clave de un usuario IAM con permiso solo para `ses:SendEmail` (marcar la secreta como *Sensitive*). Prefijo `SES_` porque Vercel reserva `AWS_*`; el código las pasa al cliente de forma explícita.
+  - `CORREO_REMITENTE`: `Jóvenes creaTIvos <jovenescreativos@tocaunavida.org>` (dominio `tocaunavida.org` verificado en SES con DKIM).
+  - `CORREO_RESPONDER_A`: `jovenescreativos@tocaunavida.org` (Reply-To). Opcional.
+  - Sin las tres `SES_*` o sin `CORREO_REMITENTE` no se envía ningún correo y nada falla: la confirmación queda «pendiente» en `insc_correos` y "Olvidé mi contraseña" responde igual (en desarrollo el enlace sale en la consola).
   - Revisar que ya existan y estén bien: `APP_URL` (URL pública, p. ej. `https://convocatoria.tocaunavida.org`; con ella se arma el enlace del correo), `CONVOCATORIA_CONFIG` (`{"uy":{"estado":"abierta","cierra":"2026-12-18"}}`), `MONGODB_URI`, `MONGODB_DB`, `SESSION_SECRET`, `IP_HASH_SALT`, `TURNSTILE_SECRET_KEY` y `NEXT_PUBLIC_TURNSTILE_SITE_KEY`.
   - `RATE_LIMIT_LOGIN` ya no se usa (el bloqueo del panel está en `src/modules/auth/config/acceso.ts`): se puede borrar.
-  - Documentar `RESEND_API_KEY` y `CORREO_REMITENTE` en `.env.example`.
+  - Borrar `RESEND_API_KEY` si quedó en Vercel (ya no se usa).
+  - Documentar `SES_REGION`, `SES_ACCESS_KEY_ID`, `SES_SECRET_ACCESS_KEY`, `CORREO_REMITENTE` y `CORREO_RESPONDER_A` en `.env.example` (lo actualiza el equipo: Claude no puede editar ese archivo).
+- [ ] **Correo de confirmación (Amazon SES) · verificación:**
+  - [ ] SES fuera del sandbox en `us-east-1` (en sandbox solo llega a direcciones verificadas) y cuota diaria suficiente para la apertura.
+  - [ ] Dominio `tocaunavida.org` verificado con DKIM; SPF y DMARC revisados para que no caiga en spam.
+  - [ ] Variables `SES_*`, `CORREO_REMITENTE` y `CORREO_RESPONDER_A` en Vercel (Production y Preview) y nuevo deploy.
+  - [ ] `npm run correo:prueba -- <dirección>` en local con las credenciales en la línea de comandos: llega, se ve bien en Gmail, Outlook y el celular, Reply-To correcto. Vista sin enviar: `npm run correo:vista`.
+  - [ ] En un preview: inscripción de prueba de Uruguay → llega «Recibimos tu preinscripción»; con una persona menor llegan dos correos separados (persona y adulto).
+  - [ ] En el detalle del inscrito figura «Enviado» con sus intentos; «Reenviar confirmación» solo lo ve Administración; el tablero cuenta fallidos y pendientes.
+  - [ ] El logo del correo (`/correo/logo-jc.png`) carga desde el dominio publicado.
+  - [ ] "Olvidé mi contraseña" llega por SES con el enlace armado con `APP_URL`.
 - [ ] **Usuarios de Consulta en producción:** desde la fase 5, Consulta ve solo los países asignados (antes veía todos). Antes del merge, asignarles sus países en la pantalla de usuarios: sin países no ven inscripciones.
 - [ ] **Reglas de acceso [POR CONFIRMAR]:** 5 intentos, 15 minutos de bloqueo y enlace de 30 minutos, en `src/modules/auth/config/acceso.ts`. Por conexión el máximo es 20 intentos (`MAX_INTENTOS_CONEXION`), para que los errores en la red compartida de la oficina no bloqueen a todo el equipo.
 - [ ] **Producción:** `CONVOCATORIA_CONFIG` sigue siendo `{"uy":{"estado":"abierta","cierra":"2026-12-18"}}`; comprobar en un preview que `/uy` y `/inscripcion/uy` redirigen y que una inscripción de prueba de Uruguay llega al panel.

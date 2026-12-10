@@ -23,7 +23,7 @@ Máquina de prueba: `benchmarkIndex` 889 (algo más lenta que una PC típica: in
 |---|---|---|
 | `/` | 64 · LCP 4,9 s · TBT 748 ms · CLS 0 | 59 · LCP 4,9 s · TBT 1 071 ms · CLS 0 (sin cambios de código: ruido) |
 | `/uruguay` | 49 · LCP 4,9 s · TBT 3 512 ms · CLS 0,006 | 50 · LCP 4,8 s · TBT 3 329 ms · CLS 0 (ciclo 2: 51 · TBT 2 642 ms) |
-| `/inscripcion/uruguay` | 58 · LCP 4,2 s · FCP 0,9→ver · TBT 1 915 ms | 60 · LCP 4,1 s · FCP 0,9 s (antes 1,9 s) · TBT 1 484 ms |
+| `/inscripcion/uruguay` | 58 · LCP 4,2 s · FCP 1,9 s · TBT 1 915 ms | 60 · LCP 4,1 s · FCP 0,9 s (antes 1,9 s) · TBT 1 484 ms |
 
 **No se llegó a la meta** (LCP < 2,5 s y puntaje ≥ 80). Me detuve tras el ciclo 4: lo que queda no se resuelve con
 más ajustes de código en esta máquina. Qué lo impide:

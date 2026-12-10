@@ -10,6 +10,7 @@ import { AnimatePresence, animate, m, useInView, type Variants } from "framer-mo
 import { useMovimientoReducido } from "@/shared/ui/usarMovimientoReducido";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { SEGMENTO_URL } from "@/shared/config/paises";
+import { medir } from "@/shared/medicion/eventos";
 import Icono from "@/shared/ui/Icono";
 import { DURACION, HERO_AVANCE_MS, curva, opcionesVista } from "@/shared/ui/movimiento";
 
@@ -206,7 +207,7 @@ export function AvisoApertura({ pais, paisMed, avisame }: { pais: string; paisMe
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ pais, correo, sitio_web: String(datos.get("sitio_web") ?? "") }),
       });
-      if (r.ok) { setEstado("ok"); return; }
+      if (r.ok) { medir("aviso_apertura", { pais: paisMed }); setEstado("ok"); return; }
       setError(r.status === 429 ? "Recibimos demasiados intentos desde tu conexión. Espera unos minutos e intenta otra vez." : "No pudimos guardar tu correo. Intenta de nuevo en unos minutos.");
     } catch {
       setError("No pudimos guardar tu correo. Parece un problema de conexión: intenta de nuevo en unos minutos.");
@@ -379,8 +380,8 @@ export function Galeria({ fotos, paisMed }: { fotos: FotoGaleriaVista[]; paisMed
         <figcaption aria-live="polite">{fotos[i]?.pie}</figcaption>
         <div className="gv-c">
           <span className="gv-n">{i + 1} / {total}</span>
-          <button className="rb foco" type="button" aria-label="Foto anterior" onClick={() => api?.scrollPrev()} data-track="galeria_foto" data-pais={paisMed}><Icono nombre="anterior" /></button>
-          <button className="rb foco" type="button" aria-label="Foto siguiente" onClick={() => api?.scrollNext()} data-track="galeria_foto" data-pais={paisMed}><Icono nombre="siguiente" /></button>
+          <button className="rb foco" type="button" aria-label="Foto anterior" onClick={() => api?.scrollPrev()} data-track="galeria_foto" data-direccion="anterior" data-pais={paisMed}><Icono nombre="anterior" /></button>
+          <button className="rb foco" type="button" aria-label="Foto siguiente" onClick={() => api?.scrollNext()} data-track="galeria_foto" data-direccion="siguiente" data-pais={paisMed}><Icono nombre="siguiente" /></button>
         </div>
       </figure>
       <div className="gt-l">

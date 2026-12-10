@@ -22,6 +22,9 @@ const Esquema = z.object({
   RATE_LIMIT_LOGIN: entero(10),
   TURNSTILE_SECRET_KEY: opcional,
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: opcional,
+  // Google Tag Manager (GTM-XXXXXXX). Sin ella no se carga nada de medición ni el banner de cookies.
+  // Se lee en el build (páginas estáticas): cambiarla exige volver a desplegar.
+  NEXT_PUBLIC_GTM_ID: opcional,
   // Correo saliente (Amazon SES v2). Sin las tres SES_* y CORREO_REMITENTE no se envía nada.
   // Prefijo SES_ porque Vercel reserva los nombres AWS_*.
   SES_REGION: opcional,

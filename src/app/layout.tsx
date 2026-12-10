@@ -1,9 +1,11 @@
 // Layout raíz: fuente Outfit (next/font, servida desde el propio dominio, sin pedir a Google en cada visita),
 // metadatos por defecto y URL base para las imágenes al compartir (og:image absoluta).
 // Por defecto nada se indexa; las landings y el selector lo habilitan en sus propios metadatos.
+// Medición: script inicial en <head> y banner de cookies, solo si hay NEXT_PUBLIC_GTM_ID.
 import type { Metadata, Viewport } from "next";
 import { Outfit } from "next/font/google";
 import { urlSitio } from "@/shared/config/sitio";
+import { Consentimiento, ScriptMedicion } from "@/shared/medicion/Medicion";
 import "./globals.css";
 import "@/shared/ui/sistema/index.css";
 
@@ -23,7 +25,14 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es" className={outfit.variable}>
-      <body>{children}</body>
+      {/* Medición (GTM + Consent Mode): solo con NEXT_PUBLIC_GTM_ID. Ver src/shared/medicion/. */}
+      <head>
+        <ScriptMedicion />
+      </head>
+      <body>
+        {children}
+        <Consentimiento />
+      </body>
     </html>
   );
 }

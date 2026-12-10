@@ -6,6 +6,8 @@ import type { ReactNode } from "react";
 import { estadoConvocatoria, etapaDe, etapaMayuscula, finDelCierre, leerConfigEntorno } from "@/shared/config/convocatoria";
 import { CODIGO_MEDICION, NOMBRE_PAIS, type PaisSlug } from "@/shared/config/paises";
 import { CONTACTO } from "@/shared/config/sitio";
+import BotonPreferencias from "@/shared/medicion/BotonPreferencias";
+import { hayMedicion } from "@/shared/medicion/Medicion";
 import Bandera from "@/shared/ui/Bandera";
 import Icono from "@/shared/ui/Icono";
 import ProveedorMovimiento from "@/shared/ui/ProveedorMovimiento";
@@ -361,7 +363,7 @@ export function PieSitio({ pais, cta }: { pais: PaisSlug | null; cta?: ReactNode
           {cta}
         </div>
         <nav className="pie-c pie-c1" aria-label="Pie de página"><b>Programa</b><a href="#inicio">Inicio</a><a href="#acerca">Acerca de</a><a href="#testimonios">Testimonios</a><a href="#preguntas">Preguntas frecuentes</a></nav>
-        <nav className="pie-c pie-c2" aria-label="Legal"><b>Legal</b><a href={pais ? `/privacidad?pais=${PAISES[pais].ruta.slice(1)}` : "/privacidad"}>Política de privacidad</a><a href={`mailto:${CONTACTO.correo}`}>Contacto</a></nav>
+        <nav className="pie-c pie-c2" aria-label="Legal"><b>Legal</b><a href={pais ? `/privacidad?pais=${PAISES[pais].ruta.slice(1)}` : "/privacidad"}>Política de privacidad</a><a href={`mailto:${CONTACTO.correo}`}>Contacto</a>{hayMedicion() ? <BotonPreferencias className="pie-pref" /> : null}</nav>
         <div id="redes" className="pie-c pie-c3"><b>Redes</b>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
             {REDES.map((r) => (

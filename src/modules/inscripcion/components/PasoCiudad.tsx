@@ -51,7 +51,7 @@ export default function PasoCiudad({ def, datos, errores, paisMed, cambiar }: Pr
         </div>
         <div id="ciu-lista" className="ciu-lista">
           {visibles.map((c) => (
-            <label key={c.ciudad} className={["op", elegida === c.ciudad ? "is-sel" : "", errorCiudad ? "is-error" : ""].filter(Boolean).join(" ")} data-track="ciudad_seleccionada" data-otra="false" data-pais={paisMed}>
+            <label key={c.ciudad} className={["op", elegida === c.ciudad ? "is-sel" : "", errorCiudad ? "is-error" : ""].filter(Boolean).join(" ")} data-track="ciudad_seleccionada" data-otra="false" data-ciudad={c.ciudad} data-pais={paisMed}>
               <input className="solo-lector" type="radio" name="ciudad" value={c.ciudad} checked={elegida === c.ciudad} onChange={() => elegir(c.ciudad)} />
               <span className="ciu-marca" aria-hidden="true" />
               <span>{c.ciudad}</span>

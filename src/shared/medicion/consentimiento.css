@@ -1,0 +1,25 @@
+/* Banner de cookies: barra pequeña fija abajo, no modal (no mueve el contenido: sin CLS). Ocupa bien menos del 15 %
+   de la pantalla en el celular. "Aceptar" y "Rechazar" tienen el mismo peso visual (sin patrones engañosos). */
+.jc-cookies {
+  position: fixed; inset: auto 12px 12px 12px; z-index: 60;
+  max-width: 760px; margin: 0 auto; padding: 12px 14px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+  background: #fff; color: #1d1b2c; border: 1px solid #e3dfe8; border-radius: 14px;
+  box-shadow: 0 6px 24px rgb(29 27 44 / 0.16);
+  font: 14px/1.4 var(--font-outfit, system-ui), system-ui, sans-serif;
+}
+.jc-cookies p { margin: 0; flex: 1 1 320px; }
+.jc-cookies a { color: #1c2a7a; font-weight: 600; text-decoration: underline; }
+.jc-cookies-b { display: flex; gap: 8px; flex: 0 0 auto; }
+.jc-cookies-b button {
+  min-height: 40px; min-width: 104px; padding: 8px 16px; border-radius: 999px;
+  border: 2px solid #1c2a7a; background: #fff; color: #1c2a7a;
+  font: inherit; font-weight: 700; cursor: pointer;
+}
+.jc-cookies-b button:hover { background: #eef0fa; }
+.jc-cookies-b button:focus-visible, .jc-cookies a:focus-visible { outline: 3px solid #e9531f; outline-offset: 2px; }
+@media (max-width: 480px) {
+  .jc-cookies { inset: auto 8px 8px 8px; font-size: 13px; }
+  .jc-cookies-b { width: 100%; }
+  .jc-cookies-b button { flex: 1; }
+}

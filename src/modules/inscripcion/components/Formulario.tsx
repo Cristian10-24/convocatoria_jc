@@ -18,6 +18,7 @@ import Icono from "@/shared/ui/Icono";
 import { DURACION, curva, variantesPaso } from "@/shared/ui/movimiento";
 import { sugerenciaCorreo } from "@/shared/validation/correo";
 import { hoyIso } from "@/shared/validation/fechas";
+import { medir, type TipoErrorEnvio } from "@/shared/medicion/eventos";
 import { RUTA_API, type RespuestaError, type RespuestaExito, type SobreEnvio } from "../api";
 import { borrarBorrador, guardarBorrador, leerBorrador } from "../borrador";
 import { IU } from "../config/interfaz";
@@ -99,6 +100,30 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
   const ultimo = indice === pasos.length - 1;
   const menor = esMenor(def, datos, hoy);
 
+  // ---------- Medición (plan de medición; solo país, paso y nombre de campo, nunca respuestas) ----------
+  const pasoMedido = { paso_numero: indice + 1, paso_nombre: paso.id, pais: paisMed };
+  const ultimoPaso = useRef(paso.id);
+  const enFormulario = useRef(true);
+  useEffect(() => {
+    ultimoPaso.current = paso.id;
+    enFormulario.current = pantalla === "formulario";
+  });
+  // Al abrir el formulario: de dónde viene (la landing lo manda en la dirección).
+  useEffect(() => {
+    medir("inscripcion_abierta", { pais: paisMed, origen: origen.origen, ubicacion: origen.ubicacion });
+    // Abandono: complemento del embudo paso_visto → paso_completado (pagehide también cubre el celular).
+    const alSalir = () => {
+      if (enFormulario.current) medir("inscripcion_abandonada", { ultimo_paso: ultimoPaso.current, pais: paisMed });
+    };
+    window.addEventListener("pagehide", alSalir);
+    return () => window.removeEventListener("pagehide", alSalir);
+  }, [paisMed, origen]);
+  // Cada paso que se muestra (también el que se retoma desde el borrador).
+  useEffect(() => {
+    if (pantalla === "formulario") medir("paso_visto", { paso_numero: indice + 1, paso_nombre: pasoId, pais: paisMed });
+  }, [pasoId, pantalla, indice, paisMed]);
+  const errorEnvio = (tipo: TipoErrorEnvio) => medir("error_envio", { tipo, pais: paisMed });
+
   // Guarda el avance en cada cambio (hasta que se confirma la inscripción).
   useEffect(() => {
     if (pantalla === "formulario") guardarBorrador(pais, { datos, paso: pasoId });
@@ -136,7 +161,9 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
     });
   };
 
-  const mostrarErrores = (e: Errores, mensaje: string | null) => {
+  const mostrarErrores = (e: Errores, mensaje: string | null, pasoNombre: string = paso.id) => {
+    // Un evento por campo con error (solo el nombre del campo, nunca lo escrito).
+    for (const campo of Object.keys(e).slice(0, 10)) medir("error_validacion", { campo, paso_nombre: pasoNombre, pais: paisMed });
     enfocarError.current = true;
     setErrores(e);
     setAviso(mensaje);
@@ -151,6 +178,7 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
   const siguiente = () => {
     const e = erroresDelPaso(revisarBorrador(def, datos, hoy, 2).errores, paso);
     if (Object.keys(e).length) return mostrarErrores(e, null);
+    medir("paso_completado", pasoMedido);
     irA(pasos[indice + 1]!.id);
   };
 
@@ -160,8 +188,11 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
     const conError = primerPasoConErrores(r.errores, pasos);
     if (conError) {
       setPasoId(conError.id);
-      return mostrarErrores(erroresDelPaso(r.errores, conError), null);
+      return mostrarErrores(erroresDelPaso(r.errores, conError), null, conError.id);
     }
+    // Último paso sin errores: se completa y sale el envío (Meta Lead).
+    medir("paso_completado", pasoMedido);
+    medir("inscripcion_enviada", { pais: paisMed });
     setEnviando(true);
     setAviso(null);
     setFallo(false);
@@ -169,6 +200,7 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
     // dice "Enviando…") en lugar de rechazar el envío.
     const token = claveTurnstile ? (await turnstile.current?.obtenerToken(20_000)) ?? null : null;
     if (claveTurnstile && !token) {
+      errorEnvio("turnstile");
       setEnviando(false);
       return setAviso(t(IU.errores.verificacion));
     }
@@ -177,6 +209,8 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
       const res = await fetch(RUTA_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sobre), signal: AbortSignal.timeout(25_000) });
       const cuerpo = (await res.json().catch(() => ({ error: "interno" }))) as RespuestaExito & RespuestaError;
       if (res.ok && cuerpo.radicado) {
+        // Conversión solo una vez: un reintento del mismo envío (yaExistia) no se cuenta de nuevo.
+        if (!cuerpo.yaExistia) medir("inscripcion_exitosa", { pais: paisMed, radicado: cuerpo.radicado });
         borrarBorrador(pais);
         setExito(cuerpo);
         setPantalla("ok");
@@ -186,17 +220,31 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
       if (cuerpo.error === "datos_invalidos" && cuerpo.errores) {
         const p = pasos.find((x) => x.id === cuerpo.paso) ?? primerPasoConErrores(cuerpo.errores, pasos) ?? paso;
         setPasoId(p.id);
-        return mostrarErrores(erroresDelPaso(cuerpo.errores, p), t(IU.errores.datos));
+        return mostrarErrores(erroresDelPaso(cuerpo.errores, p), t(IU.errores.datos), p.id);
       }
-      if (cuerpo.error === "duplicado") return setPantalla("duplicado");
-      if (cuerpo.error === "cerrada") return setPantalla("cerradas");
-      if (cuerpo.error === "limite") return setAviso(t(IU.errores.limite));
+      if (cuerpo.error === "duplicado") {
+        errorEnvio("duplicado");
+        return setPantalla("duplicado");
+      }
+      if (cuerpo.error === "cerrada") {
+        errorEnvio("cerrada");
+        return setPantalla("cerradas");
+      }
+      if (cuerpo.error === "limite") {
+        errorEnvio("limite");
+        return setAviso(t(IU.errores.limite));
+      }
       // Cualquier otro rechazo no guardó nada: un intento nuevo lleva otra clave de idempotencia.
       setIdempotencia(crypto.randomUUID());
-      if (cuerpo.error === "verificacion" || cuerpo.error === "bot") return setAviso(t(IU.errores.verificacion));
+      if (cuerpo.error === "verificacion" || cuerpo.error === "bot") {
+        errorEnvio("turnstile");
+        return setAviso(t(IU.errores.verificacion));
+      }
       // Mantenimiento, base de datos caída o error del servidor: mensaje amable; lo escrito sigue guardado.
+      errorEnvio("servidor");
       setFallo(true);
     } catch {
+      errorEnvio("red");
       turnstile.current?.reiniciar();
       setFallo(true);
     } finally {
@@ -451,7 +499,7 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
             <footer className="ff">
               {indice > 0 ? <button className="btn btn-ter" type="button" onClick={() => irA(pasos[indice - 1]!.id)} disabled={enviando}><Icono nombre="flecha-atras" tam={20} />{IU.anterior}</button> : <span />}
               {ultimo ? (
-                <button className="btn btn-pri btn-lg" type="submit" aria-busy={enviando || undefined} aria-disabled={enviando || undefined} data-track="inscripcion_enviada" data-pais={paisMed}>{enviando ? IU.enviando : IU.enviar}</button>
+                <button className="btn btn-pri btn-lg" type="submit" aria-busy={enviando || undefined} aria-disabled={enviando || undefined} data-pais={paisMed}>{enviando ? IU.enviando : IU.enviar}</button>
               ) : (
                 <button className="btn btn-pri btn-lg" type="submit">{IU.siguiente}<Icono nombre="flecha" clase="fl" /></button>
               )}

@@ -202,6 +202,9 @@
 .jcm .pie a:hover { color: hsl(33.2 86.2% 74.5%); text-decoration: underline; text-underline-offset: 4px }
 .jcm .pie-c { display: flex; flex-direction: column; gap: 6px; font-size: 16px }
 .jcm .pie-c a { display: inline-flex; align-items: center; min-height: 40px }
+/* "Preferencias de cookies" (solo con medición): un botón que se ve como los enlaces del pie. */
+.jcm .pie-c .pie-pref { display: inline-flex; align-items: center; min-height: 40px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer }
+.jcm .pie-c .pie-pref:hover { text-decoration: underline }
 .jcm .pie-c b { font-size: 15px; font-weight: 600; color: hsl(33.2 86.2% 74.5%); margin-bottom: 8px }
 .jcm .pie-b { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 32px; margin-top: 72px; padding-top: 28px; border-top: 1px solid hsl(231.9 47.9% 32.4%); font-size: 14px; color: hsl(231.9 33.3% 87.6%) }
 .jcm .pie-b a { color: hsl(231.9 33.3% 87.6%) }

@@ -430,6 +430,21 @@
 .uy27 .uy-cierreCapa { padding: 48px; }
 .uy27 .uy-cierreTitulo { font-size: 42px; }
 }
+/* Rendimiento: las animaciones decorativas que se repiten sin fin (halo y brillo de los botones, trazos, banderas,
+   pulsos, Ken Burns) arrancan recién cuando la página terminó de cargar: ComportamientoUy2027 pone .uy-anima.
+   Mientras tanto se ven quietas en su primer cuadro. Las entradas del inicio (título, textos) no se pausan. */
+.uy27:not(.uy-anima) .uy-trazos,
+.uy27:not(.uy-anima) .uy-deco,
+.uy27:not(.uy-anima) .uy-bandera,
+.uy27:not(.uy-anima) .uy-bandera::after,
+.uy27:not(.uy-anima) .uy-pulso::after,
+.uy27:not(.uy-anima) .uy-boton,
+.uy27:not(.uy-anima) .uy-boton::before,
+.uy27:not(.uy-anima) .uy-comoKen,
+.uy27:not(.uy-anima) .uy-comoPunto::after,
+.uy27:not(.uy-anima) .uy-comoAro,
+.uy27:not(.uy-anima) .uy-play::after,
+.uy27:not(.uy-anima) .uy-cierreFoto img { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
 .uy27 { scroll-behavior: auto; }
 .uy27 *, .uy27 *::before, .uy27 *::after { animation: none !important; transition: none !important; }

@@ -12,7 +12,26 @@ export default function ComportamientoUy2027({ finMs }: { finMs: number | null }
     const raiz = $("[data-uy27]");
     if (!raiz) return;
     const reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // ---------- Animaciones decorativas: arrancan después de la carga (rendimiento, ver uy2027.css) ----------
+    // Con la primera interacción o ANIMA_MS después de la carga, lo que pase primero.
+    const ANIMA_MS = 2500;
+    let animaT: ReturnType<typeof setTimeout> | undefined;
+    const animar = () => {
+      raiz.classList.add("uy-anima");
+      clearTimeout(animaT);
+      for (const t of ["pointerdown", "keydown", "scroll", "touchstart"]) window.removeEventListener(t, animar);
+    };
+    const programar = () => { animaT = setTimeout(animar, ANIMA_MS); };
+    if (document.readyState === "complete") programar();
+    else window.addEventListener("load", programar, { once: true });
+    for (const t of ["pointerdown", "keydown", "scroll", "touchstart"]) window.addEventListener(t, animar, { passive: true, once: true });
     const limpiar: Array<() => void> = [];
+    limpiar.push(() => {
+      clearTimeout(animaT);
+      window.removeEventListener("load", programar);
+      for (const t of ["pointerdown", "keydown", "scroll", "touchstart"]) window.removeEventListener(t, animar);
+    });
     const en = <K extends keyof HTMLElementEventMap>(el: EventTarget, tipo: K | string, fn: (e: HTMLElementEventMap[K]) => void, opc?: AddEventListenerOptions) => {
       el.addEventListener(tipo, fn as EventListener, opc);
       limpiar.push(() => el.removeEventListener(tipo, fn as EventListener, opc));

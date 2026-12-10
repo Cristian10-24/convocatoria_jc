@@ -99,7 +99,7 @@ export default function LandingUy2027() {
   return (
     <div className="jc jcm uy27-pagina">
       {/* Sin JavaScript no hay animación de entrada: todo queda visible. */}
-      <noscript><style>{".uy27 .uy-revelar,.uy27 .uy-escalonado>*,.uy27 .uy-h1 .uy-palabra,.uy27 .uy-tramo,.uy27 .uy-comoPie{opacity:1!important;transform:none!important}.uy27 .uy-comoMarco{clip-path:none!important}"}</style></noscript>
+      <noscript><style>{".uy27 .uy-revelar,.uy27 .uy-escalonado>*,.uy27 .uy-h1 .uy-palabra,.uy27 .uy-tramo,.uy27 .uy-comoPie{opacity:1!important;transform:none!important}.uy27 .uy-comoMarco{clip-path:none!important}.uy27 *,.uy27 *::before,.uy27 *::after{animation-play-state:running!important}"}</style></noscript>
       <ConservarUtm />
       <Nav subtitulo="Uruguay" cta={ctaNav} paisMed={paisMed} />
       <div className="uy27" data-uy27="">

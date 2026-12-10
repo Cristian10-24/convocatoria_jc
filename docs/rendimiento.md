@@ -17,6 +17,33 @@ Máquina de prueba: `benchmarkIndex` 889 (algo más lenta que una PC típica: in
 
 `/` y el formulario no cambian en el ciclo 2 (el cambio es solo de /uruguay); sus variaciones son ruido (±500 ms de TBT).
 
+## Resultado: antes y después (simulado, mediana de 3)
+
+| Página | Antes (ciclo 0) | Después (ciclo 4) |
+|---|---|---|
+| `/` | 64 · LCP 4,9 s · TBT 748 ms · CLS 0 | 59 · LCP 4,9 s · TBT 1 071 ms · CLS 0 (sin cambios de código: ruido) |
+| `/uruguay` | 49 · LCP 4,9 s · TBT 3 512 ms · CLS 0,006 | 50 · LCP 4,8 s · TBT 3 329 ms · CLS 0 (ciclo 2: 51 · TBT 2 642 ms) |
+| `/inscripcion/uruguay` | 58 · LCP 4,2 s · FCP 0,9→ver · TBT 1 915 ms | 60 · LCP 4,1 s · FCP 0,9 s (antes 1,9 s) · TBT 1 484 ms |
+
+**No se llegó a la meta** (LCP < 2,5 s y puntaje ≥ 80). Me detuve tras el ciclo 4: lo que queda no se resuelve con
+más ajustes de código en esta máquina. Qué lo impide:
+
+1. **La medición local penaliza el LCP de una forma que no ocurre en la red real.** En localhost el JavaScript de
+   Next/React llega al instante y se ejecuta antes del primer pintado; la simulación de Lighthouse suma ese trabajo
+   (×4) al LCP. Por eso `/` da LCP 4,9 s simulado con un LCP observado de 1,0 s. Para la cifra real hay que medir el
+   preview de Vercel (red y CDN reales) o PageSpeed Insights sobre el dominio.
+2. **La máquina de prueba es lenta** (`benchmarkIndex` 889): el TBT simulado sale inflado y varía ±500–2 000 ms entre
+   corridas, más que el efecto de muchos cambios.
+3. **La base de JavaScript es la del framework** (~120 KB de React/Next en todas las páginas); framer-motion ya se
+   carga diferido y las landings ya son componentes de servidor. Bajarla exigiría cambiar de arquitectura.
+4. **En /uruguay el LCP es el título que entra palabra por palabra** (animación del diseño). Quitar esa entrada
+   bajaría el LCP pero cambia el diseño entregado (regla de CLAUDE.md), así que no lo hice.
+5. **El formulario se dibuja solo en el navegador** (lee el borrador de sessionStorage): su LCP siempre espera al JS.
+   Dibujarlo en el servidor es un cambio grande del formulario, fuera de «debe seguir funcionando igual».
+
+Siguientes pasos sugeridos: medir el preview con Lighthouse desde el navegador ya con sesión en Vercel (o PageSpeed
+Insights en producción tras el merge) y decidir con esos números si vale la pena el punto 4 o 5.
+
 ## Diagnóstico (después del ciclo 2)
 
 - **El LCP simulado no refleja lo que ve la persona en localhost.** En `/` el LCP *observado* es 1,0 s (igual al

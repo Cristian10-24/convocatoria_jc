@@ -27,4 +27,16 @@ Decisiones tomadas sin consulta durante el trabajo autónomo. Cada una se puede 
 
 ## Tarea 2 · Velocidad
 
-(Se completa en docs/rendimiento.md con cada ciclo.)
+Tabla completa por ciclo en `docs/rendimiento.md`.
+
+12. **Animaciones decorativas infinitas de /uruguay en pausa hasta 2,5 s después de la carga** (o la primera
+    interacción). Se ven quietas en su primer cuadro y luego igual que antes; sin JavaScript corren igual.
+13. **No se incrusta el CSS** (`inlineCss`): no mejoró la métrica principal y triplicó el HTML de /uruguay.
+14. **No se cambió la entrada del texto del inicio de /uruguay** (ciclo 1 revertido): no movió el LCP.
+15. **Página de espera del formulario con texto real** (logo, país y título del primer paso) en lugar de un esqueleto
+    vacío. Si la persona retoma un borrador en otro paso, ve un instante el título del primer paso antes del suyo.
+16. **Me detuve tras el ciclo 4** sin llegar a la meta: el resto lo impide la medición local (ver rendimiento.md),
+    no hay más ganancias de código sin cambiar el diseño o la arquitectura del formulario.
+17. **Preview de Vercel no verificado**: tiene protección de acceso y pide iniciar sesión en Vercel. No envié
+    inscripciones ni entré al panel. La verificación local del build de producción (landings, carga del formulario,
+    eventos sin enviar) sí se hizo.

@@ -4,8 +4,11 @@
 // El correo de confirmación sale después de responder (after): nunca demora ni hace fallar la inscripción.
 import { NextResponse } from "next/server";
 import { entorno } from "@/shared/config/env";
-import { errorJson, ipCliente, leerCuerpo, mismoOrigen } from "@/shared/http/peticion";
+import { errorJson, ipCliente, leerCookie, leerCuerpo, mismoOrigen } from "@/shared/http/peticion";
 import { enSegundoPlano } from "@/shared/http/segundoPlano";
+import { CODIGO_MEDICION, SEGMENTO_URL } from "@/shared/config/paises";
+import { urlSitio } from "@/shared/config/sitio";
+import { conversionesActivas, enviarConversion } from "@/shared/medicion/conversiones";
 import { senalBot, CAMPO_TRAMPA } from "@/shared/security/antibots";
 import { consumir } from "@/shared/security/rateLimit";
 import { verificarTurnstile } from "@/shared/security/turnstile";
@@ -55,6 +58,25 @@ export async function POST(req: Request): Promise<NextResponse> {
     }
     // Correo de confirmación: después de responder. Si es un reintento, no se duplica (registro único).
     enSegundoPlano("correo", () => confirmarInscripcion(r.id));
+    // Conversión para Meta (API de conversiones): solo inscripciones nuevas, con consentimiento y con el mismo
+    // event_id que el Pixel (la clave de idempotencia). Después de responder; nunca afecta la inscripción.
+    if (!r.yaExistia && sobre.idempotencia && sobre.consentimiento === "aceptado" && conversionesActivas()) {
+      const eventId = sobre.idempotencia;
+      enSegundoPlano("meta", () =>
+        enviarConversion({
+          evento: "CompleteRegistration",
+          eventId,
+          url: `${urlSitio()}/inscripcion/${SEGMENTO_URL[sobre.pais]}`,
+          ip,
+          userAgent: req.headers.get("user-agent") ?? undefined,
+          fbp: leerCookie(req, "_fbp"),
+          fbc: leerCookie(req, "_fbc"),
+          fbclid: sobre.origen?.fbclid,
+          pais: CODIGO_MEDICION[sobre.pais],
+          sede: r.sede,
+        }),
+      );
+    }
     const cuerpoOk: RespuestaExito = { radicado: r.radicado, nombres: r.nombres, yaExistia: r.yaExistia };
     return NextResponse.json(cuerpoOk, { status: r.yaExistia ? 200 : 201, headers: { "Cache-Control": "no-store" } });
   } catch (e) {

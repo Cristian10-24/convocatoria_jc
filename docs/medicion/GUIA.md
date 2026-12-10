@@ -8,8 +8,11 @@ Plan de eventos: `docs/medicion/PLAN.md`. Contenedor: `docs/medicion/gtm-convoca
 | Variable | Valor | Entornos |
 |---|---|---|
 | `NEXT_PUBLIC_GTM_ID` | `GTM-M3WG2Q97` | **Preview** primero. Production solo cuando se apruebe el paso a producción. |
+| `META_CAPI_TOKEN` | token de la API de conversiones (sección 5 b) | Production y Preview. Marcar **Sensitive**. |
+| `META_TEST_EVENT_CODE` | código de «Probar eventos» (ej. `TEST12345`) | Solo **Preview** y solo mientras se prueba. |
+| `META_PIXEL_ID` | no hace falta (por defecto 1363693481295330) | Solo si se cambia de pixel. |
 
-- Es la única variable nueva. GA4 y Meta viven dentro del contenedor, no en Vercel.
+- GA4 y el Pixel viven dentro del contenedor; en Vercel solo van el ID de GTM y las variables de la API de conversiones.
 - Se lee en el build: después de crearla o cambiarla hay que volver a desplegar (Redeploy).
 - Sin ella no se carga nada (ni GTM ni el banner). Sirve como interruptor de emergencia: borrarla y redesplegar.
 - Agregarla también a `.env.example` (sin valor) para documentarla.
@@ -21,11 +24,14 @@ Plan de eventos: `docs/medicion/PLAN.md`. Contenedor: `docs/medicion/gtm-convoca
 3. Opción de importación: **Combinar** → **Renombrar** etiquetas, activadores y variables en conflicto (si el contenedor
    está vacío, da igual). Confirmar.
 4. Revisar que quedaron:
-   - **Etiquetas (7)**: GA4 - Etiqueta de Google · GA4 - page_view · GA4 - eventos del sitio · Meta - PageView ·
-     Meta - ViewContent · Meta - Lead · Meta - CompleteRegistration.
-   - **Activadores (6)**: CE - pagina_vista · CE - consentimiento aceptado · CE - eventos del sitio (GA4) ·
-     CE - view_content · CE - inscripcion_enviada · CE - inscripcion_exitosa.
-   - **Variables**: 17 «DLV - …» (capa de datos) y la integrada **Event** activada.
+   - **Etiquetas (8)**: GA4 - Etiqueta de Google · GA4 - page_view · GA4 - eventos del sitio · Meta - PageView ·
+     Meta - ViewContent · Meta - InitiateCheckout · Meta - Lead · Meta - CompleteRegistration.
+   - **Activadores (7)**: CE - pagina_vista · CE - consentimiento aceptado · CE - eventos del sitio (GA4) ·
+     CE - view_content · CE - inscripcion_abierta · CE - inscripcion_enviada · CE - inscripcion_exitosa.
+   - **Variables**: 19 «DLV - …» (capa de datos, incluidas `sede` y `event_id`) y la integrada **Event** activada.
+   - Si ya se había importado la versión anterior: importar de nuevo con **Sobrescribir**, o agregar a mano lo nuevo
+     (sección 7): DLV - sede, DLV - event_id, CE - inscripcion_abierta, Meta - InitiateCheckout y los parámetros de
+     Meta - Lead y Meta - CompleteRegistration.
 5. En cada etiqueta → **Configuración avanzada → Configuración de consentimiento**: debe decir «Requerir consentimiento
    adicional»: GA4 con `analytics_storage`; Meta con `ad_storage` y `ad_user_data`. Así no se activan sin aceptar.
 6. Si la importación falla o falta algo, crearlo a mano con la misma lista (la sección 7 tiene el detalle).
@@ -79,15 +85,42 @@ Las dimensiones empiezan a llenarse desde que se crean, no hacia atrás: crearla
 4. Para ver qué campos fallan: tabla libre con `paso_nombre` × `campo` y el evento `error_validacion`.
 5. Para errores de envío: `error_envio` desglosado por `tipo` y `pais`.
 
-## 5. Meta: probar eventos
+## 5. Meta: probar eventos, API de conversiones, conversiones personalizadas y públicos
 
+**a) Probar eventos del navegador**
 1. Administrador de eventos → píxel **1363693481295330** → **Probar eventos** → URL del preview → Abrir sitio web.
-2. Aceptar cookies: deben llegar **PageView** y **ViewContent** (en landings). En el formulario, al enviar: **Lead**;
-   al confirmar: **CompleteRegistration**.
-3. Revisar que ningún evento lleve parámetros (ni radicado ni datos del formulario).
-4. Rechazar cookies en una ventana privada: no debe llegar nada.
-5. Si Meta ofrece «Mejoras automáticas / Coincidencias avanzadas automáticas», dejarlas **desactivadas**: leerían
-   campos del formulario.
+2. Aceptar cookies: deben llegar **PageView** y **ViewContent** (en landings); al abrir el formulario,
+   **InitiateCheckout** (pais); al enviar, **Lead** (pais, sede); al confirmar, **CompleteRegistration** (pais, sede).
+3. Revisar que ningún evento lleve radicado ni datos del formulario; solo `pais` y `sede` (ej. `uy`, `paysandu`).
+   **Ojo:** enviar una inscripción de prueba solo en un preview que use una base de pruebas, nunca la de producción.
+
+**b) Token de la API de conversiones**
+1. Administrador de eventos → píxel **1363693481295330** → **Configuración** → sección **API de conversiones** →
+   **Generar token de acceso** (lo genera un administrador del Business Manager; queda asociado a un usuario del sistema).
+2. Copiarlo una sola vez y guardarlo en Vercel como `META_CAPI_TOKEN` (**Sensitive**). No pegarlo en el chat, en el
+   código ni en `.env.example`.
+3. Para probar: **Probar eventos** → pestaña **API de conversiones** → copiar el **código de prueba** (`TEST…`) y
+   ponerlo en Vercel **Preview** como `META_TEST_EVENT_CODE`. Redesplegar el preview, hacer una inscripción de prueba
+   (con base de pruebas) aceptando cookies y ver que llega **CompleteRegistration** del servidor marcado como
+   **Deduplicado** con el del navegador. Al terminar, borrar `META_TEST_EVENT_CODE`.
+4. En **Descripción general** del píxel, CompleteRegistration debe mostrar «Navegador y servidor» y una
+   **Calidad de coincidencia** (EMQ) aceptable con IP, navegador y fbp/fbc.
+
+**c) Conversiones personalizadas** (Administrador de eventos → **Conversiones personalizadas** → Crear):
+- «Inscripción Uruguay»: evento **CompleteRegistration**, regla `pais` = `uy`. Repetir por país al abrir cada uno.
+- Opcional por sede: `sede` = `paysandu` / `colonia`.
+- «Lead Uruguay»: evento **Lead**, `pais` = `uy` (señal más temprana para optimizar con poco volumen).
+
+**d) Públicos personalizados** (Administrador de anuncios → **Públicos** → Crear → Público personalizado → Sitio web):
+- **Inscripción incompleta**: personas que hicieron **InitiateCheckout** en los últimos 30 días **y excluir** a quienes
+  hicieron **CompleteRegistration** en 180 días. Para remarketing hasta el cierre.
+- **Visitó la landing sin abrir el formulario**: **ViewContent** 30 días, excluyendo **InitiateCheckout** 30 días.
+- **Inscritos**: **CompleteRegistration** 180 días, para excluirlos de la pauta y como base de un público similar.
+- Filtrar por país con la regla de parámetro `pais` = `uy` en cada uno.
+
+**e)** Si Meta ofrece «Mejoras automáticas / Coincidencias avanzadas automáticas», dejarlas **desactivadas**: leerían
+campos del formulario.
+**f)** Rechazar cookies en una ventana privada: no debe llegar nada, ni del navegador ni del servidor.
 
 ## 6. Publicar
 
@@ -116,7 +149,11 @@ Las dimensiones empiezan a llenarse desde que se crean, no hacia atrás: crearla
     CE - pagina_vista y CE - consentimiento aceptado; consentimiento `analytics_storage`.
   - GA4 - eventos del sitio: evento `{{Event}}`, ID `G-WLP1YGG8Z5`, parámetros = todas las DLV salvo tipo_pagina y
     consentimiento; activador CE - eventos del sitio; consentimiento `analytics_storage`.
-  - Meta - PageView / ViewContent / Lead / CompleteRegistration: HTML personalizado con el código base del píxel
-    `1363693481295330` (se inicializa una sola vez) y `fbq('track', '<evento>')` sin parámetros; activadores
-    CE - pagina_vista + CE - consentimiento aceptado / CE - view_content / CE - inscripcion_enviada /
-    CE - inscripcion_exitosa; consentimiento `ad_storage` y `ad_user_data`.
+  - Meta - PageView / ViewContent / InitiateCheckout / Lead / CompleteRegistration: HTML personalizado con el código
+    base del píxel `1363693481295330` (se inicializa una sola vez) y `fbq('track', '<evento>', …)`:
+    PageView y ViewContent sin parámetros; InitiateCheckout `{pais: {{DLV - pais}}}`; Lead
+    `{pais: {{DLV - pais}}, sede: {{DLV - sede}}}`; CompleteRegistration lo mismo y además
+    `{eventID: {{DLV - event_id}}}` como cuarto argumento (deduplicación con la API de conversiones).
+    Activadores: CE - pagina_vista + CE - consentimiento aceptado / CE - view_content / CE - inscripcion_abierta /
+    CE - inscripcion_enviada / CE - inscripcion_exitosa. Consentimiento `ad_storage` y `ad_user_data`.
+  - Variables nuevas: DLV - sede y DLV - event_id. La etiqueta GA4 - eventos del sitio manda `sede` pero no `event_id`.

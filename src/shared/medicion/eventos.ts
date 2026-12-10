@@ -26,6 +26,8 @@ export type Evento = (typeof EVENTOS)[number];
 export const PARAMETROS = {
   pais: 12, tipo_pagina: 20, ubicacion: 40, origen: 40, ciudad: 60, otra_ciudad: 5, paso_numero: 3, paso_nombre: 30,
   campo: 40, radicado: 24, ultimo_paso: 30, tipo: 20, canal: 20, requisito: 30, marcado: 5, direccion: 12, consentimiento: 12,
+  // sede: id de la sede (paysandu, colonia…), nunca texto libre. event_id: el mismo que usa la API de conversiones.
+  sede: 30, event_id: 40,
 } as const;
 export type Parametros = Partial<Record<keyof typeof PARAMETROS, string | number | boolean>>;
 

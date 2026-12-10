@@ -24,7 +24,7 @@ export type ContextoEnvio = {
 };
 
 export type ResultadoRegistro =
-  | { ok: true; id: string; radicado: string; nombres: string; yaExistia: boolean }
+  | { ok: true; id: string; radicado: string; nombres: string; yaExistia: boolean; sede?: string }
   | { ok: false; error: "cerrada" | "mantenimiento" | "no_disponible" }
   | { ok: false; error: "datos_invalidos"; errores: Record<string, string>; paso?: string }
   | { ok: false; error: "duplicado" };
@@ -111,7 +111,7 @@ export async function registrar(pais: PaisSlug, entrada: unknown, ctx: ContextoE
     const res = await repo.insertar(doc);
     if (res.ok) {
       // El correo de confirmación lo dispara la ruta después de responder (correo/service.ts).
-      return { ok: true, id: _id.toHexString(), radicado: doc.radicado, nombres: doc.nombres, yaExistia: false };
+      return { ok: true, id: _id.toHexString(), radicado: doc.radicado, nombres: doc.nombres, yaExistia: false, sede: doc.sede };
     }
     if (res.motivo === "radicado") continue;
     // Choque de documento o de idempotencia: ¿es el mismo envío repetido (doble clic que llegó a la vez)?

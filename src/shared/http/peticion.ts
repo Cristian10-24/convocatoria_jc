@@ -80,6 +80,17 @@ export function mismoOrigen(req: Request, { permitirSinOrigen = false } = {}): b
 }
 
 /** IP del cliente. En Vercel llega en x-real-ip / x-forwarded-for (la primera es la del cliente). */
+/** Valor de una cookie de la petición (sin decodificar), o undefined. */
+export function leerCookie(req: Request, nombre: string): string | undefined {
+  const encabezado = req.headers.get("cookie");
+  if (!encabezado) return undefined;
+  for (const parte of encabezado.split(";")) {
+    const i = parte.indexOf("=");
+    if (i > 0 && parte.slice(0, i).trim() === nombre) return parte.slice(i + 1).trim();
+  }
+  return undefined;
+}
+
 export function ipCliente(req: Request): string {
   const real = req.headers.get("x-real-ip");
   if (real) return real.trim();

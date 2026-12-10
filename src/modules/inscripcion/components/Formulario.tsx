@@ -123,6 +123,8 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
     if (pantalla === "formulario") medir("paso_visto", { paso_numero: indice + 1, paso_nombre: pasoId, pais: paisMed });
   }, [pasoId, pantalla, indice, paisMed]);
   const errorEnvio = (tipo: TipoErrorEnvio) => medir("error_envio", { tipo, pais: paisMed });
+  // Sede para Meta y GA4: solo si es una de las sedes del país (nunca un texto escrito por la persona).
+  const sedeMedida = cfg.sedes.some((s) => s.id === (datos as { sede?: string }).sede) ? (datos as { sede?: string }).sede : undefined;
 
   // Guarda el avance en cada cambio (hasta que se confirma la inscripción).
   useEffect(() => {
@@ -192,7 +194,7 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
     }
     // Último paso sin errores: se completa y sale el envío (Meta Lead).
     medir("paso_completado", pasoMedido);
-    medir("inscripcion_enviada", { pais: paisMed });
+    medir("inscripcion_enviada", { pais: paisMed, sede: sedeMedida });
     setEnviando(true);
     setAviso(null);
     setFallo(false);
@@ -204,13 +206,16 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
       setEnviando(false);
       return setAviso(t(IU.errores.verificacion));
     }
-    const sobre: SobreEnvio = { pais, datos, [CAMPO_TRAMPA]: trampa, iniciadoEn, turnstile: token ?? undefined, idempotencia, origen };
+    // La decisión del banner de cookies viaja con el envío: sin "aceptado", el servidor no avisa a Meta.
+    const consentimiento = (window as { __jcConsentimiento?: "aceptado" | "rechazado" | null }).__jcConsentimiento ?? undefined;
+    const sobre: SobreEnvio = { pais, datos, [CAMPO_TRAMPA]: trampa, iniciadoEn, turnstile: token ?? undefined, idempotencia, origen, consentimiento };
     try {
       const res = await fetch(RUTA_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sobre), signal: AbortSignal.timeout(25_000) });
       const cuerpo = (await res.json().catch(() => ({ error: "interno" }))) as RespuestaExito & RespuestaError;
       if (res.ok && cuerpo.radicado) {
         // Conversión solo una vez: un reintento del mismo envío (yaExistia) no se cuenta de nuevo.
-        if (!cuerpo.yaExistia) medir("inscripcion_exitosa", { pais: paisMed, radicado: cuerpo.radicado });
+        // event_id = la clave de idempotencia del envío: la misma que usa la API de conversiones (deduplicación en Meta).
+        if (!cuerpo.yaExistia) medir("inscripcion_exitosa", { pais: paisMed, radicado: cuerpo.radicado, sede: sedeMedida, event_id: sobre.idempotencia });
         borrarBorrador(pais);
         setExito(cuerpo);
         setPantalla("ok");

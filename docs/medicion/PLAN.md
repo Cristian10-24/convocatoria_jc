@@ -31,14 +31,14 @@ Solo salen los parámetros de la lista blanca (`PARAMETROS` en `eventos.ts`); cu
 | `requisito_marcado` | Marca o desmarca un requisito | requisito, marcado, pais | GA4 |
 | `galeria_foto` | Flecha de la galería | direccion (anterior, siguiente), pais | GA4 |
 | `aviso_apertura` | «Avísame cuando abran» enviado con éxito | pais | GA4 |
-| `inscripcion_abierta` | Carga el formulario de un país | origen, ubicacion, pais | GA4 |
+| `inscripcion_abierta` | Carga el formulario de un país | origen, ubicacion, pais | GA4 · Meta InitiateCheckout (pais) |
 | `pais_seleccionado` | Elige país en `/inscripcion` | pais | GA4 |
 | `ciudad_seleccionada` | Elige ciudad u «Otra» | ciudad, otra_ciudad, pais | GA4 |
 | `paso_visto` | Se muestra un paso | paso_numero, paso_nombre, pais | GA4 |
 | `paso_completado` | «Siguiente» sin errores (y el último paso al enviar) | paso_numero, paso_nombre, pais | GA4 |
 | `error_validacion` | Un campo no pasa (uno por campo, máx. 10) | campo, paso_nombre, pais | GA4 |
-| `inscripcion_enviada` | «Enviar» con todo válido | pais | GA4 · Meta Lead |
-| `inscripcion_exitosa` | Confirmación nueva (no se repite en un reintento) | pais, radicado | GA4 (evento clave) · Meta CompleteRegistration (sin parámetros) |
+| `inscripcion_enviada` | «Enviar» con todo válido | pais, sede | GA4 · Meta Lead (pais, sede) |
+| `inscripcion_exitosa` | Confirmación nueva (no se repite en un reintento) | pais, sede, radicado, event_id | GA4 (evento clave; sin event_id) · Meta CompleteRegistration (pais, sede, eventID) + API de conversiones |
 | `error_envio` | Falla el envío | tipo (duplicado, limite, turnstile, cerrada, servidor, red), pais | GA4 |
 | `inscripcion_abandonada` | Sale de la página del formulario sin terminar (pagehide) | ultimo_paso, pais | GA4 (complemento) |
 | `compartir` | Botón de compartir en la confirmación | canal (whatsapp, facebook, enlace), pais | GA4 |
@@ -64,8 +64,23 @@ Pasos del formulario (`paso_nombre`, en orden): `ubicacion`, `personales`, `acud
 - **`inscripcion_enviada`** se dispara cuando el envío sale con todo válido, no con cada clic en el botón.
 - **`inscripcion_exitosa`** no se cuenta dos veces si el navegador reintenta el mismo envío.
 - **Nuevo `error_envio`** con el tipo; los datos rechazados por el servidor se miden como `error_validacion`.
-- **Meta**: solo PageView, ViewContent, Lead y CompleteRegistration, sin parámetros. Se quitó «IniciarInscripcion».
+- **Meta**: PageView, ViewContent, InitiateCheckout (al abrir el formulario), Lead y CompleteRegistration. Lead y
+  CompleteRegistration llevan `pais` y `sede` (ids, nunca texto libre); InitiateCheckout solo `pais`. Nunca radicado.
 - **`cta_redes`** (landing con convocatoria cerrada) y **`consentimiento_actualizado`** se agregan al plan.
+
+## API de conversiones de Meta (servidor)
+
+Cuando `/api/inscripciones` guarda una inscripción **nueva**, envía `CompleteRegistration` a Meta desde el servidor
+(`src/shared/medicion/conversiones.ts`), después de responder (nunca demora ni hace fallar la inscripción):
+
+- **event_id** = la clave de idempotencia del envío (UUID al azar que genera el navegador). El Pixel manda el mismo
+  valor como `eventID`, así Meta cuenta una sola conversión.
+- **Solo con consentimiento**: el navegador manda la decisión del banner con el envío; sin «aceptado» no se envía nada
+  (ni el Pixel ni la API).
+- **Datos**: IP, navegador, cookies `_fbp`/`_fbc` (o `fbc` armado con el `fbclid`), `pais` y `sede`. Nada del formulario.
+- **Variables**: `META_CAPI_TOKEN` (secreta; sin ella, desactivada en silencio), `META_PIXEL_ID` (opcional; por defecto
+  1363693481295330) y `META_TEST_EVENT_CODE` (solo para el modo «Probar eventos»; quitarla después).
+- Un reintento del mismo envío no vuelve a enviar.
 
 ## Velocidad (Lighthouse móvil, mediana de 3, build local de producción)
 

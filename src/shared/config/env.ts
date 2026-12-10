@@ -25,6 +25,11 @@ const Esquema = z.object({
   // Google Tag Manager (GTM-XXXXXXX). Sin ella no se carga nada de medición ni el banner de cookies.
   // Se lee en el build (páginas estáticas): cambiarla exige volver a desplegar.
   NEXT_PUBLIC_GTM_ID: opcional,
+  // API de conversiones de Meta (servidor). Sin el token no se envía nada. Secreto.
+  META_CAPI_TOKEN: opcional,
+  // Pixel de destino (por defecto el de la convocatoria) y código de "Probar eventos" (solo para pruebas).
+  META_PIXEL_ID: opcional,
+  META_TEST_EVENT_CODE: opcional,
   // Correo saliente (Amazon SES v2). Sin las tres SES_* y CORREO_REMITENTE no se envía nada.
   // Prefijo SES_ porque Vercel reserva los nombres AWS_*.
   SES_REGION: opcional,

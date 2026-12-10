@@ -240,3 +240,14 @@ Rama `feature/rediseno-2027`. Nada de esto se hace antes: son pasos del cierre, 
 - [ ] **Ciudades cercanas de Colombia, Ecuador y Panamá** (paso Ciudad del formulario): hoy son las del plan inicial, marcadas como pendientes en `src/modules/inscripcion/paises/{col,ecu,pan}.ts`. Confirmarlas con cada país antes de abrirlo. Uruguay ya tiene las suyas confirmadas.
 - [ ] **Abrir otro país:** poner su `estado`, su `cierra` y, si corresponde, su `etapa` ("inscripciones" o "preinscripciones") en `CONVOCATORIA_CONFIG`. Sin `cierra`, la landing no muestra fecha.
 - [ ] typecheck, lint, pruebas y build en verde; sin push ni merge hasta la confirmación.
+
+## 8. Medición (rama `feature/analitica`)
+
+GTM **GTM-M3WG2Q97** con GA4 y Meta Pixel dentro del contenedor, Consent Mode v2 (todo denegado por defecto) y banner
+de cookies [PROVISIONAL]. Plan de eventos adaptado: `docs/medicion/PLAN.md`. Guía de GTM, GA4 y Meta y contenedor
+para importar: `docs/medicion/GUIA.md` y `docs/medicion/gtm-convocatoria-jc.json`.
+
+- [ ] `NEXT_PUBLIC_GTM_ID=GTM-M3WG2Q97` en Vercel **Preview**; en Production solo cuando se apruebe. Sin ella no se carga nada.
+- [ ] Documentar `NEXT_PUBLIC_GTM_ID` en `.env.example` (lo actualiza el equipo).
+- [ ] Texto del banner y Política de privacidad con cookies de medición, definitivos antes de producción.
+- [ ] Probar en el preview con Vista previa de GTM, DebugView de GA4 y Probar eventos de Meta (guía, secciones 3 a 5).

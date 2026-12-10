@@ -12,6 +12,9 @@ Máquina de prueba: `benchmarkIndex` 889 (algo más lenta que una PC típica: in
 | 1 | Texto del inicio de /uruguay entra con CSS (sin esperar al JS) | 57 · 5,0 s · 1 240 ms · 0 | 47 · 4,9 s · 6 190 ms · 0,019 | 58 · 4,3 s · 1 463 ms · 0 | **No**: el LCP no cambió (pasó a ser el título). Revertido. |
 | 2 | Animaciones decorativas infinitas de /uruguay (halo y brillo de botones, trazos, banderas, pulsos, Ken Burns) arrancan 2,5 s después de la carga o con la primera interacción | 57 · 4,9 s · 1 287 ms · 0 | 51 · 4,9 s · 2 642 ms · 0 | 59 · 4,2 s · 1 584 ms · 0 | **Sí**: TBT de /uruguay −25 % frente al ciclo 0, CLS 0. El diseño se ve igual pasados 2,5 s. |
 
+| 3 | CSS incrustado en el HTML (`experimental.inlineCss`) | 63 · 4,9 s · 766 ms · 0 | 51 · 4,8 s · 2 975 ms · 0 | 57 · 4,2 s · 1 816 ms · 0 | **No**: la métrica simulada no cambia y el HTML de /uruguay pasa de 123 a 323 KB. Con aceleración aplicada mejora el primer pintado (`/` 2,9→2,7 s, `/uruguay` 4,1→3,2 s) pero empeora el LCP de /uruguay (6,7→6,9 s). Revertido. |
+| 4 | El formulario muestra ya en el HTML el encabezado (logo, país) y el título del primer paso mientras carga el JavaScript (antes: esqueleto sin texto) | 59 · 4,9 s · 1 071 ms · 0 | 50 · 4,8 s · 3 329 ms · 0 | **60 · 4,1 s · 1 484 ms · 0** (primer pintado 1,9 → 0,9 s) | **Sí**: la persona ve contenido real antes. El LCP sigue siendo el título del paso cuando el formulario se monta. |
+
 `/` y el formulario no cambian en el ciclo 2 (el cambio es solo de /uruguay); sus variaciones son ruido (±500 ms de TBT).
 
 ## Diagnóstico (después del ciclo 2)

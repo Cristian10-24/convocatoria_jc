@@ -61,10 +61,24 @@ export default async function PaginaInscripcion({ pais }: { pais: PaisSlug }) {
   if (!def) return <PantallaSistema tipo="error" pais={NOMBRE_PAIS[pais]} inicio={rutaLanding} />;
 
   if (estado === "abierta" && def.config.habilitado) {
+    // Mientras llega el JavaScript del formulario se ve, ya en el HTML, el encabezado con el país y el título del
+    // primer paso (antes era un esqueleto vacío): la página muestra contenido real desde el primer pintado.
+    // El formulario lo oculta al montarse (clase f-listo en <html>).
     return (
-      <ProveedorMovimiento>
-        <FormularioCliente def={def} anio={anio} claveTurnstile={env.NEXT_PUBLIC_TURNSTILE_SITE_KEY} rutaLanding={rutaLanding} paisMed={CODIGO_MEDICION[pais]} etapa={etapa} />
-      </ProveedorMovimiento>
+      <>
+        <div id="f-espera" className="jc fpg" data-pais={CODIGO_MEDICION[pais]}>
+          <Cabecera anio={anio} pais={pais} volver={rutaLanding} />
+          <div className="wrap fw fcol">
+            <div className="fcard fesq" role="status" aria-label={IU.cargando}>
+              <p className="ft" aria-hidden="true">{txt(def.pasos[0]!.titulo, def.config.trato)}</p>
+              <i /><i /><i />
+            </div>
+          </div>
+        </div>
+        <ProveedorMovimiento>
+          <FormularioCliente def={def} anio={anio} claveTurnstile={env.NEXT_PUBLIC_TURNSTILE_SITE_KEY} rutaLanding={rutaLanding} paisMed={CODIGO_MEDICION[pais]} etapa={etapa} />
+        </ProveedorMovimiento>
+      </>
     );
   }
 

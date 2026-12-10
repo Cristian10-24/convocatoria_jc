@@ -7,7 +7,7 @@
 // escrito y ofrece reintentar. Se dibuja solo en el navegador (FormularioCliente.tsx) para leer el avance al iniciar.
 import { AnimatePresence, m } from "framer-motion";
 import { useMovimientoReducido } from "@/shared/ui/usarMovimientoReducido";
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { TELEFONOS } from "@/shared/config/paises";
 import { CONTACTO } from "@/shared/config/sitio";
 import { CAMPO_TRAMPA } from "@/shared/security/antibots";
@@ -67,6 +67,12 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
   const reducir = useMovimientoReducido();
 
   // Estado inicial: avance guardado (si hay) y datos de la visita. Solo corre en el navegador.
+  // Al montarse, oculta la página de espera del HTML (antes de pintar: sin salto de diseño).
+  useLayoutEffect(() => {
+    document.documentElement.classList.add("f-listo");
+    return () => document.documentElement.classList.remove("f-listo");
+  }, []);
+
   const [inicial] = useState(() => leerBorrador(pais));
   const [datos, setDatos] = useState<Borrador>(() => inicial?.datos ?? {});
   const [pasoId, setPasoId] = useState<string>(() => inicial?.paso ?? def.pasos[0]!.id);

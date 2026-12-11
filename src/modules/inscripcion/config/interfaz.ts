@@ -6,8 +6,8 @@ export const IU = {
   titulo: "Inscripción {anio}",
   volver: "Volver a la convocatoria",
   guardado: "Guardado automático",
-  tiempo: "Menos de 10 minutos",
-  progreso: "Paso {n} de {t} · {paso}",
+  /** {pct}: porcentaje de pasos ya completados. */
+  progreso: "Paso {n} · {pct} % completado",
   progresoAria: "Progreso de la inscripción",
   tuInscripcion: "Tu inscripción",
   anterior: "Anterior",

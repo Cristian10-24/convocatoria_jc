@@ -16,9 +16,12 @@ export const SobreEnvio = z.object({
   turnstile: z.string().max(2048).optional(),
   idempotencia: z.uuid().optional(),
   // UTM y fbclid con los que llegó la visita, y desde dónde abrió el formulario (plan de medición).
-  // Decisión del banner de cookies. Solo con "aceptado" se envía la conversión a Meta desde el servidor.
-  consentimiento: z.enum(["aceptado", "rechazado"]).optional(),
-  origen: z.object({ utm_source: utm, utm_medium: utm, utm_campaign: utm, utm_content: utm, utm_term: utm, fbclid: z.string().max(300).optional(), origen: z.string().max(40).optional(), ubicacion: z.string().max(40).optional() }).optional(),
+  // Elección del banner de cookies por categorías. Solo con publicidad: true se envía la conversión a Meta desde el
+  // servidor. ("aceptado"/"rechazado" es la forma anterior: aceptado = todas las categorías.)
+  consentimiento: z.union([z.enum(["aceptado", "rechazado"]), z.object({ analitica: z.boolean(), publicidad: z.boolean() })]).optional(),
+  // Sesión del seguimiento propio (anónima): al guardar la inscripción se marca como finalizada.
+  sesion: z.uuid().optional(),
+  origen: z.object({ utm_source: utm, utm_medium: utm, utm_campaign: utm, utm_content: utm, utm_term: utm, utm_id: utm, fbclid: z.string().max(300).optional(), origen: z.string().max(40).optional(), ubicacion: z.string().max(40).optional() }).optional(),
 });
 export type SobreEnvio = z.infer<typeof SobreEnvio>;
 

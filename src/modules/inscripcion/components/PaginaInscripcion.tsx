@@ -10,6 +10,7 @@ import Bandera from "@/shared/ui/Bandera";
 import Icono from "@/shared/ui/Icono";
 import PantallaSistema from "@/shared/ui/PantallaSistema";
 import ProveedorMovimiento from "@/shared/ui/ProveedorMovimiento";
+import BotonPreferencias from "@/shared/medicion/BotonPreferencias";
 import { IU } from "../config/interfaz";
 import { plantilla, txt } from "../config/textos";
 import { cargarDefinicion } from "../paises/cargar";
@@ -96,6 +97,7 @@ export default async function PaginaInscripcion({ pais }: { pais: PaisSlug }) {
             <a className="btn btn-sec btn-lg" href={rutaLanding}>{IU.volver}</a>
           </section>
         )}
+        <p className="f-legal"><a href="/privacidad">Política de privacidad</a><BotonPreferencias className="f-legal-btn" /></p>
       </main>
     </div>
   );
@@ -113,7 +115,7 @@ export function PaginaPaises() {
       <Cabecera anio={anio} volver="/" />
       <div className="wrap fw fprog">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, fontSize: 14 }}>
-          <span style={{ fontWeight: 700 }}>{IU.paso0.progreso}</span><span style={{ color: "hsl(231.9 20.2% 41.8%)" }}>{IU.tiempo}</span>
+          <span style={{ fontWeight: 700 }}>{IU.paso0.progreso}</span>
         </div>
         <div className="fprog-b" role="progressbar" aria-label={IU.progresoAria} aria-valuemin={0} aria-valuemax={9} aria-valuenow={0}><div style={{ transform: "scaleX(0.03)" }} /></div>
       </div>
@@ -135,6 +137,7 @@ export function PaginaPaises() {
             })}
           </div>
           <p className="ayuda" style={{ marginTop: 16 }}>{IU.paso0.ayuda}</p>
+          <p className="f-legal"><a href="/privacidad">Política de privacidad</a><BotonPreferencias className="f-legal-btn" /></p>
         </main>
         <aside className="lado" aria-label={IU.tuInscripcion}>
           <div className="lado-i">

@@ -133,6 +133,10 @@
 /* Esqueleto mientras carga el formulario en el navegador (mismo tamaño que la tarjeta: la página no salta). */
 .fpg .fesq { min-height: 420px; display: flex; flex-direction: column; gap: 16px; }
 .fpg .fesq .ft { margin: 0 0 8px; }
+/* Enlaces legales al pie de la tarjeta (también en el celular): política y preferencias de cookies. */
+.fpg .f-legal { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 20px 0 0; font-size: 14px; }
+.fpg .f-legal a, .fpg .f-legal-btn { color: hsl(231.9 20.2% 41.8%); text-decoration: underline; }
+.fpg .f-legal-btn { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; min-height: 32px; }
 /* Página de espera del formulario: se oculta cuando el formulario se monta. */
 .f-listo #f-espera { display: none; }
 .fpg .fesq i { display: block; height: 56px; border-radius: 12px; background: hsl(231.9 22.6% 93.9%); }

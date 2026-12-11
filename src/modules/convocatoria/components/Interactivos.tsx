@@ -11,6 +11,7 @@ import { useMovimientoReducido } from "@/shared/ui/usarMovimientoReducido";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { SEGMENTO_URL } from "@/shared/config/paises";
 import { medir } from "@/shared/medicion/eventos";
+import { idBoton } from "../content/acciones";
 import Icono from "@/shared/ui/Icono";
 import { DURACION, HERO_AVANCE_MS, curva, opcionesVista } from "@/shared/ui/movimiento";
 
@@ -78,7 +79,7 @@ export function Nav({ subtitulo, cta, paisMed }: { subtitulo?: string; cta: Enla
           <a className="nl act foco" href="#inicio" aria-current="page">Inicio</a>
           <a className="nl foco" href="#acerca">Acerca de</a>
           <a className="nl foco" href="#testimonios">Testimonios</a>
-          <a className="btn btn-pri" {...destino(cta)} data-track={cta.track} data-ubicacion="nav" data-pais={paisMed} style={{ marginLeft: 12 }}>{cta.texto}</a>
+          <a id={idBoton(cta.track, "nav")} className="btn btn-pri" {...destino(cta)} data-track={cta.track} data-ubicacion="nav" data-pais={paisMed} style={{ marginLeft: 12 }}>{cta.texto}</a>
           <button className="burger foco" type="button" aria-label={abierto ? "Cerrar menú" : "Abrir menú"} aria-expanded={abierto} aria-controls="menu-movil" onClick={() => setAbierto(!abierto)} style={{ marginLeft: 8 }}>
             <Icono nombre={abierto ? "equis" : "menu"} />
           </button>
@@ -174,7 +175,7 @@ export function Hero({ diapositivas, ctas, pie, paisMed }: { diapositivas: Diapo
         </div>
         {cta ? (
           <m.div key={i} variants={variantesEntrada(reducir, 0.16)} initial={cambio ? "oculto" : false} animate="visible">
-            <a className="btn btn-pri btn-lg" {...destino(cta)} data-track="cta_inscribirme" data-ubicacion={`hero_slide_${i + 1}`} data-pais={paisMed}>
+            <a id="inscribirme_hero" className="btn btn-pri btn-lg" {...destino(cta)} data-track="cta_inscribirme" data-ubicacion={`hero_slide_${i + 1}`} data-pais={paisMed}>
               Inscribirme<Icono nombre="flecha" clase="fl" />
             </a>
           </m.div>
@@ -229,7 +230,7 @@ export function AvisoApertura({ pais, paisMed, avisame }: { pais: string; paisMe
         <input id="aviso-correo" name="correo" type="email" autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck={false} placeholder="tucorreo@ejemplo.com" aria-invalid={error ? true : undefined} aria-describedby={error ? "aviso-error aviso-nota" : "aviso-nota"} />
         {/* Trampa para bots: fuera de la vista, del teclado y de los lectores de pantalla. */}
         <input name="sitio_web" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" className="solo-lector" />
-        <button className="btn btn-pri btn-lg" type="submit" disabled={estado === "enviando"} data-track="cta_avisame" data-ubicacion="hero" data-pais={paisMed}>{avisame}</button>
+        <button id="avisame_hero" className="btn btn-pri btn-lg" type="submit" disabled={estado === "enviando"} data-track="cta_avisame" data-ubicacion="hero" data-pais={paisMed}>{avisame}</button>
       </div>
       {error ? <p id="aviso-error" role="alert" style={{ fontSize: 15, fontWeight: 600 }}>{error}</p> : null}
       <p id="aviso-nota" className="aviso-nota">Solo usamos tu correo para avisarte de la apertura. <a href={`/privacidad?pais=${SEGMENTO_URL[pais as keyof typeof SEGMENTO_URL] ?? ""}`}>Política de privacidad</a></p>
@@ -346,7 +347,7 @@ export function Requisitos({ items, cta, paisMed, textos }: {
         </div>
         <p role="status" style={{ fontSize: 15, fontWeight: 600 }}>{n === items.length ? textos.todo : `${n} de ${items.length} requisitos`}</p>
       </div>
-      <a className="btn btn-pri btn-lg" {...destino(cta)} data-track={cta.track} data-ubicacion="requisitos" data-pais={paisMed}>{cta.texto}<Icono nombre="flecha" clase="fl" /></a>
+      <a id={idBoton(cta.track, "requisitos")} className="btn btn-pri btn-lg" {...destino(cta)} data-track={cta.track} data-ubicacion="requisitos" data-pais={paisMed}>{cta.texto}<Icono nombre="flecha" clase="fl" /></a>
     </Revelar>
   );
 }

@@ -29,6 +29,9 @@ import {
   camposVisibles, casillasConsentimiento, documentoAlEscribir, edadDe, erroresDelPaso, esMenor, pasosVisibles, primerPasoConErrores, revisarBorrador,
   type Borrador, type Errores,
 } from "../schema";
+import BotonPreferencias from "@/shared/medicion/BotonPreferencias";
+import { idSesion, seguir } from "../seguimiento/cliente";
+import type { CuerpoSeguimiento } from "../seguimiento/contrato";
 import PasoCiudad from "./PasoCiudad";
 import Turnstile, { type ControlTurnstile } from "./Turnstile";
 
@@ -37,7 +40,7 @@ type Pantalla = "formulario" | "ok" | "duplicado" | "cerradas";
 type PasoVista = { id: string; titulo: TextoTrato; corto: TextoTrato; descripcion?: TextoTrato; campos: string[] };
 
 /** UTM y fbclid con los que llegó la visita, y desde dónde abrió el formulario (viajan en la dirección). */
-const ORIGEN = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "origen", "ubicacion"] as const;
+const ORIGEN = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "utm_id", "fbclid", "origen", "ubicacion"] as const;
 function leerOrigen(): NonNullable<SobreEnvio["origen"]> {
   const p = new URLSearchParams(window.location.search);
   const origen: Record<string, string> = {};
@@ -79,6 +82,12 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
   const [hoy] = useState(() => hoyIso());
   const [iniciadoEn] = useState(() => Date.now());
   const [origen] = useState(leerOrigen);
+  // Seguimiento propio (anónimo, sin cookies): identificador de esta visita en sessionStorage.
+  const [sesion] = useState(idSesion);
+  const seguirF = useCallback(
+    (e: Pick<CuerpoSeguimiento, "evento" | "paso" | "numero" | "campos" | "sede">) => seguir({ ...e, sesion, pais, origen }),
+    [sesion, pais, origen],
+  );
   const [idempotencia, setIdempotencia] = useState(() => crypto.randomUUID());
   const [trampa, setTrampa] = useState("");
   const [errores, setErrores] = useState<Errores>({});
@@ -117,17 +126,26 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
   // Al abrir el formulario: de dónde viene (la landing lo manda en la dirección).
   useEffect(() => {
     medir("inscripcion_abierta", { pais: paisMed, origen: origen.origen, ubicacion: origen.ubicacion });
+    seguirF({ evento: "abierto" });
+    // Vuelve con un borrador guardado en esta pestaña (recargó o volvió atrás).
+    if (inicial) {
+      medir("inscripcion_retomada", { pais: paisMed, paso_nombre: inicial.paso });
+      seguirF({ evento: "retomada", paso: inicial.paso });
+    }
     // Abandono: complemento del embudo paso_visto → paso_completado (pagehide también cubre el celular).
     const alSalir = () => {
       if (enFormulario.current) medir("inscripcion_abandonada", { ultimo_paso: ultimoPaso.current, pais: paisMed });
     };
     window.addEventListener("pagehide", alSalir);
     return () => window.removeEventListener("pagehide", alSalir);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- una sola vez al abrir el formulario
   }, [paisMed, origen]);
   // Cada paso que se muestra (también el que se retoma desde el borrador).
   useEffect(() => {
-    if (pantalla === "formulario") medir("paso_visto", { paso_numero: indice + 1, paso_nombre: pasoId, pais: paisMed });
-  }, [pasoId, pantalla, indice, paisMed]);
+    if (pantalla !== "formulario") return;
+    medir("paso_visto", { paso_numero: indice + 1, paso_nombre: pasoId, pais: paisMed });
+    seguirF({ evento: "paso_visto", paso: pasoId, numero: indice + 1 });
+  }, [pasoId, pantalla, indice, paisMed, seguirF]);
   const errorEnvio = (tipo: TipoErrorEnvio) => medir("error_envio", { tipo, pais: paisMed });
   // Sede para Meta y GA4: solo si es una de las sedes del país (nunca un texto escrito por la persona).
   const sedeMedida = cfg.sedes.some((s) => s.id === (datos as { sede?: string }).sede) ? (datos as { sede?: string }).sede : undefined;
@@ -171,7 +189,9 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
 
   const mostrarErrores = (e: Errores, mensaje: string | null, pasoNombre: string = paso.id) => {
     // Un evento por campo con error (solo el nombre del campo, nunca lo escrito).
-    for (const campo of Object.keys(e).slice(0, 10)) medir("error_validacion", { campo, paso_nombre: pasoNombre, pais: paisMed });
+    const campos = Object.keys(e).slice(0, 10);
+    for (const campo of campos) medir("error_validacion", { campo, paso_nombre: pasoNombre, pais: paisMed });
+    if (campos.length) seguirF({ evento: "error_validacion", paso: pasoNombre, campos });
     enfocarError.current = true;
     setErrores(e);
     setAviso(mensaje);
@@ -183,10 +203,17 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
     setPasoId(id);
   };
 
+  const volver = () => {
+    medir("paso_anterior", { paso_nombre: paso.id, paso_numero: indice + 1, pais: paisMed });
+    seguirF({ evento: "paso_anterior", paso: paso.id, numero: indice + 1 });
+    irA(pasos[indice - 1]!.id);
+  };
+
   const siguiente = () => {
     const e = erroresDelPaso(revisarBorrador(def, datos, hoy, 2).errores, paso);
     if (Object.keys(e).length) return mostrarErrores(e, null);
     medir("paso_completado", pasoMedido);
+    seguirF({ evento: "paso_completado", paso: paso.id, numero: indice + 1, sede: sedeMedida });
     irA(pasos[indice + 1]!.id);
   };
 
@@ -201,6 +228,8 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
     // Último paso sin errores: se completa y sale el envío (Meta Lead).
     medir("paso_completado", pasoMedido);
     medir("inscripcion_enviada", { pais: paisMed, sede: sedeMedida });
+    seguirF({ evento: "paso_completado", paso: paso.id, numero: indice + 1, sede: sedeMedida });
+    seguirF({ evento: "enviada" });
     setEnviando(true);
     setAviso(null);
     setFallo(false);
@@ -213,8 +242,8 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
       return setAviso(t(IU.errores.verificacion));
     }
     // La decisión del banner de cookies viaja con el envío: sin "aceptado", el servidor no avisa a Meta.
-    const consentimiento = (window as { __jcConsentimiento?: "aceptado" | "rechazado" | null }).__jcConsentimiento ?? undefined;
-    const sobre: SobreEnvio = { pais, datos, [CAMPO_TRAMPA]: trampa, iniciadoEn, turnstile: token ?? undefined, idempotencia, origen, consentimiento };
+    const consentimiento = (window as { __jcConsentimiento?: { analitica: boolean; publicidad: boolean } | null }).__jcConsentimiento ?? undefined;
+    const sobre: SobreEnvio = { pais, datos, [CAMPO_TRAMPA]: trampa, iniciadoEn, turnstile: token ?? undefined, idempotencia, origen, consentimiento, sesion };
     try {
       const res = await fetch(RUTA_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sobre), signal: AbortSignal.timeout(25_000) });
       const cuerpo = (await res.json().catch(() => ({ error: "interno" }))) as RespuestaExito & RespuestaError;
@@ -222,6 +251,7 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
         // Conversión solo una vez: un reintento del mismo envío (yaExistia) no se cuenta de nuevo.
         // event_id = la clave de idempotencia del envío: la misma que usa la API de conversiones (deduplicación en Meta).
         if (!cuerpo.yaExistia) medir("inscripcion_exitosa", { pais: paisMed, radicado: cuerpo.radicado, sede: sedeMedida, event_id: sobre.idempotencia });
+        seguirF({ evento: "exitosa" });
         borrarBorrador(pais);
         setExito(cuerpo);
         setPantalla("ok");
@@ -411,11 +441,11 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
       {cabecera}
       <div className="wrap fw fprog">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, fontSize: 14 }}>
-          <span style={{ fontWeight: 700 }}>{plantilla(IU.progreso, { n: indice + 1, t: pasos.length, paso: t(paso.corto) })}</span>
-          <span style={{ color: "hsl(231.9 20.2% 41.8%)" }}>{IU.tiempo}</span>
+          <span style={{ fontWeight: 700 }}>{plantilla(IU.progreso, { n: indice + 1, pct: Math.round((indice / pasos.length) * 100) })}</span>
+          <span style={{ color: "hsl(231.9 20.2% 41.8%)" }}>{t(paso.corto)}</span>
         </div>
-        <div className="fprog-b" role="progressbar" aria-label={IU.progresoAria} aria-valuemin={0} aria-valuemax={pasos.length} aria-valuenow={indice + 1}>
-          <m.div initial={false} animate={{ scaleX: (indice + 1) / pasos.length }} transition={{ duration: reducir ? 0 : DURACION.barra, ease: curva }} />
+        <div className="fprog-b" role="progressbar" aria-label={IU.progresoAria} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((indice / pasos.length) * 100)} aria-valuetext={plantilla(IU.progreso, { n: indice + 1, pct: Math.round((indice / pasos.length) * 100) })}>
+          <m.div initial={false} animate={{ scaleX: Math.max(0.03, indice / pasos.length) }} transition={{ duration: reducir ? 0 : DURACION.barra, ease: curva }} />
         </div>
       </div>
 
@@ -508,21 +538,22 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
             </div>
 
             <footer className="ff">
-              {indice > 0 ? <button className="btn btn-ter" type="button" onClick={() => irA(pasos[indice - 1]!.id)} disabled={enviando}><Icono nombre="flecha-atras" tam={20} />{IU.anterior}</button> : <span />}
+              {indice > 0 ? <button id="anterior" className="btn btn-ter" type="button" onClick={volver} disabled={enviando}><Icono nombre="flecha-atras" tam={20} />{IU.anterior}</button> : <span />}
               {ultimo ? (
-                <button className="btn btn-pri btn-lg" type="submit" aria-busy={enviando || undefined} aria-disabled={enviando || undefined} data-pais={paisMed}>{enviando ? IU.enviando : IU.enviar}</button>
+                <button id="enviar_inscripcion" className="btn btn-pri btn-lg" type="submit" aria-busy={enviando || undefined} aria-disabled={enviando || undefined} data-pais={paisMed}>{enviando ? IU.enviando : IU.enviar}</button>
               ) : (
-                <button className="btn btn-pri btn-lg" type="submit">{IU.siguiente}<Icono nombre="flecha" clase="fl" /></button>
+                <button id={`siguiente_${paso.id}`} className="btn btn-pri btn-lg" type="submit">{IU.siguiente}<Icono nombre="flecha" clase="fl" /></button>
               )}
             </footer>
           </form>
+          <p className="f-legal"><a href="/privacidad" target="_blank" rel="noopener">Política de privacidad</a><BotonPreferencias className="f-legal-btn" /></p>
         </m.main>
 
         <aside className="lado" aria-label={IU.tuInscripcion}>
           <div className="lado-c">
             <span style={{ fontSize: 15, fontWeight: 700, marginBottom: 8 }}>{IU.tuInscripcion}</span>
             <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-              {pasos.map((p, k) => (
+              {pasos.slice(0, indice + 1).map((p, k) => (
                 <li key={p.id} className={k < indice ? "pl hecho" : k === indice ? "pl actual" : "pl"} aria-current={k === indice ? "step" : undefined}>
                   <span className="num">{k < indice ? <Icono nombre="visto" tam={14} estilo={{ strokeWidth: 2.6 }} /> : numero(p.id)}</span><span>{t(p.corto)}</span>
                 </li>

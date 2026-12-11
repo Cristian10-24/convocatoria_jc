@@ -35,3 +35,13 @@ export function conUtm(url: string, busquedaActual: string): string {
   });
   return interna ? `${destino.pathname}${destino.search}${destino.hash}` : destino.toString();
 }
+
+/**
+ * id único y descriptivo de un botón de la landing, para el activador de clics de GTM (evento clic_boton):
+ * inscribirme_hero, inscribirme_nav, avisame_fechas_clave… La acción sale del data-track (cta_inscribirme → inscribirme).
+ */
+export function idBoton(track: string, ubicacion: string): string {
+  const accion = track.replace(/^cta_/, "");
+  const lugar = ubicacion.replace(/^hero_slide_\d+$/, "hero").replace(/[^a-z0-9_]/gi, "_").toLowerCase();
+  return `${accion}_${lugar}`;
+}

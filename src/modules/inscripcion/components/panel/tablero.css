@@ -93,3 +93,9 @@
 .ad .t-correos.con-fallos { color: var(--naranja-hover); }
 .ad .d-correo-acciones { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .ad .d-correo-acciones p { margin: 0; font-size: 14px; color: var(--texto-suave); }
+
+/* Embudo del formulario. */
+.ad .e-filtros { padding: 16px; }
+.ad .e-filtros select, .ad .e-filtros input { display: block; width: 100%; min-height: 44px; margin-top: 6px; font: inherit; }
+.ad .e-tabla .e-barra { width: 30%; min-width: 120px; }
+.ad .e-tabla .e-alto { color: var(--naranja-hover); font-weight: 700; }

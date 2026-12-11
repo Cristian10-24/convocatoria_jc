@@ -12,7 +12,7 @@ import Bandera from "@/shared/ui/Bandera";
 import Icono from "@/shared/ui/Icono";
 import ProveedorMovimiento from "@/shared/ui/ProveedorMovimiento";
 import PantallaSistema from "@/shared/ui/PantallaSistema";
-import { destinoInscripcion, rutaFormulario } from "../content/acciones";
+import { destinoInscripcion, idBoton, rutaFormulario } from "../content/acciones";
 import ConservarUtm from "./ConservarUtm";
 import {
   ACERCA, ALIADOS_PENDIENTES, BENEFICIOS, MOSTRAR_ALIADOS, CIERRE_PRIMERA_ETAPA, COHORTE, IMPACTO, INCLUYE, MOSTRAR_PENDIENTES, ORDEN_PAISES, PAISES, REDES, preguntas,
@@ -96,12 +96,12 @@ export default function Landing({ pais: slug }: { pais: PaisSlug | null }) {
   const attrs = (e: Enlace) => (e.nuevaPestana ? { href: e.href, target: "_blank", rel: "noopener" } : { href: e.href });
   const enlaceCta = (ubicacion: string, clase: string, flecha = false) => {
     const c = cta(ubicacion);
-    return <a className={clase} {...attrs(c)} data-track={c.track} data-ubicacion={ubicacion} data-pais={paisMed}>{c.texto}{flecha ? <Icono nombre="flecha" clase="fl" /> : null}</a>;
+    return <a id={idBoton(c.track, ubicacion)} className={clase} {...attrs(c)} data-track={c.track} data-ubicacion={ubicacion} data-pais={paisMed}>{c.texto}{flecha ? <Icono nombre="flecha" clase="fl" /> : null}</a>;
   };
 
   const slides = diapositivas(pais, estado, etapa, textoAbiertas);
   const pieHero = estado === "pronto" && slug ? <AvisoApertura pais={slug} paisMed={paisMed} avisame={voz.avisame} />
-    : estado === "cerrada" ? <div><a className="btn btn-ter-b btn-lg" href="#redes" data-track="cta_redes" data-ubicacion="hero" data-pais={paisMed}>Entérate en redes de la próxima etapa</a></div>
+    : estado === "cerrada" ? <div><a id="redes_hero" className="btn btn-ter-b btn-lg" href="#redes" data-track="cta_redes" data-ubicacion="hero" data-pais={paisMed}>Entérate en redes de la próxima etapa</a></div>
     : undefined;
   const lasRutas = rutas(voz);
   const [ruta1, ruta2, ruta3] = [lasRutas[0]!, lasRutas[1]!, lasRutas[2]!];
@@ -130,7 +130,7 @@ export default function Landing({ pais: slug }: { pais: PaisSlug | null }) {
                     const abiertoK = estadoConvocatoria(k, { entorno: configEntorno }).estado === "abierta";
                     const href = abiertoK ? `${rutaFormulario(k)}?origen=landing_principal&ubicacion=franja_paises` : PAISES[k].ruta;
                     return (
-                      <a key={k} className="pb foco" href={href} data-track={abiertoK ? "cta_inscribirme" : "cta_pais"} data-ubicacion="franja_paises" data-pais={CODIGO_MEDICION[k]}>
+                      <a key={k} id={`${abiertoK ? "inscribirme" : "pais"}_franja_paises_${k}`} className="pb foco" href={href} data-track={abiertoK ? "cta_inscribirme" : "cta_pais"} data-ubicacion="franja_paises" data-pais={CODIGO_MEDICION[k]}>
                         <span className="bd"><Bandera pais={k} /></span>{PAISES[k].nombre}
                         <small>{abiertoK ? "Inscribirme" : "Ver convocatoria"}<Icono nombre="flecha" /></small>
                       </a>
@@ -219,7 +219,7 @@ export default function Landing({ pais: slug }: { pais: PaisSlug | null }) {
                   <div>
                     <span>{etapaMayuscula(etapa)}</span>
                     <b>{cierra && estado !== "pronto" ? `Hasta el ${fechaLarga(cierra)}` : estado === "pronto" ? "Muy pronto" : estado === "cerrada" ? "Cerradas" : "Abiertas"}</b>
-                    {estado === "pronto" ? <a className="cf-aviso" href="#aviso" data-track="cta_avisame" data-ubicacion="fechas_clave" data-pais={paisMed}>{voz.avisame} cuando abran</a> : null}
+                    {estado === "pronto" ? <a id="avisame_fechas_clave" className="cf-aviso" href="#aviso" data-track="cta_avisame" data-ubicacion="fechas_clave" data-pais={paisMed}>{voz.avisame} cuando abran</a> : null}
                   </div>
                 ) : fechaPrincipal ? (
                   <div><span>{etapaMayuscula(etapaDe(fechaPrincipal.p, configEntorno))} en {PAISES[fechaPrincipal.p].nombre}</span><b>Hasta el {fechaLarga(fechaPrincipal.cierra!)}</b></div>
@@ -272,7 +272,7 @@ export default function Landing({ pais: slug }: { pais: PaisSlug | null }) {
                       <h3 className="h3" style={{ fontSize: 24 }}>El detalle cambia <span className="ac">según tu país</span></h3>
                       <div>
                         {ORDEN_PAISES.map((k) => (
-                          <a key={k} className="pl foco" href={PAISES[k].ruta} data-track="cta_pais" data-ubicacion="requisitos" data-pais={CODIGO_MEDICION[k]}>
+                          <a key={k} id={`pais_requisitos_${k}`} className="pl foco" href={PAISES[k].ruta} data-track="cta_pais" data-ubicacion="requisitos" data-pais={CODIGO_MEDICION[k]}>
                             <span className="bd"><Bandera pais={k} /></span>
                             <span><b>{PAISES[k].nombre}</b><span className="d">{PAISES[k].gradoCorto}</span></span>
                             <Icono nombre="flecha" />

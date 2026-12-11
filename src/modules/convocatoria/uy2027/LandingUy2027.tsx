@@ -10,7 +10,7 @@ import { DESFASE_PAIS, estadoConvocatoria, etapaDe, etapaMayuscula, finDelCierre
 import { CODIGO_MEDICION } from "@/shared/config/paises";
 import Bandera from "@/shared/ui/Bandera";
 import PantallaSistema from "@/shared/ui/PantallaSistema";
-import { destinoInscripcion } from "../content/acciones";
+import { destinoInscripcion, idBoton } from "../content/acciones";
 import { CIERRE_PRIMERA_ETAPA, PAISES, fechaLarga } from "../content/contenido";
 import { PieSitio } from "../components/Landing";
 import { Nav } from "../components/Interactivos";
@@ -91,7 +91,7 @@ export default function LandingUy2027() {
     const ubic = ubicacion.replace("postular-", "");
     if (abierta) {
       const d = destinoInscripcion("uy", ubic, entorno.uy);
-      return <a className={clase} href={d.href} {...(d.nuevaPestana ? { target: "_blank", rel: "noopener" } : {})} data-track="cta_inscribirme" data-ubicacion={ubic} data-pais={paisMed}>{children}</a>;
+      return <a id={idBoton("cta_inscribirme", ubic)} className={clase} href={d.href} {...(d.nuevaPestana ? { target: "_blank", rel: "noopener" } : {})} data-track="cta_inscribirme" data-ubicacion={ubic} data-pais={paisMed}>{children}</a>;
     }
     return <a className={clase} role="link" aria-disabled="true" data-pendiente="" title={textos.chip}>{children}</a>;
   };
@@ -510,7 +510,7 @@ export default function LandingUy2027() {
 
         <ComportamientoUy2027 finMs={conCuenta ? finDelCierre(cierra, DESFASE_PAIS.uy) : null} />
       </div>
-      <PieSitio pais="uy" cta={<a className="btn btn-pri" href={ctaNav.href} data-track={ctaNav.track} data-ubicacion="footer" data-pais={paisMed}>{ctaNav.texto}</a>} />
+      <PieSitio pais="uy" cta={<a id={idBoton(ctaNav.track, "footer")} className="btn btn-pri" href={ctaNav.href} data-track={ctaNav.track} data-ubicacion="footer" data-pais={paisMed}>{ctaNav.texto}</a>} />
     </div>
   );
 }

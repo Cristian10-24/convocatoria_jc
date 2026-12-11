@@ -4,7 +4,7 @@
 // en la dirección, para que no se pierdan al pasar a la página del país.
 import { useEffect, useState, type ReactNode } from "react";
 
-const CLAVES = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "origen", "ubicacion"];
+const CLAVES = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "utm_id", "fbclid", "origen", "ubicacion"];
 
 export default function EnlacePais({ href, conOrigen, paisMed, children }: { href: string; conOrigen: boolean; paisMed: string; children: ReactNode }) {
   const [destino, setDestino] = useState(href);

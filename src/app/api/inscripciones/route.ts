@@ -14,6 +14,7 @@ import { consumir } from "@/shared/security/rateLimit";
 import { verificarTurnstile } from "@/shared/security/turnstile";
 import { SobreEnvio, type RespuestaExito } from "@/modules/inscripcion/api";
 import { confirmarInscripcion } from "@/modules/inscripcion/correo/service";
+import { marcarFinalizada } from "@/modules/inscripcion/seguimiento/repository";
 import { registrar } from "@/modules/inscripcion/service";
 
 export async function POST(req: Request): Promise<NextResponse> {
@@ -58,9 +59,16 @@ export async function POST(req: Request): Promise<NextResponse> {
     }
     // Correo de confirmación: después de responder. Si es un reintento, no se duplica (registro único).
     enSegundoPlano("correo", () => confirmarInscripcion(r.id));
+    // Seguimiento propio: la sesión del formulario queda como finalizada (aunque el navegador no alcance a avisar).
+    if (sobre.sesion) {
+      const sesion = sobre.sesion;
+      enSegundoPlano("seguimiento", () => marcarFinalizada(sesion));
+    }
     // Conversión para Meta (API de conversiones): solo inscripciones nuevas, con consentimiento y con el mismo
     // event_id que el Pixel (la clave de idempotencia). Después de responder; nunca afecta la inscripción.
-    if (!r.yaExistia && sobre.idempotencia && sobre.consentimiento === "aceptado" && conversionesActivas()) {
+    // Consentimiento de la categoría «Publicidad» (o la forma anterior "aceptado", que era aceptar todas).
+    const publicidad = sobre.consentimiento === "aceptado" || (typeof sobre.consentimiento === "object" && sobre.consentimiento.publicidad);
+    if (!r.yaExistia && sobre.idempotencia && publicidad && conversionesActivas()) {
       const eventId = sobre.idempotencia;
       enSegundoPlano("meta", () =>
         enviarConversion({

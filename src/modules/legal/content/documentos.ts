@@ -152,3 +152,60 @@ export const POLITICA: Documento = {
     },
   ],
 };
+
+/** Una cookie o almacenamiento del navegador, para la tabla de /privacidad#cookies. */
+export type Cookie = { nombre: string; de: string; para: string; dura: string };
+export type CategoriaCookies = { id: string; titulo: string; estado: string; texto: string; cookies: Cookie[] };
+
+/**
+ * Anexo de cookies y medición (complementa la política oficial DE-010-D, no la reemplaza). Mantener al día si se
+ * agrega o quita una herramienta de medición. Las duraciones son las que fija cada proveedor.
+ */
+export const COOKIES: { id: string; titulo: string; intro: string[]; categorias: CategoriaCookies[]; cambiar: string[] } = {
+  id: "cookies",
+  titulo: "Anexo · Cookies y medición del sitio",
+  intro: [
+    "Este anexo explica qué cookies y qué almacenamiento del navegador usa el sitio de la convocatoria Jóvenes creaTIvos, de quién son, para qué sirven y cuánto duran. Las cookies opcionales solo se activan si las aceptas en el aviso de cookies; las esenciales no se pueden desactivar porque sin ellas el sitio y el formulario no funcionan.",
+    "Nunca enviamos a Google ni a Meta tu nombre, correo, teléfono, documento ni las respuestas del formulario.",
+  ],
+  categorias: [
+    {
+      id: "esenciales",
+      titulo: "Esenciales",
+      estado: "Siempre activas",
+      texto: "Necesarias para que el sitio funcione, sea seguro y no pierdas lo que escribiste. Incluyen una medición propia y anónima del avance por pasos del formulario, que no usa cookies ni identifica a nadie.",
+      cookies: [
+        { nombre: "Avance del formulario (almacenamiento de la pestaña)", de: "Fundación ROFÉ", para: "Guardar lo que escribes si recargas la página o se cierra la pestaña sin querer.", dura: "Hasta cerrar la pestaña o enviar la inscripción" },
+        { nombre: "Identificador de visita (almacenamiento de la pestaña)", de: "Fundación ROFÉ", para: "Contar, sin saber quién eres, cuántas personas llegan a cada paso del formulario.", dura: "Hasta cerrar la pestaña" },
+        { nombre: "jc_consentimiento_v2 (almacenamiento local)", de: "Fundación ROFÉ", para: "Recordar tu elección de cookies.", dura: "6 meses" },
+        { nombre: "Cloudflare Turnstile", de: "Cloudflare", para: "Verificar que el envío del formulario no lo hace un robot.", dura: "La sesión de la verificación" },
+        { nombre: "__Host-jc_sesion", de: "Fundación ROFÉ", para: "Mantener abierta la sesión del panel (solo para el equipo de la Fundación).", dura: "12 horas" },
+      ],
+    },
+    {
+      id: "analitica",
+      titulo: "Analítica (Google Analytics)",
+      estado: "Desactivada hasta que la actives",
+      texto: "Nos dice cómo llegan las personas a la convocatoria y por qué páginas navegan, para mejorarla.",
+      cookies: [
+        { nombre: "_ga", de: "Google (Google Analytics 4)", para: "Distinguir visitas de forma seudónima.", dura: "2 años" },
+        { nombre: "_ga_<identificador>", de: "Google (Google Analytics 4)", para: "Mantener el estado de la visita.", dura: "2 años" },
+      ],
+    },
+    {
+      id: "publicidad",
+      titulo: "Publicidad (Meta)",
+      estado: "Desactivada hasta que la actives",
+      texto: "Mide qué anuncios de Facebook e Instagram funcionan y nos permite mostrar la convocatoria a quien empezó la inscripción y no la terminó. Con esta categoría activa, al completar la inscripción también avisamos a Meta desde nuestro servidor (IP, navegador, país y sede; nunca tus datos del formulario).",
+      cookies: [
+        { nombre: "_fbp", de: "Meta Platforms", para: "Identificar el navegador para medir los anuncios.", dura: "90 días" },
+        { nombre: "_fbc", de: "Meta Platforms", para: "Recordar desde qué anuncio llegaste.", dura: "90 días" },
+        { nombre: "fr (en facebook.com)", de: "Meta Platforms", para: "Medir y mostrar anuncios.", dura: "90 días" },
+      ],
+    },
+  ],
+  cambiar: [
+    "Puedes cambiar tu elección cuando quieras con el botón «Preferencias de cookies» que está en el pie de todas las páginas, incluido el formulario. Si retiras un permiso, dejamos de usar esas cookies desde ese momento; también puedes borrarlas desde la configuración de tu navegador.",
+    "Tu elección se guarda 6 meses en este navegador; después te volvemos a preguntar.",
+  ],
+};

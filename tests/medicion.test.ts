@@ -26,8 +26,10 @@ function correr(ruta: string, guardado?: unknown) {
       f();
     },
   };
+  const atributos: Record<string, string> = {};
   const d = {
     readyState: "complete",
+    documentElement: { setAttribute: (k: string, v: string) => (atributos[k] = v) },
     head: { appendChild: (s: { src: string }) => scripts.push(s.src) },
     createElement: () => ({}),
     addEventListener: (_: string, f: Escucha) => (clic = f),
@@ -35,7 +37,7 @@ function correr(ruta: string, guardado?: unknown) {
   const localStorage = { getItem: (k: string) => datos.get(k) ?? null };
   new Function("window", "document", "location", "localStorage", scriptInicial("GTM-ABC1234"))(w, d, { pathname: ruta }, localStorage);
   const dl = (w.dataLayer as unknown[] | undefined) ?? [];
-  return { w, dl, scripts, clic, esperas, eventos: dl.filter((x): x is Record<string, unknown> => !!x && typeof x === "object" && "event" in x) };
+  return { w, dl, scripts, clic, esperas, atributos, eventos: dl.filter((x): x is Record<string, unknown> => !!x && typeof x === "object" && "event" in x) };
 }
 const consentimientos = (dl: unknown[]) => dl.filter((x) => (x as IArguments)[0] === "consent").map((x) => [(x as IArguments)[1], (x as IArguments)[2]]);
 
@@ -92,13 +94,30 @@ describe("script inicial", () => {
     expect(scripts).toEqual(["https://www.googletagmanager.com/gtm.js?id=GTM-ABC1234"]);
   });
 
-  it("si la persona ya aceptó, se actualiza a granted; si rechazó, queda denegado", () => {
-    expect(consentimientos(correr("/", { v: "aceptado", t: Date.now() }).dl)[1]).toEqual(["update", expect.objectContaining({ analytics_storage: "granted", ad_storage: "granted" })]);
-    expect(consentimientos(correr("/", { v: "rechazado", t: Date.now() }).dl)).toHaveLength(1);
-    // Una decisión de hace más de un año ya no vale: se vuelve a preguntar.
-    const vieja = correr("/", { v: "aceptado", t: Date.now() - 400 * 864e5 });
+  it("consentimiento por categorías: se activa solo lo elegido; rechazar todo deja todo denegado", () => {
+    expect(consentimientos(correr("/", { a: true, p: true, t: Date.now() }).dl)[1]).toEqual(["update", expect.objectContaining({ analytics_storage: "granted", ad_storage: "granted", ad_user_data: "granted", ad_personalization: "granted" })]);
+    expect(consentimientos(correr("/", { a: true, p: false, t: Date.now() }).dl)[1]).toEqual(["update", expect.objectContaining({ analytics_storage: "granted", ad_storage: "denied", ad_user_data: "denied" })]);
+    expect(consentimientos(correr("/", { a: false, p: true, t: Date.now() }).dl)[1]).toEqual(["update", expect.objectContaining({ analytics_storage: "denied", ad_storage: "granted" })]);
+    const nada = correr("/", { a: false, p: false, t: Date.now() });
+    expect(consentimientos(nada.dl)).toHaveLength(1);
+    expect(nada.w.__jcConsentimiento).toEqual({ analitica: false, publicidad: false });
+  });
+
+  it("la elección dura 6 meses; la del formato anterior (aceptar todo) se vuelve a preguntar", () => {
+    const vieja = correr("/", { a: true, p: true, t: Date.now() - 190 * 864e5 });
     expect(consentimientos(vieja.dl)).toHaveLength(1);
     expect(vieja.w.__jcConsentimiento).toBeNull();
+    const v1 = correr("/", { v: "aceptado", t: Date.now() });
+    expect(consentimientos(v1.dl)).toHaveLength(1);
+    expect(v1.w.__jcConsentimiento).toBeNull();
+  });
+
+  it("en las páginas del formulario GTM carga de inmediato, sin esperar", () => {
+    const f = correr("/inscripcion/uruguay");
+    expect(f.scripts).toHaveLength(1);
+    expect(f.esperas).not.toContain(4000);
+    expect(f.atributos["data-jc-pagina"]).toBe("formulario");
+    expect(correr("/inscripcion").esperas).not.toContain(4000);
   });
 
   it("país y tipo de página según la ruta", () => {

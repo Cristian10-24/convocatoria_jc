@@ -2,9 +2,11 @@
 // 1. Consent Mode: todo "denied" por defecto; si la persona ya aceptó en este navegador, se actualiza a "granted".
 // 2. País y tipo de página según la ruta → evento pagina_vista (y view_content en las landings).
 // 3. Un solo escucha de clics: los elementos con data-track (plan de medición) se convierten en eventos.
-// 4. GTM (~116 KB) se pide con la primera interacción (toque, tecla, desplazamiento) o ESPERA_MS después de la carga,
-//    lo que pase primero, en un momento libre del navegador. Así no compite con la imagen principal (LCP) en un
-//    celular con red lenta. Los eventos anteriores esperan en el dataLayer y GTM los procesa al llegar.
+// 4. En las landings, GTM (~116 KB) se pide con la primera interacción (toque, tecla, desplazamiento) o ESPERA_MS
+//    después de la carga, lo que pase primero: así no compite con la imagen principal (LCP). En las páginas del
+//    formulario se pide de inmediato, para no perder a quien completa pasos rápido. Los eventos anteriores esperan en
+//    el dataLayer y GTM los procesa al llegar.
+// Consent Mode v2 en modo básico: todo denegado por defecto; la elección guardada (por categoría) lo actualiza.
 // En /admin no corre nada (el panel tiene datos personales).
 import { CLAVE_CONSENTIMIENTO, DIAS_CONSENTIMIENTO, EVENTOS, PAIS_POR_SEGMENTO, PARAMETROS } from "./eventos";
 
@@ -25,12 +27,12 @@ if(l.pathname.indexOf("/admin")===0)return;
 var dl=w.dataLayer=w.dataLayer||[];function gtag(){dl.push(arguments)}w.gtag=gtag;
 gtag("consent","default",{ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied",analytics_storage:"denied",wait_for_update:500});
 gtag("set","ads_data_redaction",true);
-var dec=null;try{var g=JSON.parse(localStorage.getItem(C.clave)||"null");if(g&&g.v&&Date.now()-g.t<C.dias*864e5)dec=g.v}catch(e){}
-if(dec==="aceptado")gtag("consent","update",{ad_storage:"granted",ad_user_data:"granted",ad_personalization:"granted",analytics_storage:"granted"});
+var dec=null;try{var g=JSON.parse(localStorage.getItem(C.clave)||"null");if(g&&typeof g.a==="boolean"&&typeof g.p==="boolean"&&Date.now()-g.t<C.dias*864e5)dec={analitica:g.a,publicidad:g.p}}catch(e){}
+if(dec&&(dec.analitica||dec.publicidad)){var ad=dec.publicidad?"granted":"denied";gtag("consent","update",{analytics_storage:dec.analitica?"granted":"denied",ad_storage:ad,ad_user_data:ad,ad_personalization:ad})}
 w.__jcMedicion=true;w.__jcConsentimiento=dec;
 var s=l.pathname.split("/").filter(Boolean),p0=s[0]||"",
 tipo=!p0?"principal":C.paises[p0]?"pais":p0==="inscripcion"?(s[1]?"formulario":"selector_pais"):p0==="privacidad"?"legal":"otra",
-pais=C.paises[p0]||(p0==="inscripcion"&&C.paises[s[1]])||"sin_definir";w.__jcPais=pais;
+pais=C.paises[p0]||(p0==="inscripcion"&&C.paises[s[1]])||"sin_definir";w.__jcPais=pais;d.documentElement.setAttribute("data-jc-pagina",tipo);
 dl.push({"gtm.start":Date.now(),event:"gtm.js"});
 dl.push({event:"pagina_vista",pais:pais,tipo_pagina:tipo});
 var ult={};
@@ -44,6 +46,6 @@ function cargar(){if(hecho)return;hecho=true;IN.forEach(function(x){w.removeEven
 function ya(){(w.requestIdleCallback||function(f){w.setTimeout(f,1)})(cargar,{timeout:2000})}
 IN.forEach(function(x){w.addEventListener(x,ya,{capture:true,passive:true,once:true})});
 function luego(){if(tipo==="principal"||tipo==="pais")dl.push({event:"view_content",pais:pais});w.setTimeout(ya,${ESPERA_MS})}
-if(d.readyState==="complete")luego();else w.addEventListener("load",luego);
+if(tipo==="formulario"||tipo==="selector_pais")cargar();else if(d.readyState==="complete")luego();else w.addEventListener("load",luego);
 }catch(e){}})();`;
 }

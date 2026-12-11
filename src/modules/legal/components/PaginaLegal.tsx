@@ -5,7 +5,8 @@ import Link from "next/link";
 import { LEY_DATOS, POLITICA_OFICIAL, RESPONSABLE } from "@/shared/config/legal";
 import { CONTACTO } from "@/shared/config/sitio";
 import Icono from "@/shared/ui/Icono";
-import { POLITICA } from "../content/documentos";
+import BotonPreferencias from "@/shared/medicion/BotonPreferencias";
+import { COOKIES, POLITICA } from "../content/documentos";
 
 const fecha = (iso: string) => new Intl.DateTimeFormat("es", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
@@ -24,6 +25,7 @@ export default function PaginaLegal({ vigente }: { vigente: string }) {
           <nav className="lg-toc" aria-label="Contenido">
             <a href="#resumen">En pocas palabras</a>
             {doc.secciones.map((s) => <a key={s.id} href={`#${s.id}`}>{s.titulo}</a>)}
+            <a href={`#${COOKIES.id}`}>{COOKIES.titulo}</a>
           </nav>
         </aside>
         <main className="lg-doc">
@@ -54,6 +56,25 @@ export default function PaginaLegal({ vigente }: { vigente: string }) {
               {s.cierre?.map((p) => <p key={p}>{p}</p>)}
             </section>
           ))}
+          <section id={COOKIES.id} className="lg-sec" aria-labelledby="t-cookies">
+            <h2 id="t-cookies">{COOKIES.titulo}</h2>
+            {COOKIES.intro.map((p) => <p key={p}>{p}</p>)}
+            {COOKIES.categorias.map((c) => (
+              <div key={c.id} className="lg-cookies">
+                <h3>{c.titulo} <span className="lg-estado">· {c.estado}</span></h3>
+                <p>{c.texto}</p>
+                <div className="lg-tabla" role="region" aria-label={`Cookies de ${c.titulo}`} tabIndex={0}>
+                  <table>
+                    <thead><tr><th scope="col">Cookie o almacenamiento</th><th scope="col">De quién</th><th scope="col">Para qué</th><th scope="col">Cuánto dura</th></tr></thead>
+                    <tbody>{c.cookies.map((k) => <tr key={k.nombre}><td>{k.nombre}</td><td>{k.de}</td><td>{k.para}</td><td>{k.dura}</td></tr>)}</tbody>
+                  </table>
+                </div>
+              </div>
+            ))}
+            <h3>Cómo cambiar tu elección</h3>
+            {COOKIES.cambiar.map((p) => <p key={p}>{p}</p>)}
+            <div><BotonPreferencias className="btn btn-sec" /></div>
+          </section>
           <div className="lg-pie">
             <span style={{ flex: "1 1 280px", fontSize: 16, lineHeight: 1.5 }}>
               Consultas y reclamos sobre tus datos personales: <a href={`mailto:${RESPONSABLE.correo}`}>{RESPONSABLE.correo}</a>. Dudas sobre el programa o tu inscripción: <a href={`mailto:${CONTACTO.correo}`}>{CONTACTO.correo}</a>.

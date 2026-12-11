@@ -41,3 +41,13 @@
 .lg .lg-lista li::marker { color: hsl(31.8 81.7% 50.6%); }
 .lg .lg-sec p, .lg .lg-lista li, .lg .lg-resumen li { overflow-wrap: anywhere; }
 .lg .lg-lista.lg-letras { list-style: none; padding-left: 0; }
+
+/* Anexo de cookies: una tabla por categoría; en el celular la tabla se desplaza dentro de su marco. */
+.lg .lg-cookies { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.lg .lg-cookies h3, .lg .lg-sec h3 { margin: 12px 0 0; font-size: 19px; font-weight: 700; }
+.lg .lg-estado { font-weight: 400; color: hsl(231.9 20.2% 41.8%); font-size: 16px; }
+.lg .lg-tabla { overflow-x: auto; border: 1px solid hsl(231.9 22.4% 90.4%); border-radius: 12px; }
+.lg .lg-tabla table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 15px; line-height: 1.5; }
+.lg .lg-tabla th, .lg .lg-tabla td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid hsl(231.9 22.4% 90.4%); }
+.lg .lg-tabla th { font-weight: 700; background: hsl(231.9 30% 97%); }
+.lg .lg-tabla tr:last-child td { border-bottom: 0; }

@@ -14,6 +14,8 @@ export const EVENTOS = [
   "cta_inscribirme", "cta_pais", "cta_avisame", "cta_redes", "requisito_marcado", "galeria_foto", "aviso_apertura",
   // Formulario
   "inscripcion_abierta", "pais_seleccionado", "ciudad_seleccionada", "paso_visto", "paso_completado", "error_validacion",
+  "paso_anterior", // vuelve al paso anterior con «Anterior»
+  "inscripcion_retomada", // abre el formulario con un borrador guardado
   "inscripcion_enviada", // GA4 · Meta Lead
   "inscripcion_exitosa", // GA4 (conversión) · Meta CompleteRegistration
   "error_envio", "inscripcion_abandonada", "compartir",
@@ -25,9 +27,11 @@ export type Evento = (typeof EVENTOS)[number];
 /** Parámetros permitidos (lista blanca) y su largo máximo. Cualquier otro se descarta. */
 export const PARAMETROS = {
   pais: 12, tipo_pagina: 20, ubicacion: 40, origen: 40, ciudad: 60, otra_ciudad: 5, paso_numero: 3, paso_nombre: 30,
-  campo: 40, radicado: 24, ultimo_paso: 30, tipo: 20, canal: 20, requisito: 30, marcado: 5, direccion: 12, consentimiento: 12,
+  campo: 40, radicado: 24, ultimo_paso: 30, tipo: 20, canal: 20, requisito: 30, marcado: 5, direccion: 12, consentimiento: 24,
   // sede: id de la sede (paysandu, colonia…), nunca texto libre. event_id: el mismo que usa la API de conversiones.
   sede: 30, event_id: 40,
+  // Consentimiento por categorías (consentimiento_actualizado).
+  analitica: 5, publicidad: 5,
 } as const;
 export type Parametros = Partial<Record<keyof typeof PARAMETROS, string | number | boolean>>;
 
@@ -37,9 +41,13 @@ export type TipoErrorEnvio = "duplicado" | "limite" | "turnstile" | "cerrada" | 
 /** Segmento de URL → código de país del plan (co, ec, pa, uy). Lo usa el script inicial para saber el país. */
 export const PAIS_POR_SEGMENTO: Record<string, string> = Object.fromEntries(PAISES.map((p) => [SEGMENTO_URL[p], CODIGO_MEDICION[p]]));
 
-/** Guarda la decisión del banner en este navegador (localStorage). Se vuelve a preguntar al año. */
-export const CLAVE_CONSENTIMIENTO = "jc_consentimiento_v1";
-export const DIAS_CONSENTIMIENTO = 365;
+/**
+ * Decisión del banner por categorías, guardada en este navegador (localStorage) 6 meses: { a: analítica, p: publicidad,
+ * t: fecha }. Las esenciales no se guardan: siempre están activas. v2: la v1 (aceptar/rechazar todo) se vuelve a preguntar.
+ */
+export const CLAVE_CONSENTIMIENTO = "jc_consentimiento_v2";
+export const DIAS_CONSENTIMIENTO = 183;
+export type Consentimiento = { analitica: boolean; publicidad: boolean };
 /** Evento de ventana para volver a abrir el banner (botón "Preferencias de cookies"). */
 export const EVENTO_PREFERENCIAS = "jc:preferencias-cookies";
 

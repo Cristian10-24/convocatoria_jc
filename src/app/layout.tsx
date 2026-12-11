@@ -24,7 +24,8 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className={outfit.variable}>
+    // suppressHydrationWarning: el script de medición marca <html data-jc-pagina> antes de hidratar (solo ese atributo).
+    <html lang="es" className={outfit.variable} suppressHydrationWarning>
       {/* Medición (GTM + Consent Mode): solo con NEXT_PUBLIC_GTM_ID. Ver src/shared/medicion/. */}
       <head>
         <ScriptMedicion />

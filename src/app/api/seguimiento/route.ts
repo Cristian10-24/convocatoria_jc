@@ -7,6 +7,7 @@ import { errorJson, ipCliente, leerCuerpo, mismoSitio } from "@/shared/http/peti
 import { consumir } from "@/shared/security/rateLimit";
 import { CuerpoSeguimiento, LIMITE_SEGUIMIENTO } from "@/modules/inscripcion/seguimiento/contrato";
 import { dispositivoDe, registrarEvento } from "@/modules/inscripcion/seguimiento/repository";
+import { cargarDefinicion } from "@/modules/inscripcion/paises/cargar";
 
 export async function POST(req: Request): Promise<NextResponse> {
   if (!mismoSitio(req)) return errorJson(403, "origen");
@@ -16,7 +17,10 @@ export async function POST(req: Request): Promise<NextResponse> {
   try {
     const limite = await consumir("seguimiento", ipCliente(req), LIMITE_SEGUIMIENTO);
     if (!limite.permitido) return errorJson(429, "limite");
-    await registrarEvento(cuerpo.datos, { convocatoria: entorno().CONVOCATORIA_ID, dispositivo: dispositivoDe(req.headers.get("user-agent") ?? ""), ahora: new Date() });
+    // La sede solo se guarda si es una de las sedes del país (se carga solo la definición de ese país).
+    const datos = { ...cuerpo.datos };
+    if (datos.sede && !(await cargarDefinicion(datos.pais))?.config.sedes.some((s) => s.id === datos.sede)) delete datos.sede;
+    await registrarEvento(datos, { convocatoria: entorno().CONVOCATORIA_ID, dispositivo: dispositivoDe(req.headers.get("user-agent") ?? ""), ahora: new Date() });
     return new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     console.error("[seguimiento] No se pudo registrar:", e instanceof Error ? e.name : "error");

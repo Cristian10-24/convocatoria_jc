@@ -15,6 +15,7 @@ import { validarCelular } from "@/shared/validation/telefono";
 import { limpiarEspacios, nombrePropio } from "@/shared/validation/textos";
 import { correoRecordatorio, mensajeWhatsapp } from "../config/correoRecordatorio";
 import { DEFINICIONES } from "../config/paises";
+import { txt } from "../config/textos";
 import { cargarDefinicion } from "../paises/cargar";
 import { ZONA_VARIOS_PAISES, ZONAS } from "../config/panel";
 import type { AlcancePanel } from "../panel/filtros";
@@ -115,7 +116,7 @@ export type FilaIncompleta = {
 
 const nombrePaso = (pais: PaisSlug, paso: string) => {
   const p = DEFINICIONES[pais].pasos.find((x) => x.id === paso);
-  if (p) return typeof p.corto === "string" ? p.corto : p.corto.tu;
+  if (p) return txt(p.corto, DEFINICIONES[pais].config.trato);
   return paso === "resumen" ? "Resumen" : paso === "autorizacion" ? "Autorización de datos" : paso;
 };
 

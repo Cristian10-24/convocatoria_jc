@@ -154,6 +154,18 @@ describe("recordatorios", () => {
     }
   });
 
+  it("filtro por sede en Incompletas: con sede y sin sede (sin ciudad todavía solo aparece sin filtro); paso con voseo", async () => {
+    await borrador("sede.colonia@gmail.com", { sede: "colonia", paso: "perfil" });
+    await borrador("sin.sede@gmail.com", { sede: undefined });
+    const colonia = await listarIncompletas(alcanceUy, { sede: "colonia" });
+    expect(colonia.map((f) => f.correo)).toEqual(["sede.colonia@gmail.com"]);
+    expect(colonia[0]!.ultimoPasoNombre).toBe("Sobre vos");
+    const paysandu = (await listarIncompletas(alcanceUy, { sede: "paysandu" })).map((f) => f.correo);
+    expect(paysandu).not.toContain("sin.sede@gmail.com");
+    expect(paysandu).not.toContain("sede.colonia@gmail.com");
+    expect((await listarIncompletas(alcanceUy, {})).map((f) => f.correo)).toEqual(expect.arrayContaining(["sede.colonia@gmail.com", "sin.sede@gmail.com"]));
+  });
+
   it("lista de pendientes (más de 24 h sin actividad) y cuántas completaron después de un recordatorio", async () => {
     await borrador("reciente@gmail.com");
     const viejo = await borrador("viejo@gmail.com");

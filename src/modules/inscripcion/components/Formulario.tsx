@@ -26,7 +26,7 @@ import { plantilla, txt } from "../config/textos";
 import type { DefinicionPais, TextoTrato } from "../config/tipos";
 import { opcionesDe, preguntaDe, textoRespuesta } from "../mostrar";
 import {
-  camposVisibles, casillasConsentimiento, documentoAlEscribir, edadDe, erroresDelPaso, esMenor, pasosVisibles, primerPasoConErrores, revisarBorrador,
+  camposVisibles, casillasConsentimiento, documentoAlEscribir, edadDe, erroresDelPaso, esMenor, pasosVisibles, primerPasoConErrores, revisarBorrador, sedeDeCiudad,
   type Borrador, type Errores,
 } from "../schema";
 import BotonPreferencias from "@/shared/medicion/BotonPreferencias";
@@ -131,8 +131,10 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
   const visibles = camposVisibles(def, datos, hoy, 2);
   const ultimo = indice === pasos.length - 1;
   const menor = esMenor(def, datos, hoy);
-  // Sede para Meta y GA4: solo si es una de las sedes del país (nunca un texto escrito por la persona).
-  const sedeMedida = cfg.sedes.some((s) => s.id === (datos as { sede?: string }).sede) ? (datos as { sede?: string }).sede : undefined;
+  // Sede para Meta, GA4, el seguimiento y el borrador: la que corresponde a la ciudad elegida (la misma regla que la
+  // inscripción; nunca un texto escrito por la persona). Sin ciudad todavía, no hay sede.
+  const sedeElegida = (datos as { sede?: string }).sede;
+  const sedeMedida = sedeDeCiudad(def, (datos as { ciudad?: string }).ciudad) ?? (cfg.sedes.some((s) => s.id === sedeElegida) ? sedeElegida : undefined);
 
   // ---------- Medición (plan de medición; solo país, paso y nombre de campo, nunca respuestas) ----------
   const pasoMedido = { paso_numero: indice + 1, paso_nombre: paso.id, pais: paisMed };

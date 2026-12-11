@@ -8,7 +8,7 @@ import { calcularAlertas } from "@/modules/inscripcion/alertas";
 import { CONFIG_PAISES, DEFINICIONES } from "@/modules/inscripcion/config/paises";
 import { PASOS, PREGUNTAS } from "@/modules/inscripcion/config/preguntas";
 import { radicadoDe, prefijoConvocatoria } from "@/modules/inscripcion/radicado";
-import { camposVisibles, ciudadesDelPais, documentoAlEscribir, esquemaInscripcion, pasosVisibles, revisarBorrador } from "@/modules/inscripcion/schema";
+import { camposVisibles, ciudadesDelPais, sedeDeCiudad, documentoAlEscribir, esquemaInscripcion, pasosVisibles, revisarBorrador } from "@/modules/inscripcion/schema";
 import { textoRespuesta } from "@/modules/inscripcion/mostrar";
 import { conUtm } from "@/modules/convocatoria/content/acciones";
 import { ACUDIENTE, cedulaUy, haceAnios, inscripcionUy } from "./inscripcion-datos";
@@ -84,6 +84,18 @@ describe("validación del formulario de Uruguay", () => {
     expect(revisarUy(inscripcionUy({ ciudad: "Rivera" })).errores.ciudad).toBeDefined(); // no está en ninguna lista
     expect(revisarUy(inscripcionUy({ ciudad: "__otra__" })).errores.ciudadOtra).toBeDefined();
     expect(revisarUy(inscripcionUy({ ciudad: "__otra__", ciudadOtra: "Bella Unión" })).datos?.ciudadOtra).toBe("Bella Unión");
+  });
+
+  it("la sede que guardan el seguimiento y el borrador es la misma que guarda la inscripción para cada ciudad", () => {
+    for (const { ciudad } of ciudadesDelPais(uyDef)) {
+      expect(sedeDeCiudad(uyDef, ciudad)).toBe(revisarUy(inscripcionUy({ ciudad })).datos?.sede);
+    }
+    expect(sedeDeCiudad(uyDef, "Montevideo")).toBe("colonia");
+    expect(sedeDeCiudad(uyDef, "Salto")).toBe("paysandu");
+    // Sin ciudad, o con una escrita a mano, no hay sede.
+    expect(sedeDeCiudad(uyDef, undefined)).toBeUndefined();
+    expect(sedeDeCiudad(uyDef, "")).toBeUndefined();
+    expect(sedeDeCiudad(uyDef, "__otra__")).toBeUndefined();
   });
 
   it("bloquea menores de 14 años", () => {

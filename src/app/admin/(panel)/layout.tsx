@@ -15,6 +15,7 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
     { href: "/admin", texto: "Tablero" },
     { href: "/admin/inscritos", texto: "Inscritos" },
     { href: "/admin/embudo", texto: "Embudo" },
+    { href: "/admin/incompletas", texto: "Incompletas" },
     ...(puede(u.rol, "gestionar_usuarios") ? [{ href: "/admin/usuarios", texto: "Usuarios" }] : []),
   ];
   return (

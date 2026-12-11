@@ -16,6 +16,7 @@ import { plantilla, txt } from "../config/textos";
 import { cargarDefinicion } from "../paises/cargar";
 import { Cerradas } from "./Formulario";
 import FormularioCliente from "./FormularioCliente";
+import { Bienvenida } from "./PasoInicio";
 import EnlacePais from "./EnlacePais";
 import "./formulario.css";
 
@@ -31,18 +32,20 @@ export function metadataInscripcion(pais: PaisSlug | null): Metadata {
 }
 
 /** Encabezado de las pantallas sin formulario (muy pronto, cerradas, paso 0). */
-function Cabecera({ anio, pais, volver }: { anio: string; pais?: PaisSlug; volver: string }) {
+function Cabecera({ anio, pais, volver, sobre }: { anio: string; pais?: PaisSlug; volver: string; sobre?: string }) {
   return (
     <header className="fh">
       <div className="wrap fw">
-        <div style={{ display: "flex", alignItems: "center", gap: 14, minWidth: 0 }}>
-          <a href={volver} className="foco" style={{ display: "block", flex: "none" }} aria-label={IU.volver}><img src="/logo-jc-redondo.webp" alt="Jóvenes creaTIvos" width={58} height={52} style={{ display: "block", height: 52, width: "auto" }} /></a>
+        <div className="fh-marca">
+          <a href={volver} className="foco" style={{ display: "block", flex: "none" }} aria-label={IU.volver}><img className="fh-logo" src="/logo-jc-redondo.webp" alt="Jóvenes creaTIvos" width={58} height={52} /></a>
           <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.2, minWidth: 0 }}>
-            <span style={{ fontSize: 17, fontWeight: 700 }}>{plantilla(IU.titulo, { anio })}</span>
-            {pais ? <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 14, color: "hsl(231.9 20.2% 41.8%)" }}><span className="bd"><Bandera pais={pais} /></span>{NOMBRE_PAIS[pais]}</span> : null}
+            <span className="fh-t">{plantilla(IU.titulo, { anio })}</span>
+            {pais ? <span className="fh-s"><span className="bd"><Bandera pais={pais} /></span>{NOMBRE_PAIS[pais]}</span> : null}
           </span>
         </div>
-        <a className="btn btn-ter btn-sm" href={volver} aria-label={IU.volver}><Icono nombre="flecha-atras" tam={20} /><span className="vt">{IU.volver}</span></a>
+        {sobre ? (
+          <a className="fh-sobre" href={volver} target="_blank" rel="noopener">{sobre}<Icono nombre="externo" tam={16} /><span className="solo-lector"> {IU.pestanaNueva}</span></a>
+        ) : <a className="btn btn-ter btn-sm" href={volver} aria-label={IU.volver}><Icono nombre="flecha-atras" tam={20} /><span className="vt">{IU.volver}</span></a>}
       </div>
     </header>
   );
@@ -67,13 +70,31 @@ export default async function PaginaInscripcion({ pais }: { pais: PaisSlug }) {
     // El formulario lo oculta al montarse (clase f-listo en <html>).
     return (
       <>
-        <div id="f-espera" className="jc fpg" data-pais={CODIGO_MEDICION[pais]}>
-          <Cabecera anio={anio} pais={pais} volver={rutaLanding} />
-          <div className="wrap fw fcol">
-            <div className="fcard fesq" role="status" aria-label={IU.cargando}>
-              <p className="ft" aria-hidden="true">{txt(def.pasos[0]!.titulo, def.config.trato)}</p>
-              <i /><i /><i />
+        <div id="f-espera" className={def.inicio ? "jc fpg p1" : "jc fpg"} data-pais={CODIGO_MEDICION[pais]}>
+          <Cabecera anio={anio} pais={pais} volver={rutaLanding} sobre={def.inicio?.sobrePrograma} />
+          {def.inicio ? (
+            // La misma barra del formulario (paso 1, 0 %), para que nada salte al montarse.
+            <div className="wrap fw fprog" aria-hidden="true">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, fontSize: 14 }}>
+                <span style={{ fontWeight: 700 }}>{plantilla(IU.progreso, { n: 1, pct: 0 })}</span>
+                <span style={{ color: "hsl(231.9 20.2% 41.8%)" }}>{txt(def.pasos[0]!.corto, def.config.trato)}</span>
+              </div>
+              <div className="fprog-b"><div style={{ transform: "scaleX(0.03)" }} /></div>
             </div>
+          ) : null}
+          <div className="wrap fw fcol">
+            {def.inicio ? (
+              // Paso 1 rediseñado: la bienvenida ya va en el HTML (es lo primero que se ve y no espera al JavaScript).
+              <div className="fcard fesq" role="status" aria-label={IU.cargando}>
+                <div aria-hidden="true"><Bienvenida inicio={def.inicio} espera /></div>
+                <i />
+              </div>
+            ) : (
+              <div className="fcard fesq" role="status" aria-label={IU.cargando}>
+                <p className="ft" aria-hidden="true">{txt(def.pasos[0]!.titulo, def.config.trato)}</p>
+                <i /><i /><i />
+              </div>
+            )}
           </div>
         </div>
         <ProveedorMovimiento>

@@ -161,6 +161,34 @@ describe("embudo del panel", () => {
     // Un coordinador de Uruguay que pida Colombia no ve nada.
     expect((await embudo({ paises: ["uy"], verSensibles: false }, { pais: "col", campana: "embudo-prueba" })).abrieron).toBe(0);
   });
+
+  it("filtro por sede: cuenta las sesiones con esa sede; las que no eligieron ciudad solo cuentan en «Todas»", async () => {
+    const col = (await getDb()).collection(COL_SEGUIMIENTO);
+    const base = { convocatoria: "jc-2027", pais: "uy", creadoEn: new Date(), actualizadoEn: new Date(), dispositivo: "movil", utm: { campaign: "sedes-prueba" } };
+    await col.insertMany([
+      { _id: "s1" as never, ...base, sede: "paysandu", pasosVistos: ["ubicacion", "personales", "perfil"], pasosCompletados: ["ubicacion"] },
+      { _id: "s2" as never, ...base, sede: "paysandu", pasosVistos: ["ubicacion", "personales"], pasosCompletados: ["ubicacion", "personales"], finalizada: true },
+      { _id: "s3" as never, ...base, sede: "colonia", pasosVistos: ["ubicacion", "personales"], pasosCompletados: ["ubicacion"] },
+      { _id: "s4" as never, ...base, pasosVistos: ["ubicacion"] }, // todavía sin ciudad: sin sede
+    ]);
+    const uy = { paises: ["uy" as const], verSensibles: false };
+    expect((await embudo(uy, { campana: "sedes-prueba" })).abrieron).toBe(4);
+    expect(await embudo(uy, { campana: "sedes-prueba", sede: "paysandu" })).toMatchObject({ abrieron: 2, iniciadas: 2, finalizadas: 1 });
+    expect(await embudo(uy, { campana: "sedes-prueba", sede: "colonia" })).toMatchObject({ abrieron: 1, iniciadas: 1, finalizadas: 0 });
+    // Nombres de paso de Uruguay (voseo).
+    expect((await embudo(uy, { campana: "sedes-prueba" })).pasos.find((p) => p.id === "perfil")?.nombre).toBe("Sobre vos");
+  });
+
+  it("el evento guarda la sede de la ciudad elegida; una sede que no es del país no se guarda", async () => {
+    const sesion = randomUUID();
+    expect((await evento({ sesion, pais: "uy", evento: "paso_visto", paso: "ubicacion", numero: 1 })).status).toBe(204);
+    expect((await sesionDoc(sesion))?.sede).toBeUndefined();
+    expect((await evento({ sesion, pais: "uy", evento: "paso_completado", paso: "ubicacion", numero: 1, sede: "colonia" })).status).toBe(204);
+    expect((await sesionDoc(sesion))?.sede).toBe("colonia");
+    const otra = randomUUID();
+    expect((await evento({ sesion: otra, pais: "uy", evento: "paso_completado", paso: "ubicacion", numero: 1, sede: "bogota" })).status).toBe(204);
+    expect((await sesionDoc(otra))?.sede).toBeUndefined();
+  });
 });
 
 describe("banner por categorías", () => {

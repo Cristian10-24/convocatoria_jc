@@ -106,4 +106,34 @@ export type DefinicionPais = {
   /** Etiqueta o ayuda propias del país para una pregunta (el resto sale de config/preguntas.ts). */
   etiquetas?: Record<string, { etiqueta?: TextoTrato; ayuda?: TextoTrato }>;
   legal: LegalPais;
+  /** Paso 1 con bienvenida, foto y ciudades destacadas (solo presentación: no cambia datos ni validaciones). */
+  inicio?: InicioPais;
+};
+
+/** Texto con partes en negrita: ["Postulate a ", { b: "Jóvenes creaTIvos" }, "..."]. */
+export type TextoRico = Array<string | { b: string }>;
+
+/** Textos del paso 1 rediseñado. Sin este bloque, el paso Ciudad se ve como en los demás países. */
+export type InicioPais = {
+  becas: string;
+  /** Ciudades que se muestran como opciones grandes, en este orden. Deben estar en `config.sedes`. */
+  principales: string[];
+  titulo: string;
+  descripcion: TextoRico;
+  beneficios: Array<{ icono: "birrete" | "codigo" | "personas"; texto: string }>;
+  foto: { movil: string; escritorio: string; alt: string };
+  invitacion: { titulo: string; texto: TextoRico };
+  pregunta: string;
+  ayuda: string;
+  otraCiudad: string;
+  buscar: string;
+  /** {q} es lo que escribió en el buscador. */
+  sinResultados: TextoRico;
+  noListada: string;
+  manual: { etiqueta: string; placeholder: string };
+  errores: { ciudad: string; manual: string };
+  boton: string;
+  confianza: [string, string];
+  sobrePrograma: string;
+  pie: { fundacion: string; enlace: string; privacidad: string };
 };

@@ -104,6 +104,14 @@ export function ciudadesDelPais(def: DefinicionPais): Array<{ ciudad: string; se
   return [...sedes, ...cercanas].sort((a, b) => a.ciudad.localeCompare(b.ciudad, "es"));
 }
 
+/**
+ * Sede que corresponde a una ciudad del catálogo (la misma que guarda la inscripción). Sin ciudad, o con una ciudad
+ * escrita a mano ("Mi ciudad no está en la lista"), no hay sede.
+ */
+export function sedeDeCiudad(def: DefinicionPais, ciudad: unknown): string | undefined {
+  return typeof ciudad === "string" && ciudad ? ciudadesDelPais(def).find((c) => c.ciudad === ciudad)?.sede : undefined;
+}
+
 const CAMPOS_ACUDIENTE = ["acudienteNombres", "acudienteApellidos", "acudienteCorreo", "acudienteTelefono", "acudienteRelacion", "acudienteRelacionOtra"];
 
 /** Casillas de consentimiento que aplican: las del formato del envío y, si es menor, la del adulto responsable. */

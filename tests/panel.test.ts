@@ -12,7 +12,7 @@ import { POST as login } from "@/app/api/auth/login/route";
 import { alcanceDe } from "@/modules/auth/permisos";
 import { COL_AUDITORIA } from "@/modules/auth/repository";
 import { crearUsuario, editarUsuario, listarUsuarios, restablecerClave, verificarSesion, type UsuarioSesion } from "@/modules/auth/service";
-import { buscarInscripcion, estadisticas, listarInscritos } from "@/modules/inscripcion/panel/consultas";
+import { buscarInscripcion, estadisticas, listarInscritos, viveEnSede } from "@/modules/inscripcion/panel/consultas";
 import { generarCsv } from "@/modules/inscripcion/panel/exportacion";
 import { aQuery, leerFiltros } from "@/modules/inscripcion/panel/filtros";
 import { filasConsentimiento, seccionesDetalle } from "@/modules/inscripcion/panel/presentacion";
@@ -215,6 +215,15 @@ describe("tablero", () => {
 });
 
 describe("exportación", () => {
+  it("Montevideo (sede Colonia) sale como otra ciudad, con su ciudad y su sede en el CSV", () => {
+    const montevideo = doc({ sede: "colonia", ciudad: "Montevideo", viveEnSede: false });
+    expect(viveEnSede(montevideo)).toBe(false);
+    expect(viveEnSede(doc({ sede: "colonia", ciudad: "Montevideo", viveEnSede: undefined }))).toBe(false);
+    const csv = generarCsv([montevideo], false);
+    expect(csv).toContain("Montevideo");
+    expect(csv).toContain("Colonia");
+  });
+
   it("el CSV neutraliza fórmulas y omite columnas sensibles para quien no es admin", async () => {
     const docs = await (await coleccion()).find({ convocatoria: "jc-2027" }).toArray();
     const sinSensibles = generarCsv(docs, false);

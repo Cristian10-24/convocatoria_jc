@@ -52,16 +52,26 @@ export type Embudo = {
 
 const pct = (n: number, total: number) => (total ? Math.round((n / total) * 1000) / 10 : 0);
 
-/** Orden y nombre de los pasos de los países consultados (los del formulario + resumen y autorización). */
-function pasosDe(paises: PaisSlug[]): { id: string; nombre: string }[] {
-  const vistos = new Map<string, string>();
+/**
+ * Orden y nombre de los pasos (los del formulario + resumen y autorización), con el trato de cada país (en Uruguay
+ * "Sobre vos"). Si varios países llaman distinto a un paso, se muestran los nombres juntos.
+ */
+export function pasosDe(paises: PaisSlug[]): { id: string; nombre: string }[] {
+  const nombres = new Map<string, string[]>();
+  const poner = (id: string, nombre: string) => {
+    const lista = nombres.get(id) ?? [];
+    if (!lista.includes(nombre)) lista.push(nombre);
+    nombres.set(id, lista);
+  };
   for (const p of paises) {
     const def = DEFINICIONES[p];
-    for (const paso of def.pasos) if (!vistos.has(paso.id)) vistos.set(paso.id, txt(paso.corto, "tu"));
+    const trato = def.config.trato;
+    for (const paso of def.pasos) poner(paso.id, txt(paso.corto, trato));
+    poner("resumen", txt(IU.resumen.corto, trato));
+    poner("autorizacion", txt(IU.autorizacion.corto, trato));
   }
-  vistos.set("resumen", txt(IU.resumen.corto, "tu"));
-  vistos.set("autorizacion", txt(IU.autorizacion.corto, "tu"));
-  return [...vistos].map(([id, nombre]) => ({ id, nombre }));
+  const orden = [...nombres.keys()].filter((id) => id !== "resumen" && id !== "autorizacion");
+  return [...orden, "resumen", "autorizacion"].filter((id) => nombres.has(id)).map((id) => ({ id, nombre: nombres.get(id)!.join(" / ") }));
 }
 
 /** Nombre legible de un campo (la etiqueta de la pregunta del primer país consultado), o el id. */
@@ -91,7 +101,7 @@ export async function embudo(alcance: AlcancePanel, f: FiltrosEmbudo): Promise<E
   const col = await coleccionSeguimiento();
   type Fila = { _id: string; n: number };
   const [r] = await col
-    .aggregate<{ totales: { abrieron: number; iniciadas: number; finalizadas: number }[]; vistos: Fila[]; completados: Fila[]; errores: { _id: { paso: string; campo: string }; n: number }[] }>([
+    .aggregate<{ totales: { abrieron: number; iniciadas: number; finalizadas: number }[]; conDatos: { _id: PaisSlug }[]; vistos: Fila[]; completados: Fila[]; errores: { _id: { paso: string; campo: string }; n: number }[] }>([
       { $match: filtro },
       {
         $facet: {
@@ -105,6 +115,7 @@ export async function embudo(alcance: AlcancePanel, f: FiltrosEmbudo): Promise<E
               },
             },
           ],
+          conDatos: [{ $group: { _id: "$pais" } }],
           vistos: [{ $unwind: "$pasosVistos" }, { $group: { _id: "$pasosVistos", n: { $sum: 1 } } }],
           completados: [{ $unwind: "$pasosCompletados" }, { $group: { _id: "$pasosCompletados", n: { $sum: 1 } } }],
           errores: [
@@ -126,7 +137,9 @@ export async function embudo(alcance: AlcancePanel, f: FiltrosEmbudo): Promise<E
   const mapa = (xs: Fila[] = []) => new Map(xs.map((x) => [x._id, x.n]));
   const vistos = mapa(r?.vistos);
   const completados = mapa(r?.completados);
-  const nombres = pasosDe(paises);
+  // Los nombres salen de los países que tienen sesiones en la consulta (si no hay ninguna, de los consultados).
+  const conDatos = paises.filter((p) => r?.conDatos.some((x) => x._id === p));
+  const nombres = pasosDe(conDatos.length ? conDatos : paises);
   const pasos = nombres
     .map(({ id, nombre }) => {
       const llegaron = vistos.get(id) ?? 0;
@@ -143,7 +156,7 @@ export async function embudo(alcance: AlcancePanel, f: FiltrosEmbudo): Promise<E
     finalizadas: t.finalizadas,
     conversion: pct(t.finalizadas, t.abrieron),
     pasos,
-    errores: (r?.errores ?? []).map((e) => ({ paso: e._id.paso, pasoNombre: nombrePaso.get(e._id.paso) ?? e._id.paso, campo: e._id.campo, campoNombre: nombreCampo(paises, e._id.campo), veces: e.n })),
+    errores: (r?.errores ?? []).map((e) => ({ paso: e._id.paso, pasoNombre: nombrePaso.get(e._id.paso) ?? e._id.paso, campo: e._id.campo, campoNombre: nombreCampo(conDatos.length ? conDatos : paises, e._id.campo), veces: e.n })),
     campanas,
   };
 }

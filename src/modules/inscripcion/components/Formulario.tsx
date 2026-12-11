@@ -26,7 +26,7 @@ import { plantilla, txt } from "../config/textos";
 import type { DefinicionPais, TextoTrato } from "../config/tipos";
 import { opcionesDe, preguntaDe, textoRespuesta } from "../mostrar";
 import {
-  camposVisibles, casillasConsentimiento, documentoAlEscribir, edadDe, erroresDelPaso, esMenor, pasosVisibles, primerPasoConErrores, revisarBorrador,
+  camposVisibles, casillasConsentimiento, documentoAlEscribir, edadDe, erroresDelPaso, esMenor, pasosVisibles, primerPasoConErrores, revisarBorrador, sedeDeCiudad,
   type Borrador, type Errores,
 } from "../schema";
 import BotonPreferencias from "@/shared/medicion/BotonPreferencias";
@@ -34,6 +34,8 @@ import { idSesion, seguir } from "../seguimiento/cliente";
 import { RUTA_BORRADOR, RUTA_RETOMAR, type CuerpoBorrador, type DatosRetomar } from "../borradores/contrato";
 import type { CuerpoSeguimiento } from "../seguimiento/contrato";
 import PasoCiudad from "./PasoCiudad";
+import PasoInicio from "./PasoInicio";
+import PieInicio from "./PieInicio";
 import Turnstile, { type ControlTurnstile } from "./Turnstile";
 
 type Props = { def: DefinicionPais; anio: string; claveTurnstile?: string; rutaLanding: string; paisMed: string; etapa: string };
@@ -114,11 +116,25 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
   ];
   const indice = Math.max(0, pasos.findIndex((p) => p.id === pasoId));
   const paso = pasos[indice]!;
+  // Paso 1 rediseñado (solo los países con `inicio`): bienvenida, ciudades destacadas, sin panel lateral y con pie propio.
+  const inicio = def.inicio;
+  const p1 = !!inicio && paso.id === "ubicacion";
+  // "Sobre el programa" abre la landing en otra pestaña con las mismas UTM con las que llegó.
+  const [rutaSobre] = useState(() => {
+    if (typeof window === "undefined") return rutaLanding;
+    const actual = new URLSearchParams(window.location.search);
+    const utm = new URLSearchParams();
+    for (const [k, v] of actual) if (k.startsWith("utm_") && v) utm.set(k, v);
+    const q = utm.toString();
+    return q ? `${rutaLanding}?${q}` : rutaLanding;
+  });
   const visibles = camposVisibles(def, datos, hoy, 2);
   const ultimo = indice === pasos.length - 1;
   const menor = esMenor(def, datos, hoy);
-  // Sede para Meta y GA4: solo si es una de las sedes del país (nunca un texto escrito por la persona).
-  const sedeMedida = cfg.sedes.some((s) => s.id === (datos as { sede?: string }).sede) ? (datos as { sede?: string }).sede : undefined;
+  // Sede para Meta, GA4, el seguimiento y el borrador: la que corresponde a la ciudad elegida (la misma regla que la
+  // inscripción; nunca un texto escrito por la persona). Sin ciudad todavía, no hay sede.
+  const sedeElegida = (datos as { sede?: string }).sede;
+  const sedeMedida = sedeDeCiudad(def, (datos as { ciudad?: string }).ciudad) ?? (cfg.sedes.some((s) => s.id === sedeElegida) ? sedeElegida : undefined);
 
   // ---------- Medición (plan de medición; solo país, paso y nombre de campo, nunca respuestas) ----------
   const pasoMedido = { paso_numero: indice + 1, paso_nombre: paso.id, pais: paisMed };
@@ -418,17 +434,19 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
   const cabecera = (
     <header className="fh">
       <div className="wrap fw">
-        <div style={{ display: "flex", alignItems: "center", gap: 14, minWidth: 0 }}>
-          <a href={rutaLanding} className="foco" style={{ display: "block", flex: "none" }} aria-label={IU.volver}><img src="/logo-jc-redondo.webp" alt="Jóvenes creaTIvos" width={58} height={52} style={{ display: "block", height: 52, width: "auto" }} /></a>
+        <div className="fh-marca">
+          <a href={rutaLanding} className="foco" style={{ display: "block", flex: "none" }} aria-label={IU.volver}><img className="fh-logo" src="/logo-jc-redondo.webp" alt="Jóvenes creaTIvos" width={58} height={52} /></a>
           <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.2, minWidth: 0 }}>
-            <span style={{ fontSize: 17, fontWeight: 700 }}>{plantilla(IU.titulo, { anio })}</span>
-            <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 14, color: "hsl(231.9 20.2% 41.8%)" }}><span className="bd"><Bandera pais={pais} /></span>{cfg.nombre}</span>
+            <span className="fh-t">{plantilla(IU.titulo, { anio })}</span>
+            <span className="fh-s"><span className="bd"><Bandera pais={pais} /></span>{cfg.nombre}</span>
           </span>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+        {pantalla === "formulario" && p1 && inicio ? (
+          <a className="fh-sobre" href={rutaSobre} target="_blank" rel="noopener">{inicio.sobrePrograma}<Icono nombre="externo" tam={16} /><span className="solo-lector"> {IU.pestanaNueva}</span></a>
+        ) : <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
           {pantalla === "formulario" ? <span className="guardado"><Icono nombre="visto" tam={18} estilo={{ color: "hsl(146.1 60.5% 29.8%)" }} />{IU.guardado}</span> : null}
           <a className="btn btn-ter btn-sm" href={rutaLanding} aria-label={IU.volver}><Icono nombre="flecha-atras" tam={20} /><span className="vt">{IU.volver}</span></a>
-        </div>
+        </div>}
       </div>
     </header>
   );
@@ -487,7 +505,7 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
   const numero = (id: string) => pasos.findIndex((p) => p.id === id) + 1;
 
   return (
-    <div className="jc fpg" data-pais={paisMed}>
+    <div className={p1 ? "jc fpg p1" : "jc fpg"} data-pais={paisMed}>
       {cabecera}
       <div className="wrap fw fprog">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, fontSize: 14 }}>
@@ -504,8 +522,14 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
           <form noValidate onSubmit={(e: FormEvent) => { e.preventDefault(); if (ultimo) void enviar(); else siguiente(); }}>
             <AnimatePresence mode="wait" initial={false}>
               <m.section key={paso.id} aria-labelledby="f-titulo" variants={variantesPaso(reducir)} initial="entra" animate="esta" exit="sale">
-                <h1 id="f-titulo" className="ft" ref={titulo} tabIndex={-1}>{t(paso.titulo)}</h1>
-                {paso.descripcion ? <p className="fs">{t(paso.descripcion)}</p> : null}
+                {p1 && inicio ? (
+                  <PasoInicio def={def} inicio={inicio} datos={datos} errores={errores} paisMed={paisMed} titulo={titulo} cambiar={cambiar} />
+                ) : (
+                  <>
+                    <h1 id="f-titulo" className="ft" ref={titulo} tabIndex={-1}>{t(paso.titulo)}</h1>
+                    {paso.descripcion ? <p className="fs">{t(paso.descripcion)}</p> : null}
+                  </>
+                )}
                 {retomada === "ok" ? (
                   <div className="aviso priv" role="status"><Icono nombre="visto" />
                     <span><strong>{plantilla(t(IU.retomada.titulo), { nombre: String((datos as { nombres?: string }).nombres ?? "").split(" ")[0] ?? "" })}</strong> {t(IU.retomada.texto)}{" "}
@@ -518,9 +542,9 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
                 {paso.id === "sociodemograficos" ? (
                   <div className="aviso priv"><Icono nombre="escudo" /><span><strong>{IU.privacidadTitulo}</strong> {t(IU.privacidad)} <a href="/privacidad" target="_blank" rel="noopener">{IU.privacidadEnlace}</a></span></div>
                 ) : null}
-                {nErrores > 0 ? (
+                {nErrores > 0 && !p1 ? (
                   <div className="aviso mal" role="alert"><Icono nombre="alerta" /><span><strong>{nErrores === 1 ? IU.falta1 : plantilla(IU.faltan, { n: nErrores })}</strong> {aviso ?? IU.marcamos}</span></div>
-                ) : aviso ? (
+                ) : aviso && !(p1 && nErrores > 0) ? (
                   <div className="aviso mal" role="alert"><Icono nombre="alerta" /><span>{aviso}</span></div>
                 ) : null}
 
@@ -577,7 +601,7 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
                     ) : null}
                   </div>
                 ) : (
-                  paso.id === "ubicacion"
+                  p1 ? null : paso.id === "ubicacion"
                     ? <PasoCiudad def={def} datos={datos} errores={errores} paisMed={paisMed} cambiar={cambiar} />
                     : <div className="campos">{paso.campos.map(campo)}</div>
                 )}
@@ -598,19 +622,22 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
             {paso.id === "personales" ? (
               <p className="f-borrador"><Icono nombre="escudo" tam={18} /><span>{t(IU.avisoBorrador)} <a href="/privacidad#borradores" target="_blank" rel="noopener">{IU.avisoBorradorEnlace}</a></span></p>
             ) : null}
-            <footer className="ff">
-              {indice > 0 ? <button id="anterior" className="btn btn-ter" type="button" onClick={volver} disabled={enviando}><Icono nombre="flecha-atras" tam={20} />{IU.anterior}</button> : <span />}
+            <footer className={p1 ? "ff p1-ff" : "ff"}>
+              {indice > 0 ? <button id="anterior" className="btn btn-ter" type="button" onClick={volver} disabled={enviando}><Icono nombre="flecha-atras" tam={20} />{IU.anterior}</button> : p1 ? null : <span />}
               {ultimo ? (
                 <button id="enviar_inscripcion" className="btn btn-pri btn-lg" type="submit" aria-busy={enviando || undefined} aria-disabled={enviando || undefined} data-pais={paisMed}>{enviando ? IU.enviando : IU.enviar}</button>
               ) : (
-                <button id={`siguiente_${paso.id}`} className="btn btn-pri btn-lg" type="submit">{IU.siguiente}<Icono nombre="flecha" clase="fl" /></button>
+                <button id={`siguiente_${paso.id}`} className="btn btn-pri btn-lg" type="submit">{p1 && inicio ? inicio.boton : IU.siguiente}<Icono nombre="flecha" clase="fl" /></button>
               )}
+              {p1 && inicio ? (
+                <p className="p1-conf"><span><Icono nombre="candado" tam={18} />{inicio.confianza[0]}</span><span><Icono nombre="escudo" tam={18} />{inicio.confianza[1]}</span></p>
+              ) : null}
             </footer>
           </form>
-          <p className="f-legal"><a href="/privacidad" target="_blank" rel="noopener">Política de privacidad</a><BotonPreferencias className="f-legal-btn" /></p>
+          {p1 ? null : <p className="f-legal"><a href="/privacidad" target="_blank" rel="noopener">Política de privacidad</a><BotonPreferencias className="f-legal-btn" /></p>}
         </m.main>
 
-        <aside className="lado" aria-label={IU.tuInscripcion}>
+        {p1 ? null : <aside className="lado" aria-label={IU.tuInscripcion}>
           <div className="lado-c">
             <span style={{ fontSize: 15, fontWeight: 700, marginBottom: 8 }}>{IU.tuInscripcion}</span>
             <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 2 }}>
@@ -626,8 +653,9 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
             <span><Icono nombre="escudo" /><span>{IU.lateral.confidencial}</span></span>
             <span><Icono nombre="sobre" /><span className="lado-correo"><span>{IU.lateral.dudas}</span><a href={`mailto:${CONTACTO.correo}`}>{CONTACTO.correo}</a></span></span>
           </div>
-        </aside>
+        </aside>}
       </div>
+      {p1 && inicio ? <PieInicio inicio={inicio} /> : null}
     </div>
   );
 }

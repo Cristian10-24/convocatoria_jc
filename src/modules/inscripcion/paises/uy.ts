@@ -17,7 +17,7 @@ export const definicion: DefinicionPais = {
       { id: "paysandu", nombre: "Paysandú", ciudades: ["Paysandú", "Guichón", "Quebracho", "Salto", "Fray Bentos", "Young", "Colón (Argentina)", "Concepción del Uruguay (Argentina)"] },
       {
         id: "colonia", nombre: "Colonia",
-        ciudades: ["Colonia del Sacramento", "Carmelo", "Nueva Palmira", "Juan Lacaze", "Rosario", "Nueva Helvecia", "Tarariras", "Colonia Valdense", "Ombúes de Lavalle"],
+        ciudades: ["Colonia del Sacramento", "Carmelo", "Nueva Palmira", "Juan Lacaze", "Rosario", "Nueva Helvecia", "Tarariras", "Colonia Valdense", "Ombúes de Lavalle", "Montevideo"],
       },
     ],
     tiposDocumento: [
@@ -40,6 +40,8 @@ export const definicion: DefinicionPais = {
   etiquetas: { ciudad: { etiqueta: "Ciudad donde vivís" }, ciudadOtra: { etiqueta: "Escribí el nombre de tu ciudad" } },
   inicio: {
     becas: "Becas 100 % gratuitas en Uruguay 2027",
+    // Ciudades destacadas en el paso 1 (en este orden). Montevideo asiste a la sede Colonia.
+    principales: ["Paysandú", "Colonia del Sacramento", "Montevideo"],
     titulo: "¡Aprendé programación desde cero!",
     descripcion: ["Postulate a ", { b: "Jóvenes creaTIvos" }, ", un programa de la Fundación ROFÉ y Sofka Technologies donde aprenderás ", { b: "desarrollo de software" }, ", fortalecerás tus habilidades personales y desarrollarás tu potencial emprendedor."],
     beneficios: [

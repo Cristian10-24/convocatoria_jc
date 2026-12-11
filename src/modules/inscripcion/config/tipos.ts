@@ -116,6 +116,8 @@ export type TextoRico = Array<string | { b: string }>;
 /** Textos del paso 1 rediseñado. Sin este bloque, el paso Ciudad se ve como en los demás países. */
 export type InicioPais = {
   becas: string;
+  /** Ciudades que se muestran como opciones grandes, en este orden. Deben estar en `config.sedes`. */
+  principales: string[];
   titulo: string;
   descripcion: TextoRico;
   beneficios: Array<{ icono: "birrete" | "codigo" | "personas"; texto: string }>;

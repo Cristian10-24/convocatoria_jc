@@ -23,7 +23,7 @@ export function Bienvenida({ inicio, titulo, espera = false }: { inicio: InicioP
   return (
     <section className="p1-bien" aria-labelledby={espera ? undefined : "f-titulo"}>
       <picture className="p1-foto">
-        <source media="(min-width: 761px)" srcSet={inicio.foto.escritorio} width={600} height={600} />
+        <source media="(min-width: 761px)" srcSet={inicio.foto.escritorio} width={900} height={600} />
         <img src={inicio.foto.movil} alt={espera ? "" : inicio.foto.alt} width={1000} height={220} decoding="async" />
       </picture>
       <div className="p1-texto">
@@ -50,10 +50,9 @@ type Props = {
 
 export default function PasoInicio({ def, inicio, datos, errores, paisMed, titulo, cambiar }: Props) {
   const ciudades = useMemo(() => ciudadesDelPais(def), [def]);
-  // Las ciudades sede, en el orden de la definición (Paysandú y luego Colonia), como en el diseño.
-  const orden = def.config.sedes.map((s) => s.id);
-  const principales = ciudades.filter((c) => c.esSede).sort((a, b) => orden.indexOf(a.sede) - orden.indexOf(b.sede));
-  const otras = ciudades.filter((c) => !c.esSede);
+  // Las ciudades destacadas salen de `inicio.principales` (en su orden); el resto va en "Vivo en otra ciudad".
+  const principales = inicio.principales.flatMap((n) => ciudades.filter((c) => c.ciudad === n));
+  const otras = ciudades.filter((c) => !inicio.principales.includes(c.ciudad));
   const elegida = datos.ciudad ?? "";
   const noListada = elegida === CIUDAD_OTRA;
   const esPrincipal = principales.some((c) => c.ciudad === elegida);
@@ -101,7 +100,7 @@ export default function PasoInicio({ def, inicio, datos, errores, paisMed, titul
       <Bienvenida inicio={inicio} titulo={titulo} />
       <hr className="p1-sep" />
       <div className="p1-inv">
-        <p className="p1-inv-t"><Icono nombre="reloj" />{inicio.invitacion.titulo}</p>
+        <p className="p1-inv-t"><span className="p1-inv-ic"><Icono nombre="reloj" /></span>{inicio.invitacion.titulo}</p>
         <p className="p1-inv-p"><Rico texto={inicio.invitacion.texto} /></p>
       </div>
 

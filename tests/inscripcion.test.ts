@@ -8,7 +8,7 @@ import { calcularAlertas } from "@/modules/inscripcion/alertas";
 import { CONFIG_PAISES, DEFINICIONES } from "@/modules/inscripcion/config/paises";
 import { PASOS, PREGUNTAS } from "@/modules/inscripcion/config/preguntas";
 import { radicadoDe, prefijoConvocatoria } from "@/modules/inscripcion/radicado";
-import { camposVisibles, documentoAlEscribir, esquemaInscripcion, pasosVisibles, revisarBorrador } from "@/modules/inscripcion/schema";
+import { camposVisibles, ciudadesDelPais, documentoAlEscribir, esquemaInscripcion, pasosVisibles, revisarBorrador } from "@/modules/inscripcion/schema";
 import { textoRespuesta } from "@/modules/inscripcion/mostrar";
 import { conUtm } from "@/modules/convocatoria/content/acciones";
 import { ACUDIENTE, cedulaUy, haceAnios, inscripcionUy } from "./inscripcion-datos";
@@ -79,7 +79,9 @@ describe("validación del formulario de Uruguay", () => {
   it("la ciudad debe ser de alguna sede del país (se asiste a la sede elegida), o «Otra» con texto", () => {
     // La sede se deduce de la ciudad (Carmelo es de Colonia), aunque llegue otra en el envío.
     expect(revisarUy(inscripcionUy({ ciudad: "Carmelo" })).datos).toMatchObject({ ciudad: "Carmelo", sede: "colonia", viveEnSede: false });
-    expect(revisarUy(inscripcionUy({ ciudad: "Montevideo" })).errores.ciudad).toBeDefined(); // no está en ninguna lista
+    // Montevideo (agregada en 2027) asiste a la sede Colonia y no es ciudad sede.
+    expect(revisarUy(inscripcionUy({ ciudad: "Montevideo" })).datos).toMatchObject({ ciudad: "Montevideo", sede: "colonia", viveEnSede: false });
+    expect(revisarUy(inscripcionUy({ ciudad: "Rivera" })).errores.ciudad).toBeDefined(); // no está en ninguna lista
     expect(revisarUy(inscripcionUy({ ciudad: "__otra__" })).errores.ciudadOtra).toBeDefined();
     expect(revisarUy(inscripcionUy({ ciudad: "__otra__", ciudadOtra: "Bella Unión" })).datos?.ciudadOtra).toBe("Bella Unión");
   });
@@ -218,6 +220,14 @@ describe("configuración por país", () => {
     expect(uy.sedes.map((s) => s.nombre)).toEqual(["Paysandú", "Colonia"]);
     expect(uy.sedes[0]!.ciudades).toContain("Concepción del Uruguay (Argentina)");
     expect(uy.sedes[1]!.ciudades).toContain("Ombúes de Lavalle");
+    expect(uy.sedes[1]!.ciudades).toContain("Montevideo");
+  });
+
+  it("las ciudades destacadas del paso 1 de Uruguay están en el catálogo, en orden y sin repetirse en la lista", () => {
+    const todas = ciudadesDelPais(uyDef);
+    expect(uyDef.inicio?.principales).toEqual(["Paysandú", "Colonia del Sacramento", "Montevideo"]);
+    for (const c of uyDef.inicio!.principales) expect(todas.filter((x) => x.ciudad === c)).toHaveLength(1);
+    expect(todas.find((x) => x.ciudad === "Montevideo")).toMatchObject({ sede: "colonia", esSede: false });
   });
 
   it("los textos legales son los de la política oficial (DE-010-D v1), iguales en los 4 países", () => {

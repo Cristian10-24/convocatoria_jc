@@ -173,3 +173,13 @@ campos del formulario.
     Activadores: CE - pagina_vista + CE - consentimiento aceptado / CE - view_content / CE - inscripcion_abierta /
     CE - inscripcion_enviada / CE - inscripcion_exitosa. Consentimiento `ad_storage` y `ad_user_data`.
   - Variables nuevas: DLV - sede y DLV - event_id. La etiqueta GA4 - eventos del sitio manda `sede` pero no `event_id`.
+
+## 8. Recordatorios de inscripción (Entrega 2)
+
+- Panel → **Incompletas**: quienes llegaron a Datos personales y no terminaron. Vista «Pendientes de recordatorio»
+  (más de 24 h sin actividad y menos de 2 recordatorios). Elegir personas → **Enviar recordatorio** (correo por SES,
+  con enlace para retomar que vence a los 7 días y enlace para no recibir más). «Copiar mensaje» arma el texto para
+  WhatsApp. **Exportar a Excel** baja la lista con los filtros.
+- En GA4, las visitas desde el recordatorio llegan con `utm_campaign=recordatorio`; en Meta, el público «Inscripción
+  incompleta» (InitiateCheckout sin CompleteRegistration) complementa los recordatorios por correo.
+- No hace falta ninguna variable nueva: usa SES (ya configurado) y `SESSION_SECRET` para firmar los enlaces.

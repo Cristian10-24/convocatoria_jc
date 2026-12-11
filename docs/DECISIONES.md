@@ -80,3 +80,32 @@ La rama sale de `feature/meta-y-velocidad` (no estaba en main) para no perder la
     Los nombres de los campos con error se muestran con la etiqueta de la pregunta.
 33. **GTM**: los clics por id usan una variable «JS - id del boton» (el id del botón o enlace más cercano a lo tocado,
     porque el toque puede caer en el ícono). Meta exige solo `ad_storage` (antes también `ad_user_data`).
+
+# Decisiones (rama `feature/seguimiento`, Entrega 2)
+
+34. **Borradores** en `insc_borradores`, uno por convocatoria, país y correo. Se guardan desde que la persona completa
+    Datos personales (al mostrarse el paso siguiente) y se actualizan en cada paso nuevo (último paso y fecha). Solo
+    nombres, apellidos, correo y WhatsApp (en formato internacional), país, sede (id), UTM y último paso.
+35. **El id no alcanza**: la API de borradores no devuelve datos nunca; para precargar hace falta un enlace firmado
+    (HMAC con `SESSION_SECRET`, propósito «retomar», vence a los 7 días). La baja usa otra firma (propósito «baja»,
+    1 año) y pide confirmar con un botón (los escáneres de correo abren enlaces sin que nadie los toque).
+36. **Completado**: al guardar la inscripción, el borrador del mismo país y correo pasa a «completado» y no vuelve a
+    «incompleto». Se hace en un módulo aparte (`borradores/completar.ts`) que no carga las definiciones de los países,
+    para que un país con su configuración rota no afecte la inscripción de los demás (lo detectó la prueba de
+    aislamiento).
+37. **TTL**: `expiraEn` = fin del día de cierre del país (su zona horaria) + 60 días. Sin fecha de cierre configurada:
+    120 + 60 días desde la última actividad.
+38. **Aviso** en Datos personales, junto a «Siguiente», con enlace a `/privacidad#borradores` (anexo nuevo).
+39. **Retomar**: el enlace lleva `?retomar=<token>` y UTM `recordatorio/email`. Al abrirlo se quita el token de la
+    dirección, se precargan los datos de contacto y aparece «¡Hola de nuevo!» con el botón «Continuar mi inscripción»
+    (`retomar_inscripcion`), que va al primer paso que falta. La ciudad y el resto del formulario se completan de nuevo
+    (no se guardan en el borrador). Se registra `inscripcion_retomada` en GA4 y en el seguimiento propio.
+40. **Panel → Incompletas**: permiso `ver_inscritos` (son datos de contacto) y alcance por país. Exportar exige
+    `exportar` y queda en la auditoría. **Enviar recordatorios**: permiso nuevo `enviar_recordatorios` para
+    Administración y Coordinación (de sus países); también queda en la auditoría.
+41. **Recordatorios**: máximo 2 enviados con éxito por persona; un envío fallido queda registrado pero no cuenta. Nunca
+    a quien completó ni a quien pidió la baja. Un registro «tomado» durante el envío evita mandar dos a la vez.
+    Sin las variables de SES no se envía nada y el panel lo avisa.
+42. **«Completaron después de un recordatorio»** = borradores completados cuya fecha de completado es posterior al
+    primer recordatorio enviado.
+43. **WhatsApp manual**: «Copiar mensaje» arma el texto con el nombre y un enlace para retomar recién firmado (7 días).

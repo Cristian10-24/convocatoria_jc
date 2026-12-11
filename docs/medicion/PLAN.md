@@ -114,3 +114,10 @@ Nombre, correo, teléfono, documento, dirección ni respuestas del formulario. E
   `avisame_*`, `pais_*`, `preferencias_cookies`, `filtrar_embudo`. `retomar_inscripcion` llega con los borradores.
 - **Seguimiento propio en el servidor** (`insc_seguimiento`, `POST /api/seguimiento`): cuenta a todas las personas,
   sin cookies ni datos personales. Panel → **Embudo**.
+
+### Entrega 2
+
+- `inscripcion_retomada` también sale al abrir el enlace del recordatorio (`paso_nombre` = `enlace`). Los enlaces de
+  los recordatorios llevan `utm_source=recordatorio&utm_medium=email&utm_campaign=recordatorio`.
+- Ids nuevos: `retomar_inscripcion`, `enviar_recordatorios`, `exportar_incompletas`, `filtrar_incompletas`,
+  `confirmar_baja`.

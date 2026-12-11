@@ -40,3 +40,43 @@ Tabla completa por ciclo en `docs/rendimiento.md`.
 17. **Preview de Vercel no verificado**: tiene protección de acceso y pide iniciar sesión en Vercel. No envié
     inscripciones ni entré al panel. La verificación local del build de producción (landings, carga del formulario,
     eventos sin enviar) sí se hizo.
+
+# Decisiones (rama `feature/seguimiento`, Entrega 1)
+
+La rama sale de `feature/meta-y-velocidad` (no estaba en main) para no perder la API de conversiones ni la velocidad.
+
+18. **Diagnóstico** en `docs/DIAGNOSTICO-GA4.md`: producción ya carga GTM y el contenedor está publicado; la causa
+    principal es el consentimiento en modo básico (sin aceptar, GA4 no envía nada) más el retraso de GTM y el banner
+    sobre «Siguiente».
+19. **Porcentaje de avance** = pasos completados / total de pasos del recorrido de esa persona (el paso del adulto
+    responsable cuenta solo para menores). Paso 1 = 0 %. La barra nunca queda vacía del todo (mínimo visual 3 %).
+20. **Lista lateral**: solo los pasos completados y el actual; el resumen del final sigue mostrando todos los pasos.
+21. **«Menos de 10 minutos»** se quitó también del paso 0 (selector de país).
+22. **ids de botones**: la acción sale del `data-track` (`cta_inscribirme` → `inscribirme_<ubicación>`); los
+    «Inscribirme» del carrusel comparten `inscribirme_hero` (solo uno se ve a la vez; la diapositiva sigue en
+    `ubicacion`). `retomar_inscripcion` se usará en el botón de retomar de la Entrega 2 (hoy no existe ese botón).
+23. **GTM inmediato** en `/inscripcion` y `/inscripcion/<país>`; en las landings se mantiene la espera (velocidad).
+24. **Banner**: arriba en el celular en las páginas del formulario (abajo está «Siguiente»); en las landings sigue
+    abajo. «Configurar» abre la vista de categorías en la misma barra (no modal). Al abrir «Preferencias de cookies»
+    se muestra directo la configuración con la elección actual.
+25. **Elección v2** en `localStorage` (`jc_consentimiento_v2`, 6 meses). La elección de la versión anterior (aceptar o
+    rechazar todo) se vuelve a preguntar una vez, para que la persona elija por categoría.
+26. **Textos del banner** con tú/vos según el país de la página (`/uruguay` y `/inscripcion/uruguay` en voseo). /privacidad
+    es una sola página para los 4 países y va en tú (como la política oficial).
+27. **Anexo de cookies en /privacidad** (`#cookies`): complementa la política oficial DE-010-D sin modificarla.
+    Duraciones de Google y Meta: las que publica cada proveedor (revisarlas si cambian).
+28. **Seguimiento propio**: colección `insc_seguimiento` (prefijo del módulo inscripción). Un documento por sesión
+    (UUID al azar en sessionStorage, se pierde al cerrar la pestaña). Sin IP ni navegador guardados: solo el tipo de
+    dispositivo (móvil, tableta, escritorio). Borrado automático 1 año después de la última actividad.
+29. **Envío con sendBeacon en `text/plain`** (tipo «simple», sin restricciones del navegador); el servidor lo lee como
+    JSON y lo valida con zod. Acepta la petición si el Origin es el sitio, o si no hay Origin pero el navegador marca
+    `Sec-Fetch-Site: same-origin`. Límite: 3000 eventos por IP cada 15 minutos (colegios con IP compartida).
+30. **«Iniciadas»** = sesiones que completaron al menos un paso; **«incompletas»** = iniciadas − finalizadas;
+    **conversión** = finalizadas / abrieron. **Finalizada** la marca también el servidor al guardar la inscripción
+    (la sesión viaja en el envío), aunque el navegador no alcance a avisar.
+31. **UTM en la inscripción**: se suma `utm_id` al campo `origen` que ya existía (junto a los otros UTM y `ubicacion`).
+    No se cambió ningún campo existente.
+32. **Embudo en el panel** (`/admin/embudo`): mismos roles que el tablero (`ver_panel`) y el mismo alcance por país.
+    Los nombres de los campos con error se muestran con la etiqueta de la pregunta.
+33. **GTM**: los clics por id usan una variable «JS - id del boton» (el id del botón o enlace más cercano a lo tocado,
+    porque el toque puede caer en el ícono). Meta exige solo `ad_storage` (antes también `ad_user_data`).

@@ -1,6 +1,6 @@
 {
   "exportFormatVersion": 2,
-  "exportTime": "2026-12-10 04:20:49",
+  "exportTime": "2026-12-11 00:31:35",
   "containerVersion": {
     "path": "accounts/0/containers/0/versions/0",
     "accountId": "0",
@@ -435,7 +435,7 @@
           }
         ],
         "firingTriggerId": [
-          "13"
+          "14"
         ],
         "consentSettings": {
           "consentStatus": "NEEDED",
@@ -458,6 +458,71 @@
         }
       },
       {
+        "name": "GA4 - clic_boton",
+        "type": "gaawe",
+        "parameter": [
+          {
+            "type": "TEMPLATE",
+            "key": "eventName",
+            "value": "clic_boton"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "measurementIdOverride",
+            "value": "G-WLP1YGG8Z5"
+          },
+          {
+            "type": "BOOLEAN",
+            "key": "sendEcommerceData",
+            "value": "false"
+          },
+          {
+            "type": "LIST",
+            "key": "eventSettingsTable",
+            "list": [
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "boton_id"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{JS - id del boton}}"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "firingTriggerId": [
+          "19",
+          "20"
+        ],
+        "consentSettings": {
+          "consentStatus": "NEEDED",
+          "consentType": {
+            "type": "LIST",
+            "list": [
+              {
+                "type": "TEMPLATE",
+                "value": "analytics_storage"
+              }
+            ]
+          }
+        },
+        "accountId": "0",
+        "containerId": "0",
+        "tagId": "5",
+        "tagFiringOption": "ONCE_PER_EVENT",
+        "monitoringMetadata": {
+          "type": "MAP"
+        }
+      },
+      {
         "name": "Meta - PageView",
         "type": "html",
         "parameter": [
@@ -474,7 +539,7 @@
         ],
         "firingTriggerId": [
           "11",
-          "12"
+          "13"
         ],
         "consentSettings": {
           "consentStatus": "NEEDED",
@@ -484,17 +549,13 @@
               {
                 "type": "TEMPLATE",
                 "value": "ad_storage"
-              },
-              {
-                "type": "TEMPLATE",
-                "value": "ad_user_data"
               }
             ]
           }
         },
         "accountId": "0",
         "containerId": "0",
-        "tagId": "5",
+        "tagId": "6",
         "tagFiringOption": "ONCE_PER_EVENT",
         "monitoringMetadata": {
           "type": "MAP"
@@ -516,7 +577,7 @@
           }
         ],
         "firingTriggerId": [
-          "14"
+          "15"
         ],
         "consentSettings": {
           "consentStatus": "NEEDED",
@@ -526,17 +587,13 @@
               {
                 "type": "TEMPLATE",
                 "value": "ad_storage"
-              },
-              {
-                "type": "TEMPLATE",
-                "value": "ad_user_data"
               }
             ]
           }
         },
         "accountId": "0",
         "containerId": "0",
-        "tagId": "6",
+        "tagId": "7",
         "tagFiringOption": "ONCE_PER_EVENT",
         "monitoringMetadata": {
           "type": "MAP"
@@ -558,7 +615,7 @@
           }
         ],
         "firingTriggerId": [
-          "17"
+          "18"
         ],
         "consentSettings": {
           "consentStatus": "NEEDED",
@@ -568,17 +625,13 @@
               {
                 "type": "TEMPLATE",
                 "value": "ad_storage"
-              },
-              {
-                "type": "TEMPLATE",
-                "value": "ad_user_data"
               }
             ]
           }
         },
         "accountId": "0",
         "containerId": "0",
-        "tagId": "7",
+        "tagId": "8",
         "tagFiringOption": "ONCE_PER_EVENT",
         "monitoringMetadata": {
           "type": "MAP"
@@ -600,7 +653,7 @@
           }
         ],
         "firingTriggerId": [
-          "15"
+          "16"
         ],
         "consentSettings": {
           "consentStatus": "NEEDED",
@@ -610,17 +663,13 @@
               {
                 "type": "TEMPLATE",
                 "value": "ad_storage"
-              },
-              {
-                "type": "TEMPLATE",
-                "value": "ad_user_data"
               }
             ]
           }
         },
         "accountId": "0",
         "containerId": "0",
-        "tagId": "8",
+        "tagId": "9",
         "tagFiringOption": "ONCE_PER_EVENT",
         "monitoringMetadata": {
           "type": "MAP"
@@ -642,7 +691,7 @@
           }
         ],
         "firingTriggerId": [
-          "16"
+          "17"
         ],
         "consentSettings": {
           "consentStatus": "NEEDED",
@@ -652,17 +701,13 @@
               {
                 "type": "TEMPLATE",
                 "value": "ad_storage"
-              },
-              {
-                "type": "TEMPLATE",
-                "value": "ad_user_data"
               }
             ]
           }
         },
         "accountId": "0",
         "containerId": "0",
-        "tagId": "9",
+        "tagId": "10",
         "tagFiringOption": "ONCE_PER_EVENT",
         "monitoringMetadata": {
           "type": "MAP"
@@ -698,7 +743,7 @@
         "accountId": "0",
         "containerId": "0",
         "triggerId": "12",
-        "name": "CE - consentimiento aceptado",
+        "name": "CE - consentimiento analitica",
         "type": "CUSTOM_EVENT",
         "customEventFilter": [
           {
@@ -724,12 +769,12 @@
               {
                 "type": "TEMPLATE",
                 "key": "arg0",
-                "value": "{{DLV - consentimiento}}"
+                "value": "{{DLV - analitica}}"
               },
               {
                 "type": "TEMPLATE",
                 "key": "arg1",
-                "value": "aceptado"
+                "value": "true"
               }
             ]
           }
@@ -739,6 +784,47 @@
         "accountId": "0",
         "containerId": "0",
         "triggerId": "13",
+        "name": "CE - consentimiento publicidad",
+        "type": "CUSTOM_EVENT",
+        "customEventFilter": [
+          {
+            "type": "EQUALS",
+            "parameter": [
+              {
+                "type": "TEMPLATE",
+                "key": "arg0",
+                "value": "{{_event}}"
+              },
+              {
+                "type": "TEMPLATE",
+                "key": "arg1",
+                "value": "consentimiento_actualizado"
+              }
+            ]
+          }
+        ],
+        "filter": [
+          {
+            "type": "EQUALS",
+            "parameter": [
+              {
+                "type": "TEMPLATE",
+                "key": "arg0",
+                "value": "{{DLV - publicidad}}"
+              },
+              {
+                "type": "TEMPLATE",
+                "key": "arg1",
+                "value": "true"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "triggerId": "14",
         "name": "CE - eventos del sitio (GA4)",
         "type": "CUSTOM_EVENT",
         "customEventFilter": [
@@ -753,7 +839,7 @@
               {
                 "type": "TEMPLATE",
                 "key": "arg1",
-                "value": "^(cta_inscribirme|cta_pais|cta_avisame|cta_redes|requisito_marcado|galeria_foto|aviso_apertura|inscripcion_abierta|pais_seleccionado|ciudad_seleccionada|paso_visto|paso_completado|error_validacion|inscripcion_enviada|inscripcion_exitosa|error_envio|inscripcion_abandonada|compartir)$"
+                "value": "^(paso_anterior|inscripcion_retomada|cta_inscribirme|cta_pais|cta_avisame|cta_redes|requisito_marcado|galeria_foto|aviso_apertura|inscripcion_abierta|pais_seleccionado|ciudad_seleccionada|paso_visto|paso_completado|error_validacion|inscripcion_enviada|inscripcion_exitosa|error_envio|inscripcion_abandonada|compartir)$"
               },
               {
                 "type": "BOOLEAN",
@@ -767,7 +853,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "triggerId": "14",
+        "triggerId": "15",
         "name": "CE - view_content",
         "type": "CUSTOM_EVENT",
         "customEventFilter": [
@@ -791,7 +877,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "triggerId": "15",
+        "triggerId": "16",
         "name": "CE - inscripcion_enviada",
         "type": "CUSTOM_EVENT",
         "customEventFilter": [
@@ -815,7 +901,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "triggerId": "16",
+        "triggerId": "17",
         "name": "CE - inscripcion_exitosa",
         "type": "CUSTOM_EVENT",
         "customEventFilter": [
@@ -839,7 +925,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "triggerId": "17",
+        "triggerId": "18",
         "name": "CE - inscripcion_abierta",
         "type": "CUSTOM_EVENT",
         "customEventFilter": [
@@ -859,6 +945,104 @@
             ]
           }
         ]
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "triggerId": "19",
+        "name": "Clic - botones con id",
+        "type": "CLICK",
+        "filter": [
+          {
+            "type": "MATCH_REGEX",
+            "parameter": [
+              {
+                "type": "TEMPLATE",
+                "key": "arg0",
+                "value": "{{JS - id del boton}}"
+              },
+              {
+                "type": "TEMPLATE",
+                "key": "arg1",
+                "value": ".+"
+              }
+            ]
+          },
+          {
+            "type": "CSS_SELECTOR",
+            "parameter": [
+              {
+                "type": "TEMPLATE",
+                "key": "arg0",
+                "value": "{{Click Element}}"
+              },
+              {
+                "type": "TEMPLATE",
+                "key": "arg1",
+                "value": "button[id], button[id] *"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "triggerId": "20",
+        "name": "Clic - solo enlaces con id",
+        "type": "LINK_CLICK",
+        "filter": [
+          {
+            "type": "MATCH_REGEX",
+            "parameter": [
+              {
+                "type": "TEMPLATE",
+                "key": "arg0",
+                "value": "{{JS - id del boton}}"
+              },
+              {
+                "type": "TEMPLATE",
+                "key": "arg1",
+                "value": ".+"
+              }
+            ]
+          },
+          {
+            "type": "CSS_SELECTOR",
+            "parameter": [
+              {
+                "type": "TEMPLATE",
+                "key": "arg0",
+                "value": "{{Click Element}}"
+              },
+              {
+                "type": "TEMPLATE",
+                "key": "arg1",
+                "value": "a[id], a[id] *"
+              }
+            ]
+          }
+        ],
+        "waitForTags": {
+          "type": "BOOLEAN",
+          "key": "waitForTags",
+          "value": "false"
+        },
+        "checkValidation": {
+          "type": "BOOLEAN",
+          "key": "checkValidation",
+          "value": "false"
+        },
+        "waitForTagsTimeout": {
+          "type": "TEMPLATE",
+          "key": "waitForTagsTimeout",
+          "value": "2000"
+        },
+        "uniqueTriggerId": {
+          "type": "TEMPLATE",
+          "key": "uniqueTriggerId",
+          "value": ""
+        }
       }
     ],
     "variable": [
@@ -1317,6 +1501,68 @@
             "value": "event_id"
           }
         ]
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "variableId": "120",
+        "name": "DLV - analitica",
+        "type": "v",
+        "parameter": [
+          {
+            "type": "INTEGER",
+            "key": "dataLayerVersion",
+            "value": "2"
+          },
+          {
+            "type": "BOOLEAN",
+            "key": "setDefaultValue",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "name",
+            "value": "analitica"
+          }
+        ]
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "variableId": "121",
+        "name": "DLV - publicidad",
+        "type": "v",
+        "parameter": [
+          {
+            "type": "INTEGER",
+            "key": "dataLayerVersion",
+            "value": "2"
+          },
+          {
+            "type": "BOOLEAN",
+            "key": "setDefaultValue",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "name",
+            "value": "publicidad"
+          }
+        ]
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "variableId": "122",
+        "name": "JS - id del boton",
+        "type": "jsm",
+        "parameter": [
+          {
+            "type": "TEMPLATE",
+            "key": "javascript",
+            "value": "function(){var el={{Click Element}};var b=el&&el.closest?el.closest('button[id],a[id]'):null;return b?b.id:undefined;}"
+          }
+        ]
       }
     ],
     "builtInVariable": [
@@ -1325,6 +1571,30 @@
         "containerId": "0",
         "type": "EVENT",
         "name": "Event"
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "type": "CLICK_ELEMENT",
+        "name": "Click Element"
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "type": "CLICK_ID",
+        "name": "Click ID"
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "type": "CLICK_TEXT",
+        "name": "Click Text"
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "type": "CLICK_URL",
+        "name": "Click URL"
       }
     ],
     "fingerprint": "0"

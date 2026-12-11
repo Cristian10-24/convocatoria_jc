@@ -24,31 +24,41 @@ Plan de eventos: `docs/medicion/PLAN.md`. Contenedor: `docs/medicion/gtm-convoca
 3. Opción de importación: **Combinar** → **Renombrar** etiquetas, activadores y variables en conflicto (si el contenedor
    está vacío, da igual). Confirmar.
 4. Revisar que quedaron:
-   - **Etiquetas (8)**: GA4 - Etiqueta de Google · GA4 - page_view · GA4 - eventos del sitio · Meta - PageView ·
-     Meta - ViewContent · Meta - InitiateCheckout · Meta - Lead · Meta - CompleteRegistration.
-   - **Activadores (7)**: CE - pagina_vista · CE - consentimiento aceptado · CE - eventos del sitio (GA4) ·
-     CE - view_content · CE - inscripcion_abierta · CE - inscripcion_enviada · CE - inscripcion_exitosa.
-   - **Variables**: 19 «DLV - …» (capa de datos, incluidas `sede` y `event_id`) y la integrada **Event** activada.
-   - Si ya se había importado la versión anterior: importar de nuevo con **Sobrescribir**, o agregar a mano lo nuevo
-     (sección 7): DLV - sede, DLV - event_id, CE - inscripcion_abierta, Meta - InitiateCheckout y los parámetros de
-     Meta - Lead y Meta - CompleteRegistration.
+   - **Etiquetas (9)**: GA4 - Etiqueta de Google · GA4 - page_view · GA4 - eventos del sitio · GA4 - clic_boton ·
+     Meta - PageView · Meta - ViewContent · Meta - InitiateCheckout · Meta - Lead · Meta - CompleteRegistration.
+   - **Activadores (10)**: CE - pagina_vista · CE - consentimiento analitica · CE - consentimiento publicidad ·
+     CE - eventos del sitio (GA4) · CE - view_content · CE - inscripcion_abierta · CE - inscripcion_enviada ·
+     CE - inscripcion_exitosa · **Clic - botones con id** (tipo «Todos los elementos», solo `button[id]`) ·
+     **Clic - solo enlaces con id** (tipo «Solo enlaces», solo `a[id]`).
+   - **Variables**: 21 «DLV - …» (capa de datos, incluidas `sede`, `event_id`, `analitica` y `publicidad`),
+     **JS - id del boton** (id del botón o enlace más cercano a lo que se tocó) y las integradas **Event**,
+     **Click Element**, **Click ID**, **Click Text** y **Click URL** activadas.
+   - **Versión anterior ya publicada (v3)**: importar este archivo con **Sobrescribir** en un espacio de trabajo nuevo.
+     Cambia: el activador «CE - consentimiento aceptado» se reemplaza por los dos de categoría (borrar el viejo si
+     queda), Meta pasa a exigir solo `ad_storage`, se agregan los clics por id, `paso_anterior` e
+     `inscripcion_retomada` entran a GA4, y las variables nuevas.
 5. En cada etiqueta → **Configuración avanzada → Configuración de consentimiento**: debe decir «Requerir consentimiento
-   adicional»: GA4 con `analytics_storage`; Meta con `ad_storage` y `ad_user_data`. Así no se activan sin aceptar.
+   adicional»: **GA4 con `analytics_storage`** (categoría Analítica del banner) y **Meta con `ad_storage`** (categoría
+   Publicidad). Consent Mode en modo básico: sin la categoría elegida, la etiqueta no se activa.
 6. Si la importación falla o falta algo, crearlo a mano con la misma lista (la sección 7 tiene el detalle).
 
 ## 3. Probar con Vista previa de GTM (antes de publicar)
 
-1. En GTM → **Vista previa** → URL del **preview de Vercel** de la rama `feature/analitica` (ej. `/uruguay`).
-2. En la página: aparece el banner. **Sin aceptar**: en Tag Assistant las etiquetas figuran como *bloqueadas por
-   consentimiento* y la pestaña **Consentimiento** muestra todo en `Denied`.
-3. Tocar **Aceptar**: llega `consentimiento_actualizado`, el consentimiento pasa a `Granted` y se disparan
-   *GA4 - page_view* y *Meta - PageView*.
-4. Recorrer: clic en «Inscribirme» (`cta_inscribirme` con `ubicacion`) → formulario (`inscripcion_abierta`,
+1. En GTM → **Vista previa** → URL del **preview de Vercel** de la rama `feature/seguimiento` (ej. `/uruguay`).
+2. En la página: aparece el banner con «Aceptar todas», «Rechazar opcionales» y «Configurar». **Sin elegir**: en
+   Tag Assistant las etiquetas figuran como *bloqueadas por consentimiento* y la pestaña **Consentimiento** muestra
+   todo en `Denied`.
+3. **Configurar** → activar solo **Analítica** → «Guardar selección»: `analytics_storage` pasa a `Granted`,
+   `ad_storage` sigue `Denied`; se dispara *GA4 - page_view* y **no** *Meta - PageView*. Luego, desde «Preferencias de
+   cookies» (pie), activar también Publicidad: se dispara *Meta - PageView*.
+4. Tocar un botón con id (p. ej. «Siguiente» → `siguiente_ubicacion`, «Inscribirme» del inicio → `inscribirme_hero`):
+   se dispara *GA4 - clic_boton* con `boton_id`.
+5. Recorrer: clic en «Inscribirme» (`cta_inscribirme` con `ubicacion`) → formulario (`inscripcion_abierta`,
    `paso_visto`) → «Siguiente» con un campo vacío (`error_validacion` con `campo`) → completar pasos
    (`paso_completado`) → enviar (`inscripcion_enviada`, `inscripcion_exitosa`).
    Para probar el envío usar datos falsos y borrar después esa inscripción del panel (o usar un entorno de pruebas).
-5. En cada evento, la pestaña **Capa de datos** no debe mostrar nombre, correo, teléfono ni documento.
-6. Probar **Rechazar** en una ventana privada: ninguna etiqueta debe activarse.
+6. En cada evento, la pestaña **Capa de datos** no debe mostrar nombre, correo, teléfono ni documento.
+7. Probar **Rechazar opcionales** en una ventana privada: ninguna etiqueta debe activarse.
 
 ## 4. GA4: DebugView, evento clave, dimensiones y embudo
 
@@ -62,10 +72,14 @@ Plan de eventos: `docs/medicion/PLAN.md`. Contenedor: `docs/medicion/gtm-convoca
 2. Opcional: `inscripcion_enviada` como segundo evento clave (intención).
 
 **Dimensiones personalizadas** (para poder filtrar por país y por paso). Administrar → **Definiciones personalizadas →
-Crear dimensión personalizada**, ámbito **Evento**, una por parámetro:
-`pais`, `tipo_pagina`, `paso_nombre`, `paso_numero`, `ubicacion`, `origen`, `campo`, `tipo`, `ultimo_paso`, `ciudad`.
+Crear dimensión personalizada**, ámbito **Evento**, nombre de la dimensión igual al parámetro:
+- Imprescindibles: `paso_nombre`, `pais`, `sede`, `tipo`, `campo`, `ubicacion`, `boton_id`.
+- Útiles: `tipo_pagina`, `paso_numero`, `origen`, `ultimo_paso`, `ciudad`.
 Opcional `radicado` (solo si se va a cruzar con la base: es un identificador de la inscripción).
 Las dimensiones empiezan a llenarse desde que se crean, no hacia atrás: crearlas antes de abrir el tráfico.
+
+**GA4 cuenta solo a quienes aceptan la categoría Analítica.** Para el total de personas y el abandono real por paso,
+usar el panel → **Embudo** (seguimiento propio, anónimo, sin cookies). GA4 sirve para fuentes, recorridos y clics.
 
 **Exploración de embudo por pasos y por país**:
 1. GA4 → **Explorar** → **Exploración del embudo**.
@@ -84,6 +98,8 @@ Las dimensiones empiezan a llenarse desde que se crean, no hacia atrás: crearla
 3. **Desglose**: dimensión `pais`. **Embudo abierto**: desactivado (que empiecen en el paso 1).
 4. Para ver qué campos fallan: tabla libre con `paso_nombre` × `campo` y el evento `error_validacion`.
 5. Para errores de envío: `error_envio` desglosado por `tipo` y `pais`.
+6. Para los botones: informe libre con el evento `clic_boton` desglosado por `boton_id` (p. ej. cuántos tocan
+   `anterior` en cada paso, o qué «Inscribirme» de la landing convierte más: `inscribirme_hero`, `inscribirme_nav`…).
 
 ## 5. Meta: probar eventos, API de conversiones, conversiones personalizadas y públicos
 

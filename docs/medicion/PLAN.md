@@ -99,3 +99,18 @@ Lighthouse. A las personas reales igual les llegan ~116 KB de GTM, y GA4 y Meta 
 
 Nombre, correo, teléfono, documento, dirección ni respuestas del formulario. El número de inscripción solo en
 `inscripcion_exitosa` hacia GA4 (para cruzar con la base); nunca hacia Meta.
+
+## Entrega «seguimiento» (rama `feature/seguimiento`)
+
+- **Consentimiento por categorías** (Esenciales / Analítica / Publicidad), Consent Mode v2 en modo básico. La elección
+  dura 6 meses. GA4 exige `analytics_storage`; Meta, `ad_storage`. La API de conversiones solo envía con Publicidad.
+  `consentimiento_actualizado` lleva `consentimiento` (todas, opcionales_rechazadas, personalizado), `analitica` y
+  `publicidad`.
+- **GTM sin espera en el formulario** (`/inscripcion` y `/inscripcion/<país>`); en las landings sigue la espera.
+- **Eventos nuevos**: `paso_anterior` (paso_nombre, paso_numero, pais) e `inscripcion_retomada` (paso_nombre, pais).
+  Los nombres anteriores no cambian.
+- **Clics por id** (GTM → evento GA4 `clic_boton` con `boton_id`): `siguiente_<paso>`, `anterior`, `enviar_inscripcion`,
+  `inscribirme_<ubicación>` (hero, nav, requisitos, rutas, sticky_movil, footer, cierre, barra, franja_paises_<país>),
+  `avisame_*`, `pais_*`, `preferencias_cookies`, `filtrar_embudo`. `retomar_inscripcion` llega con los borradores.
+- **Seguimiento propio en el servidor** (`insc_seguimiento`, `POST /api/seguimiento`): cuenta a todas las personas,
+  sin cookies ni datos personales. Panel → **Embudo**.

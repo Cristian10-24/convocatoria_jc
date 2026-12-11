@@ -5,6 +5,7 @@ import type { TextoTrato } from "./tipos";
 export const IU = {
   titulo: "Inscripción {anio}",
   volver: "Volver a la convocatoria",
+  pestanaNueva: "(se abre en una pestaña nueva)",
   guardado: "Guardado automático",
   /** Aviso del paso de Datos personales (borrador de inscripción). */
   avisoBorrador: {

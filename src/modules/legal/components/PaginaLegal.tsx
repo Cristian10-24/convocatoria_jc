@@ -6,7 +6,7 @@ import { LEY_DATOS, POLITICA_OFICIAL, RESPONSABLE } from "@/shared/config/legal"
 import { CONTACTO } from "@/shared/config/sitio";
 import Icono from "@/shared/ui/Icono";
 import BotonPreferencias from "@/shared/medicion/BotonPreferencias";
-import { COOKIES, POLITICA } from "../content/documentos";
+import { BORRADORES, COOKIES, POLITICA } from "../content/documentos";
 
 const fecha = (iso: string) => new Intl.DateTimeFormat("es", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
@@ -26,6 +26,7 @@ export default function PaginaLegal({ vigente }: { vigente: string }) {
             <a href="#resumen">En pocas palabras</a>
             {doc.secciones.map((s) => <a key={s.id} href={`#${s.id}`}>{s.titulo}</a>)}
             <a href={`#${COOKIES.id}`}>{COOKIES.titulo}</a>
+            <a href={`#${BORRADORES.id}`}>{BORRADORES.titulo}</a>
           </nav>
         </aside>
         <main className="lg-doc">
@@ -74,6 +75,12 @@ export default function PaginaLegal({ vigente }: { vigente: string }) {
             <h3>Cómo cambiar tu elección</h3>
             {COOKIES.cambiar.map((p) => <p key={p}>{p}</p>)}
             <div><BotonPreferencias className="btn btn-sec" /></div>
+          </section>
+          <section id={BORRADORES.id} className="lg-sec" aria-labelledby="t-borradores">
+            <h2 id="t-borradores">{BORRADORES.titulo}</h2>
+            {BORRADORES.parrafos.map((p) => <p key={p}>{p}</p>)}
+            <ul className="lg-lista">{BORRADORES.lista.map((p) => <li key={p}>{p}</li>)}</ul>
+            {BORRADORES.cierre.map((p) => <p key={p}>{p}</p>)}
           </section>
           <div className="lg-pie">
             <span style={{ flex: "1 1 280px", fontSize: 16, lineHeight: 1.5 }}>

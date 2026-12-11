@@ -79,7 +79,15 @@ export function mismoOrigen(req: Request, { permitirSinOrigen = false } = {}): b
   }
 }
 
-/** IP del cliente. En Vercel llega en x-real-ip / x-forwarded-for (la primera es la del cliente). */
+/**
+ * Mismo sitio para envíos con sendBeacon: Origin igual al host, o sin Origin pero con Sec-Fetch-Site same-origin
+ * (algunos navegadores no mandan Origin en sendBeacon).
+ */
+export function mismoSitio(req: Request): boolean {
+  if (!req.headers.get("origin")) return req.headers.get("sec-fetch-site") === "same-origin";
+  return mismoOrigen(req);
+}
+
 /** Valor de una cookie de la petición (sin decodificar), o undefined. */
 export function leerCookie(req: Request, nombre: string): string | undefined {
   const encabezado = req.headers.get("cookie");
@@ -91,6 +99,7 @@ export function leerCookie(req: Request, nombre: string): string | undefined {
   return undefined;
 }
 
+/** IP del cliente. En Vercel llega en x-real-ip / x-forwarded-for (la primera es la del cliente). */
 export function ipCliente(req: Request): string {
   const real = req.headers.get("x-real-ip");
   if (real) return real.trim();

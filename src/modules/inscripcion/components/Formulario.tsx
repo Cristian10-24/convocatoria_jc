@@ -31,6 +31,7 @@ import {
 } from "../schema";
 import BotonPreferencias from "@/shared/medicion/BotonPreferencias";
 import { idSesion, seguir } from "../seguimiento/cliente";
+import { RUTA_BORRADOR, RUTA_RETOMAR, type CuerpoBorrador, type DatosRetomar } from "../borradores/contrato";
 import type { CuerpoSeguimiento } from "../seguimiento/contrato";
 import PasoCiudad from "./PasoCiudad";
 import Turnstile, { type ControlTurnstile } from "./Turnstile";
@@ -84,6 +85,8 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
   const [origen] = useState(leerOrigen);
   // Seguimiento propio (anónimo, sin cookies): identificador de esta visita en sessionStorage.
   const [sesion] = useState(idSesion);
+  // Retomar desde el enlace del recordatorio (?retomar=<token firmado>): precarga los datos de contacto.
+  const [retomada, setRetomada] = useState<"no" | "ok" | "vencido">("no");
   const seguirF = useCallback(
     (e: Pick<CuerpoSeguimiento, "evento" | "paso" | "numero" | "campos" | "sede">) => seguir({ ...e, sesion, pais, origen }),
     [sesion, pais, origen],
@@ -114,6 +117,8 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
   const visibles = camposVisibles(def, datos, hoy, 2);
   const ultimo = indice === pasos.length - 1;
   const menor = esMenor(def, datos, hoy);
+  // Sede para Meta y GA4: solo si es una de las sedes del país (nunca un texto escrito por la persona).
+  const sedeMedida = cfg.sedes.some((s) => s.id === (datos as { sede?: string }).sede) ? (datos as { sede?: string }).sede : undefined;
 
   // ---------- Medición (plan de medición; solo país, paso y nombre de campo, nunca respuestas) ----------
   const pasoMedido = { paso_numero: indice + 1, paso_nombre: paso.id, pais: paisMed };
@@ -147,8 +152,53 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
     seguirF({ evento: "paso_visto", paso: pasoId, numero: indice + 1 });
   }, [pasoId, pantalla, indice, paisMed, seguirF]);
   const errorEnvio = (tipo: TipoErrorEnvio) => medir("error_envio", { tipo, pais: paisMed });
-  // Sede para Meta y GA4: solo si es una de las sedes del país (nunca un texto escrito por la persona).
-  const sedeMedida = cfg.sedes.some((s) => s.id === (datos as { sede?: string }).sede) ? (datos as { sede?: string }).sede : undefined;
+
+  useEffect(() => {
+    const token = new URLSearchParams(window.location.search).get("retomar");
+    if (!token) return;
+    // Se quita de la dirección: recargar la página no vuelve a pedirlo.
+    const url = new URL(window.location.href);
+    url.searchParams.delete("retomar");
+    window.history.replaceState(null, "", url.toString());
+    void (async () => {
+      try {
+        const r = await fetch(RUTA_RETOMAR, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, pais }) });
+        if (!r.ok) return setRetomada("vencido");
+        const { datos: d } = (await r.json()) as { datos: DatosRetomar };
+        setDatos((actual) => ({ ...actual, nombres: d.nombres, apellidos: d.apellidos, correo: d.correo, ...(d.whatsapp ? { whatsapp: d.whatsapp } : {}), ...(d.sede ? { sede: d.sede } : {}) }) as Borrador);
+        setRetomada("ok");
+        medir("inscripcion_retomada", { pais: paisMed, paso_nombre: "enlace" });
+        seguirF({ evento: "retomada", paso: "enlace" });
+      } catch {
+        setRetomada("vencido");
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- una sola vez al abrir el formulario
+  }, []);
+
+  // Borrador de inscripción: desde que completó Datos personales, cada paso nuevo actualiza el último paso y la
+  // fecha (solo datos de contacto: nombres, apellidos, correo y WhatsApp).
+  const iPersonales = pasos.findIndex((p) => p.id === "personales");
+  const correoBorrador = (datos as { correo?: string }).correo;
+  useEffect(() => {
+    if (pantalla !== "formulario" || iPersonales < 0 || indice <= iPersonales || !correoBorrador) return;
+    const d = datos as { nombres?: string; apellidos?: string; whatsapp?: string };
+    const cuerpo: CuerpoBorrador = {
+      pais, correo: correoBorrador, nombres: d.nombres, apellidos: d.apellidos, whatsapp: d.whatsapp, sede: sedeMedida, paso: pasoId,
+      origen: { utm_source: origen.utm_source, utm_medium: origen.utm_medium, utm_campaign: origen.utm_campaign, utm_content: origen.utm_content, utm_term: origen.utm_term, utm_id: origen.utm_id },
+    };
+    void fetch(RUTA_BORRADOR, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo), keepalive: true }).catch(() => {});
+    // Solo cuando cambia de paso (no con cada tecla).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pasoId, pantalla]);
+
+  /** «Continuar mi inscripción»: va al primer paso que falta completar. */
+  const continuarRetomada = () => {
+    const r = revisarBorrador(def, datos, hoy, 2);
+    const p = primerPasoConErrores(r.errores, pasos);
+    setRetomada("no");
+    irA(p?.id ?? pasos[pasos.length - 1]!.id);
+  };
 
   // Guarda el avance en cada cambio (hasta que se confirma la inscripción).
   useEffect(() => {
@@ -456,6 +506,14 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
               <m.section key={paso.id} aria-labelledby="f-titulo" variants={variantesPaso(reducir)} initial="entra" animate="esta" exit="sale">
                 <h1 id="f-titulo" className="ft" ref={titulo} tabIndex={-1}>{t(paso.titulo)}</h1>
                 {paso.descripcion ? <p className="fs">{t(paso.descripcion)}</p> : null}
+                {retomada === "ok" ? (
+                  <div className="aviso priv" role="status"><Icono nombre="visto" />
+                    <span><strong>{plantilla(t(IU.retomada.titulo), { nombre: String((datos as { nombres?: string }).nombres ?? "").split(" ")[0] ?? "" })}</strong> {t(IU.retomada.texto)}{" "}
+                      <button id="retomar_inscripcion" type="button" className="btn btn-txt btn-sm" onClick={continuarRetomada}>{IU.retomada.boton}</button></span>
+                  </div>
+                ) : retomada === "vencido" ? (
+                  <div className="aviso priv" role="status"><Icono nombre="info" /><span>{t(IU.retomada.vencido)}</span></div>
+                ) : null}
 
                 {paso.id === "sociodemograficos" ? (
                   <div className="aviso priv"><Icono nombre="escudo" /><span><strong>{IU.privacidadTitulo}</strong> {t(IU.privacidad)} <a href="/privacidad" target="_blank" rel="noopener">{IU.privacidadEnlace}</a></span></div>
@@ -537,6 +595,9 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
               <input id={CAMPO_TRAMPA} name={CAMPO_TRAMPA} tabIndex={-1} autoComplete="off" value={trampa} onChange={(e) => setTrampa(e.target.value)} />
             </div>
 
+            {paso.id === "personales" ? (
+              <p className="f-borrador"><Icono nombre="escudo" tam={18} /><span>{t(IU.avisoBorrador)} <a href="/privacidad#borradores" target="_blank" rel="noopener">{IU.avisoBorradorEnlace}</a></span></p>
+            ) : null}
             <footer className="ff">
               {indice > 0 ? <button id="anterior" className="btn btn-ter" type="button" onClick={volver} disabled={enviando}><Icono nombre="flecha-atras" tam={20} />{IU.anterior}</button> : <span />}
               {ultimo ? (

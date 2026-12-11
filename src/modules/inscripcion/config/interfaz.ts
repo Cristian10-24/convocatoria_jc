@@ -6,6 +6,18 @@ export const IU = {
   titulo: "Inscripción {anio}",
   volver: "Volver a la convocatoria",
   guardado: "Guardado automático",
+  /** Aviso del paso de Datos personales (borrador de inscripción). */
+  avisoBorrador: {
+    tu: "Guardamos tus datos de contacto para que puedas retomar tu inscripción y para recordártela si no la terminas.",
+    vos: "Guardamos tus datos de contacto para que puedas retomar tu inscripción y para recordártela si no la terminás.",
+  },
+  avisoBorradorEnlace: "Cómo usamos tus datos",
+  retomada: {
+    titulo: { tu: "¡Hola de nuevo, {nombre}!", vos: "¡Hola de nuevo, {nombre}!" },
+    texto: { tu: "Cargamos tus datos de contacto. Completa los pasos que faltan para terminar tu inscripción.", vos: "Cargamos tus datos de contacto. Completá los pasos que faltan para terminar tu inscripción." },
+    boton: "Continuar mi inscripción",
+    vencido: { tu: "El enlace para retomar venció o ya no es válido. Puedes completar el formulario desde aquí.", vos: "El enlace para retomar venció o ya no es válido. Podés completar el formulario desde acá." },
+  },
   /** {pct}: porcentaje de pasos ya completados. */
   progreso: "Paso {n} · {pct} % completado",
   progresoAria: "Progreso de la inscripción",

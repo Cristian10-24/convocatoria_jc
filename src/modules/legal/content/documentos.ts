@@ -209,3 +209,22 @@ export const COOKIES: { id: string; titulo: string; intro: string[]; categorias:
     "Tu elección se guarda 6 meses en este navegador; después te volvemos a preguntar.",
   ],
 };
+
+/** Anexo: borradores de inscripción y recordatorios (complementa la política oficial, no la reemplaza). */
+export const BORRADORES: { id: string; titulo: string; parrafos: string[]; lista: string[]; cierre: string[] } = {
+  id: "borradores",
+  titulo: "Anexo · Inscripciones sin terminar y recordatorios",
+  parrafos: [
+    "Cuando completas el paso de Datos personales del formulario, guardamos tus datos de contacto para que puedas retomar tu inscripción si la dejas a medias y para recordártela si no la terminas antes del cierre.",
+    "Solo guardamos:",
+  ],
+  lista: [
+    "Nombres, apellidos, correo y número de WhatsApp.",
+    "País y sede elegidos, el último paso al que llegaste, la fecha de tu última actividad y la campaña por la que llegaste (UTM).",
+  ],
+  cierre: [
+    "No guardamos tus respuestas sociodemográficas ni el resto del formulario hasta que envías la inscripción.",
+    "Podemos enviarte como máximo dos recordatorios por correo (o escribirte por WhatsApp) con un enlace para retomar que vence a los 7 días. Nunca te escribimos si ya completaste la inscripción, y cada correo trae un enlace para no recibir más recordatorios, que respetamos siempre.",
+    "Estos datos se borran automáticamente 60 días después del cierre de la convocatoria de tu país. Si completas la inscripción, se tratan según esta política como el resto de tu inscripción. Para pedir que los borremos antes, escríbenos al correo de contacto.",
+  ],
+};

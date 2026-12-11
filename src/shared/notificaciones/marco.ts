@@ -82,6 +82,8 @@ export type Pie = {
   legal: string;
   /** Texto del enlace a /privacidad. Sin él, no se muestra el enlace. */
   privacidad?: string;
+  /** Enlace para no recibir más correos de este tipo (recordatorios). */
+  baja?: { texto: string; url: string };
 };
 
 export type Marco = {
@@ -114,7 +116,8 @@ function pieHtml(p: Pie, sitio: string): string {
     linea(enlace(`mailto:${p.correo}`, p.correo)) +
     (p.inquietud ? linea(escapar(p.inquietud)) : "") +
     iconos +
-    linea(`${conMarca(p.legal)}${p.privacidad ? ` ${enlace(`${sitio}/privacidad`, p.privacidad)}` : ""}`, 11, "margin:0;")
+    linea(`${conMarca(p.legal)}${p.privacidad ? ` ${enlace(`${sitio}/privacidad`, p.privacidad)}` : ""}`, 11, p.baja ? "margin:0 0 8px;" : "margin:0;") +
+    (p.baja ? linea(enlace(p.baja.url, p.baja.texto), 11, "margin:0;") : "")
   );
 }
 
@@ -178,5 +181,6 @@ export function pieTexto(p: Pie, sitio = urlSitio()): string {
     "",
     p.legal,
     ...(p.privacidad ? [`${p.privacidad}: ${sitio}/privacidad`] : []),
+    ...(p.baja ? [`${p.baja.texto}: ${p.baja.url}`] : []),
   ].join("\n");
 }

@@ -3,21 +3,10 @@
 // registro. Responde 204 sin cuerpo; los errores nunca llegan al formulario (sendBeacon no espera respuesta).
 import { NextResponse } from "next/server";
 import { entorno } from "@/shared/config/env";
-import { errorJson, ipCliente, leerCuerpo } from "@/shared/http/peticion";
+import { errorJson, ipCliente, leerCuerpo, mismoSitio } from "@/shared/http/peticion";
 import { consumir } from "@/shared/security/rateLimit";
 import { CuerpoSeguimiento, LIMITE_SEGUIMIENTO } from "@/modules/inscripcion/seguimiento/contrato";
 import { dispositivoDe, registrarEvento } from "@/modules/inscripcion/seguimiento/repository";
-
-/** Mismo origen: Origin igual al host, o sin Origin pero con Sec-Fetch-Site same-origin (algunos sendBeacon). */
-function mismoSitio(req: Request): boolean {
-  const origen = req.headers.get("origin");
-  if (!origen) return req.headers.get("sec-fetch-site") === "same-origin";
-  try {
-    return new URL(origen).host === (req.headers.get("x-forwarded-host") ?? req.headers.get("host"));
-  } catch {
-    return false;
-  }
-}
 
 export async function POST(req: Request): Promise<NextResponse> {
   if (!mismoSitio(req)) return errorJson(403, "origen");

@@ -133,8 +133,12 @@
 /* Esqueleto mientras carga el formulario en el navegador (mismo tamaño que la tarjeta: la página no salta). */
 .fpg .fesq { min-height: 420px; display: flex; flex-direction: column; gap: 16px; }
 .fpg .fesq .ft { margin: 0 0 8px; }
+/* Aviso del borrador en Datos personales (junto al botón «Siguiente»). */
+.fpg .f-borrador { display: flex; gap: 8px; align-items: flex-start; margin: 24px 0 0; font-size: 14px; line-height: 1.45; color: hsl(231.9 20.2% 41.8%); }
+.fpg .f-borrador .i { flex: none; margin-top: 1px; }
+.fpg .f-borrador a { color: inherit; font-weight: 600; text-decoration: underline; }
 /* Enlaces legales al pie de la tarjeta (también en el celular): política y preferencias de cookies. */
-.fpg .f-legal { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 20px 0 0; font-size: 14px; }
+.fpg .f-legal { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 20px 0 0; font-size: 14px; }
 .fpg .f-legal a, .fpg .f-legal-btn { color: hsl(231.9 20.2% 41.8%); text-decoration: underline; }
 .fpg .f-legal-btn { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; min-height: 32px; }
 /* Página de espera del formulario: se oculta cuando el formulario se monta. */

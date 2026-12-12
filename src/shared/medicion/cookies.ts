@@ -48,7 +48,8 @@ export const INVENTARIO: Record<IdCategoria, FilaCookie[]> = {
   publicidad: [
     { nombre: "_fbp", tipo: "cookie", de: "Meta Platforms", para: "Identificar el navegador para medir los anuncios.", dura: "90 días" },
     { nombre: "_fbc", tipo: "cookie", de: "Meta Platforms", para: "Recordar desde qué anuncio llegaste.", dura: "90 días" },
-    { nombre: "lastExternalReferrer y lastExternalReferrerTime", tipo: "local", de: "Meta Platforms", para: "Recordar de qué sitio llegaste para atribuir la visita a un anuncio.", dura: "Hasta que quites Publicidad o borres los datos del sitio" },
+    { nombre: "lastExternalReferrer", tipo: "local", de: "Meta Platforms", para: "Recordar de qué sitio llegaste para atribuir la visita a un anuncio.", dura: "Hasta que quites Publicidad o borres los datos del sitio" },
+    { nombre: "lastExternalReferrerTime", tipo: "local", de: "Meta Platforms", para: "Recordar cuándo llegaste desde ese sitio.", dura: "Hasta que quites Publicidad o borres los datos del sitio" },
     { nombre: "fr", tipo: "cookie", dominio: "facebook.com", de: "Meta Platforms", para: "Medir y mostrar anuncios (solo si tu navegador permite cookies de terceros).", dura: "90 días" },
   ],
 };

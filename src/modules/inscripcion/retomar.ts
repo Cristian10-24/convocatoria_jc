@@ -24,3 +24,7 @@ export function pasoParaRetomar(def: DefinicionPais, datos: Borrador, paso: stri
   return pasos[i]!.id;
 }
 
+
+/** Paso donde se muestra el aviso único de datos guardados (borrador en el servidor y avance en el dispositivo). */
+export const PASO_AVISO_DATOS = "personales";
+export const muestraAvisoDatos = (pasoId: string): boolean => pasoId === PASO_AVISO_DATOS;

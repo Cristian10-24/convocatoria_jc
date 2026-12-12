@@ -138,3 +138,9 @@ La rama sale de `feature/meta-y-velocidad` (no estaba en main) para no perder la
     si hay una inscripción en curso en ese navegador (`convocatoria:retorno`), el botón dice «Volver a mi inscripción»
     y lleva a `/inscripcion/<país>?continuar=1`, que restaura el avance sin preguntar.
 
+51. **Ajustes tras revisar el preview**: «Empezar de nuevo» existe solo en la tarjeta de inscripción sin terminar y
+    siempre pide confirmación con un `<dialog>` propio (`src/shared/ui/DialogoConfirmar.tsx`, foco inicial en
+    «Cancelar»); solo al confirmar se borra el avance local. Los dos avisos de datos guardados se unen en uno, solo en
+    el paso de Datos personales. En el panel de cookies el pie se ordena en el código según el tamaño de pantalla (en
+    celular «Aceptar todas», «Guardar», «Solo necesarias»), sin tabindex. Los nombres técnicos de cookies van en
+    monoespaciada y sin partirse; las dos claves locales de Meta pasan a filas propias.

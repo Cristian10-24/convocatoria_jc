@@ -7,7 +7,7 @@
 // - Panel: <dialog> con showModal() (foco atrapado, Escape y foco de vuelta los da el navegador). La X y Escape
 //   cierran sin guardar; si todavía no hay elección, vuelve el banner.
 // - La lógica (Consent Mode, guardado, borrado de cookies) está en consentimiento.ts.
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { aplicarConsentimiento, type VentanaMedicion } from "./consentimiento";
 import { INVENTARIO, notaTipo, type FilaCookie, type IdCategoria } from "./cookies";
 import { EVENTO_PREFERENCIAS, type Consentimiento } from "./eventos";
@@ -28,6 +28,9 @@ const Flecha = ({ arriba }: { arriba: boolean }) => <Svg tam={18}><path d={arrib
 const Cerrar = () => <Svg tam={22}><path d="M6 6l12 12M18 6L6 18" /></Svg>;
 const Check = () => <Svg tam={14} grueso={2.4}><path d="M5 12.5l4.5 4.5L19 7.5" /></Svg>;
 
+/** Nombre técnico (una cookie o clave real, sin espacios): va en monoespaciada. Los descriptivos, en la fuente normal. */
+const codigo = (f: FilaCookie) => !/\s/.test(f.nombre);
+
 function TablaCookies({ id, filas, trato, abierta }: { id: string; filas: FilaCookie[]; trato: Trato; abierta: boolean }) {
   const C = T.columnas;
   return (
@@ -40,7 +43,7 @@ function TablaCookies({ id, filas, trato, abierta }: { id: string; filas: FilaCo
             const nota = notaTipo(f);
             return (
               <tr key={f.nombre}>
-                <th scope="row"><span className="ck-nom"><span>{f.nombre}</span>{nota ? <span className="ck-nota-t">{nota}</span> : null}</span></th>
+                <th scope="row"><span className="ck-nom"><span className={codigo(f) ? "ck-cod" : undefined}>{f.nombre}</span>{nota ? <span className="ck-nota-t">{nota}</span> : null}</span></th>
                 <td>{f.de}</td><td>{txtC(f.para, trato)}</td><td>{f.dura}</td>
               </tr>
             );
@@ -52,7 +55,7 @@ function TablaCookies({ id, filas, trato, abierta }: { id: string; filas: FilaCo
           const nota = notaTipo(f);
           return (
             <li key={f.nombre}>
-              <span className="ck-nom"><span className="ck-nom-t">{f.nombre}</span>{nota ? <span className="ck-nota-t">{nota}</span> : null}</span>
+              <span className="ck-nom"><span className={codigo(f) ? "ck-nom-t ck-cod" : "ck-nom-t"}>{f.nombre}</span>{nota ? <span className="ck-nota-t">{nota}</span> : null}</span>
               <dl>
                 <dt>{C.de}</dt><dd>{f.de}</dd>
                 <dt>{C.para}</dt><dd>{txtC(f.para, trato)}</dd>
@@ -66,7 +69,17 @@ function TablaCookies({ id, filas, trato, abierta }: { id: string; filas: FilaCo
   );
 }
 
+/** Mismo corte que el CSS (max-width: 760px): en celular el pie se apila y cambia de orden. */
+const CONSULTA_CELULAR = "(max-width: 760px)";
+function suscribirCelular(avisar: () => void) {
+  const m = window.matchMedia(CONSULTA_CELULAR);
+  m.addEventListener("change", avisar);
+  return () => m.removeEventListener("change", avisar);
+}
+const esCelular = () => window.matchMedia(CONSULTA_CELULAR).matches;
+
 export default function BannerConsentimiento() {
+  const celular = useSyncExternalStore(suscribirCelular, esCelular, () => false);
   const [activo, setActivo] = useState(false);
   const [banner, setBanner] = useState(false);
   const [trato, setTrato] = useState<Trato>("tu");
@@ -159,6 +172,10 @@ export default function BannerConsentimiento() {
     );
   };
 
+  const pieSolo = <button key="solo" type="button" className="ck-txt ck-solo" onClick={() => decidir(ninguna)}>{T.soloNecesarias}</button>;
+  const pieGuardar = <button key="guardar" type="button" className="ck-btn ck-ter ck-guardar" onClick={() => decidir(eleccion)}>{T.guardar}</button>;
+  const pieTodas = <button key="todas" type="button" className="ck-btn ck-pri ck-todas" onClick={() => decidir(todas)}>{T.aceptarTodas}</button>;
+
   return (
     <>
       <p className="ck-solo-lector" role="status" aria-live="polite">{anuncio}</p>
@@ -218,11 +235,10 @@ export default function BannerConsentimiento() {
             <TablaCookies id={`${id}-publicidad`} filas={INVENTARIO.publicidad} trato={trato} abierta={ver.publicidad} />
           </section>
         </div>
-        {/* El orden del código sigue al visual de escritorio: Tab recorre «Solo necesarias», «Guardar» y «Aceptar todas». */}
+        {/* El orden del código es el visual, para que Tab lo siga: en escritorio, de izquierda a derecha, «Solo
+            necesarias», «Guardar» y «Aceptar todas»; en celular, apilados de arriba abajo, al revés. */}
         <div className="ck-panel-pie">
-          <button type="button" className="ck-txt ck-solo" onClick={() => decidir(ninguna)}>{T.soloNecesarias}</button>
-          <button type="button" className="ck-btn ck-ter ck-guardar" onClick={() => decidir(eleccion)}>{T.guardar}</button>
-          <button type="button" className="ck-btn ck-pri ck-todas" onClick={() => decidir(todas)}>{T.aceptarTodas}</button>
+          {celular ? [pieTodas, pieGuardar, pieSolo] : [pieSolo, pieGuardar, pieTodas]}
         </div>
       </dialog>
     </>

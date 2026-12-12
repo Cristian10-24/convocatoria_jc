@@ -76,13 +76,16 @@ html[data-ck-banner] body { padding-bottom: calc(var(--ck-alto, 0px) + 24px); }
 /* «Ver cookies»: tabla en escritorio, lista apilada en celular. */
 .ck-det { padding-bottom: 8px; }
 .ck-det[hidden] { display: none; }
-.ck-tabla { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; overflow: clip; border: 1px solid var(--borde-suave); border-radius: 12px; font-size: 14px; line-height: 1.45; }
-.ck-tabla th, .ck-tabla td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--borde-suave); color: var(--texto-cuerpo); overflow-wrap: anywhere; }
+.ck-tabla { width: 100%; table-layout: auto; border-collapse: separate; border-spacing: 0; overflow: clip; border: 1px solid var(--borde-suave); border-radius: 12px; font-size: 14px; line-height: 1.45; }
+.ck-tabla th, .ck-tabla td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--borde-suave); color: var(--texto-cuerpo); overflow-wrap: break-word; }
 .ck-tabla thead th { vertical-align: bottom; background: var(--neutro); font-weight: 600; color: var(--azul); }
-.ck-tabla thead th:nth-child(1) { width: 28%; }
-.ck-tabla thead th:nth-child(2) { width: 17%; }
-.ck-tabla thead th:nth-child(3) { width: 35%; }
-.ck-tabla thead th:nth-child(4) { width: 20%; }
+/* La columna del nombre mide lo que el nombre más largo (sin partirlo); las otras se reparten el resto y se ajustan por
+   palabras (break-word, no anywhere: anywhere achica tanto el mínimo que la columna «De quién» partía las palabras). */
+.ck-tabla thead th:nth-child(1) { width: 1%; }
+.ck-tabla thead th:nth-child(2) { width: 18%; }
+.ck-tabla thead th:nth-child(4) { width: 18%; }
+.ck-tabla .ck-nom > span:first-child { white-space: nowrap; }
+.ck-cod { font-family: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; font-size: 13px; font-weight: 600; letter-spacing: -0.01em; }
 .ck-tabla tbody th { font-weight: 600; color: var(--azul); }
 .ck-tabla tbody tr:last-child > * { border-bottom: 0; }
 .ck-nom { display: flex; flex-direction: column; gap: 2px; }
@@ -112,8 +115,9 @@ html[data-ck-banner] body { padding-bottom: calc(var(--ck-alto, 0px) + 24px); }
   .ck-cat-cab { gap: 12px; }
   .ck-tabla { display: none; }
   .ck-lista { display: block; }
-  /* Apilados a ancho completo: «Aceptar todas», «Guardar preferencias» y «Solo necesarias». */
-  .ck-panel-pie { flex-direction: column-reverse; align-items: stretch; gap: 8px; padding: 12px 16px calc(8px + env(safe-area-inset-bottom)); }
+  /* Apilados a ancho completo: «Aceptar todas», «Guardar preferencias» y «Solo necesarias» (el componente los pone en
+     ese orden en el código, así Tab sigue al orden visual). */
+  .ck-panel-pie { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 16px calc(8px + env(safe-area-inset-bottom)); }
   .ck-panel-pie > * { width: 100%; margin: 0; justify-content: center; }
   .ck-solo { padding: 0 16px; }
 }

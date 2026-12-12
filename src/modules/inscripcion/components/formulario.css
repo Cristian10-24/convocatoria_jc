@@ -325,5 +325,4 @@
 .fpg .f-avance-ic { width: 64px; height: 64px; border-radius: 50%; background: var(--info-fondo); color: var(--info); display: flex; align-items: center; justify-content: center; }
 .fpg .f-avance-b { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
 .fpg .f-avance .f-borrador { margin-top: 4px; }
-.fpg .f-borrador .f-nuevo { min-height: 0; padding: 0; font-weight: 600; color: inherit; text-decoration: underline; }
 @media (max-width: 760px) { .fpg .f-avance-b { width: 100%; flex-direction: column; } .fpg .f-avance-b .btn { width: 100%; } }

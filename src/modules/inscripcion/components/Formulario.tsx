@@ -24,7 +24,8 @@ import { RUTA_API, type RespuestaError, type RespuestaExito, type SobreEnvio } f
 import { borrarAvance, enUsoEnEstaPestana, guardarAvance, leerAvance, marcarEnUso, nuevoIdBorrador, type Avance } from "../borrador";
 import { borrarRetorno, marcarRetorno, PARAM_CONTINUAR } from "@/shared/navegacion/retorno";
 import PanelDocumento from "@/shared/ui/PanelDocumento";
-import { listaPasos, pasoParaRetomar } from "../retomar";
+import DialogoConfirmar from "@/shared/ui/DialogoConfirmar";
+import { listaPasos, muestraAvisoDatos, pasoParaRetomar } from "../retomar";
 import { IU } from "../config/interfaz";
 import { plantilla, txt } from "../config/textos";
 import type { DefinicionPais, TextoTrato } from "../config/tipos";
@@ -105,6 +106,7 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
   const [pasoId, setPasoId] = useState<string>(() => (inicial ? pasoParaRetomar(def, inicial.datos, inicial.paso, hoy) : def.pasos[0]!.id));
   // «Tenés una inscripción sin terminar»: hasta que elige, no se guarda nada (no pisa el avance guardado).
   const [pregunta, setPregunta] = useState(arranque.preguntar);
+  const [confirmando, setConfirmando] = useState(false);
   const [iniciadoEn] = useState(() => Date.now());
   const [origen] = useState(leerOrigen);
   // Seguimiento propio (anónimo, sin cookies): identificador de esta visita en sessionStorage.
@@ -295,9 +297,10 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
     medir("inscripcion_retomada", { pais: paisMed, paso_nombre: local.paso });
     seguirF({ evento: "retomada", paso: local.paso });
   };
-  /** «Empezar de nuevo»: borra el avance de este dispositivo y vuelve al paso 1 vacío. */
-  const empezarDeNuevo = (confirmar: boolean) => {
-    if (confirmar && !window.confirm(t(IU.avance.confirmar))) return;
+  /** «Empezar de nuevo»: borra el avance de este dispositivo y vuelve al paso 1 vacío. Solo se llama al confirmar en
+   *  el diálogo «¿Empezar de nuevo?». */
+  const empezarDeNuevo = () => {
+    setConfirmando(false);
     borrarAvance(pais);
     borrarRetorno();
     setIdBorrador(nuevoIdBorrador());
@@ -610,9 +613,10 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
               <p className="fs">{plantilla(t(IU.avance.texto), { fecha: new Intl.DateTimeFormat("es", { day: "numeric", month: "long" }).format(arranque.local.guardado) })}</p>
               <div className="f-avance-b">
                 <button id="continuar_avance" className="btn btn-pri btn-lg" type="button" onClick={continuarAvance}>{IU.avance.continuar}<Icono nombre="flecha" clase="fl" /></button>
-                <button id="empezar_de_nuevo" className="btn btn-ter btn-lg" type="button" onClick={() => empezarDeNuevo(false)}>{IU.avance.empezar}</button>
+                <button id="empezar_de_nuevo" className="btn btn-ter btn-lg" type="button" aria-haspopup="dialog" onClick={() => setConfirmando(true)}>{IU.avance.empezar}</button>
               </div>
               <p className="f-borrador"><Icono nombre="escudo" tam={18} /><span>{t(IU.avance.aviso)}</span></p>
+              <DialogoConfirmar abierto={confirmando} textos={IU.avance.confirmar} alConfirmar={empezarDeNuevo} alCerrar={() => setConfirmando(false)} />
             </section>
           ) : (
           <form noValidate onSubmit={(e: FormEvent) => { e.preventDefault(); if (ultimo) void enviar(); else siguiente(); }}>
@@ -715,11 +719,8 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
               <input id={CAMPO_TRAMPA} name={CAMPO_TRAMPA} tabIndex={-1} autoComplete="off" value={trampa} onChange={(e) => setTrampa(e.target.value)} />
             </div>
 
-            {paso.id === "personales" ? (
+            {muestraAvisoDatos(paso.id) ? (
               <p className="f-borrador"><Icono nombre="escudo" tam={18} /><span>{t(IU.avisoBorrador)} <a href="/privacidad#borradores" target="_blank" rel="noopener">{IU.avisoBorradorEnlace}</a></span></p>
-            ) : null}
-            {indice === 0 || paso.id === "personales" ? (
-              <p className="f-borrador"><Icono nombre="candado" tam={18} /><span>{t(IU.avance.aviso)}{hayAlgo(datos) ? <>{" "}<button type="button" className="f-legal-btn f-nuevo" onClick={() => empezarDeNuevo(true)}>{IU.avance.empezar}</button></> : null}</span></p>
             ) : null}
             <footer className={p1 ? "ff p1-ff" : "ff"}>
               {indice > 0 ? <button id="anterior" className="btn btn-ter" type="button" onClick={volver} disabled={enviando}><Icono nombre="flecha-atras" tam={20} />{IU.anterior}</button> : p1 ? null : <span />}

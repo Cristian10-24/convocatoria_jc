@@ -8,9 +8,10 @@ export const IU = {
   pestanaNueva: "(se abre en una pestaña nueva)",
   guardado: "Guardado automático",
   /** Aviso del paso de Datos personales (borrador de inscripción). */
+  /** Aviso único del paso de Datos personales: borrador en el servidor y avance en el dispositivo. */
   avisoBorrador: {
-    tu: "Guardamos tus datos de contacto para que puedas retomar tu inscripción y para recordártela si no la terminas.",
-    vos: "Guardamos tus datos de contacto para que puedas retomar tu inscripción y para recordártela si no la terminás.",
+    tu: "Guardamos tus datos de contacto para que puedas retomar tu inscripción y recordártela si no la terminas. Tu avance también queda en este dispositivo por 7 días.",
+    vos: "Guardamos tus datos de contacto para que puedas retomar tu inscripción y recordártela si no la terminás. Tu avance también queda en este dispositivo por 7 días.",
   },
   avisoBorradorEnlace: "Cómo usamos tus datos",
   /** Avance guardado en el dispositivo (7 días). */
@@ -23,7 +24,13 @@ export const IU = {
       tu: "Tu avance se guarda en este dispositivo durante 7 días. Si usas un computador compartido, toca Empezar de nuevo al terminar.",
       vos: "Tu avance se guarda en este dispositivo durante 7 días. Si usás un computador compartido, tocá Empezar de nuevo al terminar.",
     },
-    confirmar: { tu: "¿Borrar lo que escribiste en este dispositivo y empezar de nuevo?", vos: "¿Borrar lo que escribiste en este dispositivo y empezar de nuevo?" },
+    /** Diálogo de confirmación de «Empezar de nuevo» (siempre se pide). */
+    confirmar: {
+      titulo: "¿Empezar de nuevo?",
+      texto: "Se borrará lo que llenaste en este dispositivo.",
+      si: "Sí, empezar de nuevo",
+      cancelar: "Cancelar",
+    },
   },
   retomada: {
     titulo: { tu: "¡Hola de nuevo, {nombre}!", vos: "¡Hola de nuevo, {nombre}!" },

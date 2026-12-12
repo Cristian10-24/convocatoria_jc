@@ -52,6 +52,7 @@ export async function guardarBorrador(c: CuerpoBorrador, ahora = new Date()): Pr
       whatsapp: whatsapp?.ok ? whatsapp.e164 : undefined,
       sede,
       utm,
+      idLocal: c.local,
     },
     { ahora, expiraEn: expiracionBorrador(c.pais, ahora) },
   );
@@ -75,7 +76,7 @@ export async function datosParaRetomar(token: string, pais: PaisSlug, ahora = Da
   if (!b || b.pais !== pais || b.estado !== "incompleto") return null;
   // El WhatsApp se devuelve en el formato nacional que escribe la persona.
   const tel = b.whatsapp ? validarCelular(b.whatsapp, TELEFONO_DE_PAIS[pais]) : null;
-  return { nombres: b.nombres ?? "", apellidos: b.apellidos ?? "", correo: b.correo, whatsapp: tel?.ok ? tel.nacional : undefined, sede: b.sede };
+  return { nombres: b.nombres ?? "", apellidos: b.apellidos ?? "", correo: b.correo, whatsapp: tel?.ok ? tel.nacional : undefined, sede: b.sede, ultimoPaso: b.ultimoPaso, local: b.idLocal };
 }
 
 /** «No quiero recibir más recordatorios». true si el enlace es válido. */

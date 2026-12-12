@@ -1,5 +1,6 @@
 // Contrato de los borradores de inscripción (navegador ↔ servidor). Solo datos de contacto: nombres, apellidos,
 // correo y WhatsApp, más país, sede, UTM y último paso. Nunca datos sociodemográficos ni las demás respuestas.
+// `local` es el identificador del avance guardado en el dispositivo (borrador.ts): vincula ambos para retomar.
 import { z } from "zod";
 import { PAISES } from "@/shared/config/paises";
 
@@ -27,9 +28,11 @@ export const CuerpoBorrador = z.object({
   whatsapp: texto(30).optional(),
   sede: z.string().regex(/^[a-z][a-z0-9_]{1,39}$/).optional(),
   paso: z.string().regex(/^[a-z][a-z0-9_]{1,29}$/),
+  local: z.uuid().optional(),
   origen: z.object({ utm_source: utm, utm_medium: utm, utm_campaign: utm, utm_content: utm, utm_term: utm, utm_id: utm }).optional(),
 });
 export type CuerpoBorrador = z.infer<typeof CuerpoBorrador>;
 
-/** Lo que devuelve /api/borradores/retomar: solo los datos de contacto para precargar. */
-export type DatosRetomar = { nombres: string; apellidos: string; correo: string; whatsapp?: string; sede?: string };
+/** Lo que devuelve /api/borradores/retomar: los datos de contacto para precargar, el último paso alcanzado y el
+ *  identificador del avance local (si ese dispositivo lo tiene, se restaura completo). */
+export type DatosRetomar = { nombres: string; apellidos: string; correo: string; whatsapp?: string; sede?: string; ultimoPaso?: string; local?: string };

@@ -31,8 +31,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ScriptMedicion />
       </head>
       <body>
-        {children}
+        {/* El aviso de cookies va al inicio del <body>: se alcanza pronto con Tab (no roba el foco). */}
         <Consentimiento />
+        {children}
       </body>
     </html>
   );

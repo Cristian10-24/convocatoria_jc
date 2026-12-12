@@ -140,7 +140,9 @@
 /* Enlaces legales al pie de la tarjeta (también en el celular): política y preferencias de cookies. */
 .fpg .f-legal { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 20px 0 0; font-size: 14px; }
 .fpg .f-legal a, .fpg .f-legal-btn { color: hsl(231.9 20.2% 41.8%); text-decoration: underline; }
-.fpg .f-legal-btn { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; min-height: 32px; }
+.fpg .f-legal-btn { padding: 0 4px; border: 0; border-radius: 4px; background: none; font: inherit; cursor: pointer; min-height: 48px; text-underline-offset: 3px; }
+.fpg .f-legal-btn:hover { color: var(--azul); }
+.fpg .f-legal-btn:focus-visible { color: var(--azul); outline: 3px solid var(--azul); outline-offset: 3px; }
 /* Página de espera del formulario: se oculta cuando el formulario se monta. */
 .f-listo #f-espera { display: none; }
 .fpg .fesq i { display: block; height: 56px; border-radius: 12px; background: hsl(231.9 22.6% 93.9%); }
@@ -316,3 +318,11 @@
   .fpg.p1 .fh-marca { gap: 8px; }
   .fpg.p1 .fh-sobre { padding: 0; }
 }
+
+/* ---------- Inscripción sin terminar (avance guardado en el dispositivo) ---------- */
+.fpg .f-avance { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.fpg .f-avance .fs { margin: 0; }
+.fpg .f-avance-ic { width: 64px; height: 64px; border-radius: 50%; background: var(--info-fondo); color: var(--info); display: flex; align-items: center; justify-content: center; }
+.fpg .f-avance-b { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+.fpg .f-avance .f-borrador { margin-top: 4px; }
+@media (max-width: 760px) { .fpg .f-avance-b { width: 100%; flex-direction: column; } .fpg .f-avance-b .btn { width: 100%; } }

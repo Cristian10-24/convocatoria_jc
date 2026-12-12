@@ -97,13 +97,23 @@ describe("guardar borrador", () => {
 });
 
 describe("retomar con enlace firmado", () => {
+  it("el borrador guarda el identificador del avance local y retomar lo devuelve (sin más datos)", async () => {
+    const local = "0f8fad5b-d9cb-469f-a165-70867728950e";
+    const b = await borrador("vinculado@gmail.com", { local, paso: "sociodemograficos" });
+    expect(b).toMatchObject({ idLocal: local, ultimoPaso: "sociodemograficos" });
+    const r = await post(retomar, "/api/borradores/retomar", { token: firmarEnlace((b._id as ObjectId).toHexString(), "retomar", 7), pais: "uy" });
+    expect((await r.json()).datos).toMatchObject({ correo: "vinculado@gmail.com", ultimoPaso: "sociodemograficos", local });
+    // Un identificador que no es un UUID no se acepta.
+    expect((await post(guardar, "/api/borradores", { pais: "uy", correo: "otro@gmail.com", paso: "estudios", local: "x".repeat(36) })).status).toBe(400);
+  });
+
   it("con firma válida devuelve solo los datos de contacto; el id solo, una firma alterada o vencida no sirven", async () => {
     const b = await borrador("retoma@gmail.com");
     const id = (b._id as ObjectId).toHexString();
     const token = firmarEnlace(id, "retomar", 7);
     const ok = await post(retomar, "/api/borradores/retomar", { token, pais: "uy" });
     expect(ok.status).toBe(200);
-    expect(await ok.json()).toEqual({ datos: { nombres: "María José", apellidos: "Pérez", correo: "retoma@gmail.com", whatsapp: "91234567", sede: "paysandu" } });
+    expect(await ok.json()).toEqual({ datos: { nombres: "María José", apellidos: "Pérez", correo: "retoma@gmail.com", whatsapp: "91234567", sede: "paysandu", ultimoPaso: "estudios" } });
     for (const malo of [id, `${token}x`, firmarEnlace(id, "baja", 7), firmarEnlace(id, "retomar", 7, Date.now() - 8 * 86_400_000)]) {
       expect((await post(retomar, "/api/borradores/retomar", { token: malo, pais: "uy" })).status).toBe(410);
     }

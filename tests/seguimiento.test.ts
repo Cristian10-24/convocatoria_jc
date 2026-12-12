@@ -13,7 +13,8 @@ import { POST as seguimiento } from "@/app/api/seguimiento/route";
 import { POST as inscribir } from "@/app/api/inscripciones/route";
 import { COL_SEGUIMIENTO, dispositivoDe } from "@/modules/inscripcion/seguimiento/repository";
 import { embudo } from "@/modules/inscripcion/panel/embudo";
-import { aplicarConsentimiento } from "@/shared/medicion/BannerConsentimiento";
+import { aplicarConsentimiento } from "@/shared/medicion/consentimiento";
+import { VERSION_AVISO } from "@/shared/medicion/cookies";
 import { CLAVE_CONSENTIMIENTO } from "@/shared/medicion/eventos";
 import { cedulaUy, inscripcionUy } from "./inscripcion-datos";
 
@@ -194,11 +195,11 @@ describe("embudo del panel", () => {
 describe("banner por categorías", () => {
   it("guarda la elección 6 meses y actualiza Consent Mode por categoría", () => {
     const guardado = new Map<string, string>();
-    vi.stubGlobal("localStorage", { setItem: (k: string, v: string) => guardado.set(k, v) });
+    const almacen = { setItem: (k: string, v: string) => void guardado.set(k, v) };
     const llamadas: unknown[][] = [];
-    const w = { gtag: (...a: unknown[]) => llamadas.push(a) } as never;
-    aplicarConsentimiento({ analitica: true, publicidad: false }, w, 1000);
+    const w = { gtag: (...a: unknown[]) => llamadas.push(a) };
+    aplicarConsentimiento({ analitica: true, publicidad: false }, w, { almacen, ahora: 1000 });
     expect(llamadas[0]).toEqual(["consent", "update", { analytics_storage: "granted", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" }]);
-    expect(JSON.parse(guardado.get(CLAVE_CONSENTIMIENTO)!)).toEqual({ a: true, p: false, t: 1000 });
+    expect(JSON.parse(guardado.get(CLAVE_CONSENTIMIENTO)!)).toEqual({ a: true, p: false, t: 1000, v: VERSION_AVISO });
   });
 });

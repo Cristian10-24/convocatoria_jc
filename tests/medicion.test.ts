@@ -5,6 +5,7 @@ import { reiniciarEntorno } from "@/shared/config/env";
 import { CLAVE_CONSENTIMIENTO, esIdGtm, limpiar, medir } from "@/shared/medicion/eventos";
 import { idGtm, ScriptMedicion } from "@/shared/medicion/Medicion";
 import { scriptInicial } from "@/shared/medicion/scriptInicial";
+import { VERSION_AVISO } from "@/shared/medicion/cookies";
 
 const env = process.env as Record<string, string | undefined>;
 
@@ -95,21 +96,27 @@ describe("script inicial", () => {
   });
 
   it("consentimiento por categorías: se activa solo lo elegido; rechazar todo deja todo denegado", () => {
-    expect(consentimientos(correr("/", { a: true, p: true, t: Date.now() }).dl)[1]).toEqual(["update", expect.objectContaining({ analytics_storage: "granted", ad_storage: "granted", ad_user_data: "granted", ad_personalization: "granted" })]);
-    expect(consentimientos(correr("/", { a: true, p: false, t: Date.now() }).dl)[1]).toEqual(["update", expect.objectContaining({ analytics_storage: "granted", ad_storage: "denied", ad_user_data: "denied" })]);
-    expect(consentimientos(correr("/", { a: false, p: true, t: Date.now() }).dl)[1]).toEqual(["update", expect.objectContaining({ analytics_storage: "denied", ad_storage: "granted" })]);
-    const nada = correr("/", { a: false, p: false, t: Date.now() });
+    expect(consentimientos(correr("/", { a: true, p: true, t: Date.now(), v: VERSION_AVISO }).dl)[1]).toEqual(["update", expect.objectContaining({ analytics_storage: "granted", ad_storage: "granted", ad_user_data: "granted", ad_personalization: "granted" })]);
+    expect(consentimientos(correr("/", { a: true, p: false, t: Date.now(), v: VERSION_AVISO }).dl)[1]).toEqual(["update", expect.objectContaining({ analytics_storage: "granted", ad_storage: "denied", ad_user_data: "denied" })]);
+    expect(consentimientos(correr("/", { a: false, p: true, t: Date.now(), v: VERSION_AVISO }).dl)[1]).toEqual(["update", expect.objectContaining({ analytics_storage: "denied", ad_storage: "granted" })]);
+    const nada = correr("/", { a: false, p: false, t: Date.now(), v: VERSION_AVISO });
     expect(consentimientos(nada.dl)).toHaveLength(1);
     expect(nada.w.__jcConsentimiento).toEqual({ analitica: false, publicidad: false });
   });
 
-  it("la elección dura 6 meses; la del formato anterior (aceptar todo) se vuelve a preguntar", () => {
-    const vieja = correr("/", { a: true, p: true, t: Date.now() - 190 * 864e5 });
+  it("la elección dura 6 meses; la de otro formato o de otra versión del aviso se vuelve a preguntar", () => {
+    const vieja = correr("/", { a: true, p: true, t: Date.now() - 190 * 864e5, v: VERSION_AVISO });
     expect(consentimientos(vieja.dl)).toHaveLength(1);
     expect(vieja.w.__jcConsentimiento).toBeNull();
     const v1 = correr("/", { v: "aceptado", t: Date.now() });
     expect(consentimientos(v1.dl)).toHaveLength(1);
     expect(v1.w.__jcConsentimiento).toBeNull();
+    // Elección sin versión (aviso anterior) o de otra versión del aviso: se vuelve a preguntar.
+    for (const g of [{ a: true, p: true, t: Date.now() }, { a: true, p: true, t: Date.now(), v: "2026-1.abc" }]) {
+      const otra = correr("/", g);
+      expect(consentimientos(otra.dl)).toHaveLength(1);
+      expect(otra.w.__jcConsentimiento).toBeNull();
+    }
   });
 
   it("en las páginas del formulario GTM carga de inmediato, sin esperar", () => {

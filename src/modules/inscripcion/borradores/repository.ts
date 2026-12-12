@@ -21,6 +21,8 @@ export type Borrador = {
   sede?: string;
   utm?: { source?: string; medium?: string; campaign?: string; content?: string; term?: string; id?: string };
   ultimoPaso: string;
+  /** Identificador del avance guardado en el dispositivo de la persona (no contiene datos). */
+  idLocal?: string;
   ultimaActividad: Date;
   creadoEn: Date;
   estado: "incompleto" | "completado";
@@ -52,11 +54,11 @@ export async function coleccionBorradores() {
 
 export async function guardar(
   clave: { convocatoria: string; pais: PaisSlug; correo: string },
-  datos: Partial<Pick<Borrador, "nombres" | "apellidos" | "whatsapp" | "sede" | "utm">> & { ultimoPaso: string },
+  datos: Partial<Pick<Borrador, "nombres" | "apellidos" | "whatsapp" | "sede" | "utm" | "idLocal">> & { ultimoPaso: string },
   ctx: { ahora: Date; expiraEn: Date },
 ): Promise<void> {
   const set: Record<string, unknown> = { ultimoPaso: datos.ultimoPaso, ultimaActividad: ctx.ahora, expiraEn: ctx.expiraEn };
-  for (const k of ["nombres", "apellidos", "whatsapp", "sede"] as const) if (datos[k]) set[k] = datos[k];
+  for (const k of ["nombres", "apellidos", "whatsapp", "sede", "idLocal"] as const) if (datos[k]) set[k] = datos[k];
   const alta: Record<string, unknown> = { creadoEn: ctx.ahora, estado: "incompleto", recordatoriosEnviados: 0 };
   if (datos.utm && Object.keys(datos.utm).length) alta.utm = datos.utm;
   const c = await coleccionBorradores();

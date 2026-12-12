@@ -1,4 +1,5 @@
-// /privacidad con el diseño 2027: índice a la izquierda y el documento a la derecha. Muestra la política oficial de la
+// /privacidad con el diseño 2027: índice a la izquierda y el documento a la derecha. El formulario muestra este mismo
+// documento en un panel (main.lg-doc, sin lo marcado con data-solo-pagina) para no salir de la inscripción. Muestra la política oficial de la
 // Fundación ROFÉ (DE-010-D v1), una sola para los 4 países, con el enlace al PDF oficial bien visible y un resumen
 // en lenguaje sencillo arriba. Componente de servidor: la página sale estática.
 import Link from "next/link";
@@ -7,6 +8,7 @@ import { CONTACTO } from "@/shared/config/sitio";
 import Icono from "@/shared/ui/Icono";
 import BotonPreferencias from "@/shared/medicion/BotonPreferencias";
 import { BORRADORES, COOKIES, POLITICA } from "../content/documentos";
+import VolverLegal from "./VolverLegal";
 
 const fecha = (iso: string) => new Intl.DateTimeFormat("es", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
@@ -17,7 +19,7 @@ export default function PaginaLegal({ vigente }: { vigente: string }) {
       <header className="lg-cab">
         <div className="wrap lg-ancho lg-cab-in">
           <Link href="/" className="foco" style={{ display: "block" }} aria-label="Volver a la convocatoria"><img src="/logo-jc-redondo.webp" alt="Jóvenes creaTIvos" width={50} height={44} style={{ display: "block", height: 44, width: "auto" }} /></Link>
-          <Link className="btn btn-ter btn-sm" href="/">Volver a la convocatoria</Link>
+          <VolverLegal className="btn btn-ter btn-sm" />
         </div>
       </header>
       <div className="wrap lg-ancho lg-cuerpo">
@@ -74,7 +76,7 @@ export default function PaginaLegal({ vigente }: { vigente: string }) {
             ))}
             <h3>Cómo cambiar tu elección</h3>
             {COOKIES.cambiar.map((p) => <p key={p}>{p}</p>)}
-            <div><BotonPreferencias className="btn btn-sec" /></div>
+            <div data-solo-pagina=""><BotonPreferencias className="btn btn-sec" /></div>
           </section>
           <section id={BORRADORES.id} className="lg-sec" aria-labelledby="t-borradores">
             <h2 id="t-borradores">{BORRADORES.titulo}</h2>
@@ -86,7 +88,7 @@ export default function PaginaLegal({ vigente }: { vigente: string }) {
             <span style={{ flex: "1 1 280px", fontSize: 16, lineHeight: 1.5 }}>
               Consultas y reclamos sobre tus datos personales: <a href={`mailto:${RESPONSABLE.correo}`}>{RESPONSABLE.correo}</a>. Dudas sobre el programa o tu inscripción: <a href={`mailto:${CONTACTO.correo}`}>{CONTACTO.correo}</a>.
             </span>
-            <Link className="btn btn-sec" href="/">Volver a la convocatoria</Link>
+            <VolverLegal className="btn btn-sec" />
           </div>
         </main>
       </div>

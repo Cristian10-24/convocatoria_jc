@@ -109,3 +109,38 @@ La rama sale de `feature/meta-y-velocidad` (no estaba en main) para no perder la
 42. **«Completaron después de un recordatorio»** = borradores completados cuya fecha de completado es posterior al
     primer recordatorio enviado.
 43. **WhatsApp manual**: «Copiar mensaje» arma el texto con el nombre y un enlace para retomar recién firmado (7 días).
+
+## Aviso de cookies 2027 y continuidad del formulario (rama feature/cookies-y-continuidad)
+
+44. **Aviso de cookies nuevo** (diseño aprobado «Aviso de cookies, Jóvenes creaTIvos 2027»): reemplaza la decisión 24.
+    Escritorio: flotante abajo a la derecha (440 px). Celular: abajo a lo ancho; en el formulario, encima de la barra de
+    «Siguiente» (80 px). Sin botón de cerrar. El panel de preferencias es un `<dialog>` modal (640 px; pantalla completa
+    en el celular). Textos en `shared/medicion/textosConsentimiento.ts`.
+45. **Versión del aviso**: la elección guarda `v` (`VERSION_AVISO` = edición del aviso + hash de la lista de cookies). Si
+    cambia el texto (`EDICION_AVISO`) o el inventario, se vuelve a preguntar. Al publicar esta versión se pregunta a todos
+    una vez (las elecciones anteriores no tienen `v`).
+46. **Quitar un permiso**: se borran las cookies de esa categoría de nuestro dominio en todas las variantes de dominio
+    (GA4 usa el dominio padre), se corta GA4 con `ga-disable-<id>` y el píxel con `fbq('consent','revoke')`. Las cookies
+    de categorías apagadas se borran siempre al guardar (también las de una elección vieja).
+47. **Inventario único** (`shared/medicion/cookies.ts`): de ahí salen las tablas del panel y del anexo de /privacidad
+    (allí «Esenciales», en el aviso «Necesarias»). Escaneo real en `docs/cookies.md`.
+48. **Avance en el dispositivo** (`localStorage`, `convocatoria:avance:<país>`): respuestas + paso + id del borrador, 7 días
+    desde el último guardado. Sin género, poblaciones ni ingresos (se vuelven a pedir). Se guarda al cambiar de paso, al
+    escribir (500 ms) y al salir de la página. En la misma pestaña (recarga o vuelta de /privacidad) se retoma solo; en
+    una visita nueva se pregunta «Continuar donde quedé» / «Empezar de nuevo». Reemplaza el avance en sessionStorage
+    (se migra una vez).
+49. **Retomar con el enlace**: el borrador del servidor guarda `idLocal` (el mismo id). Si el dispositivo tiene ese
+    avance (o uno con el mismo correo), se restaura completo en el último paso alcanzado; si no, se precargan los datos
+    de contacto y «Continuar mi inscripción» lleva al primer paso que falta (ir directo al último paso con el resto vacío
+    rebotaría al enviar).
+50. **Política sin salir del formulario**: dentro del formulario, los enlaces a /privacidad (también los del aviso de
+    cookies) abren un `<dialog>` con el mismo documento (se pide /privacidad y se toma `main.lg-doc`). En /privacidad,
+    si hay una inscripción en curso en ese navegador (`convocatoria:retorno`), el botón dice «Volver a mi inscripción»
+    y lleva a `/inscripcion/<país>?continuar=1`, que restaura el avance sin preguntar.
+
+51. **Ajustes tras revisar el preview**: «Empezar de nuevo» existe solo en la tarjeta de inscripción sin terminar y
+    siempre pide confirmación con un `<dialog>` propio (`src/shared/ui/DialogoConfirmar.tsx`, foco inicial en
+    «Cancelar»); solo al confirmar se borra el avance local. Los dos avisos de datos guardados se unen en uno, solo en
+    el paso de Datos personales. En el panel de cookies el pie se ordena en el código según el tamaño de pantalla (en
+    celular «Aceptar todas», «Guardar», «Solo necesarias»), sin tabindex. Los nombres técnicos de cookies van en
+    monoespaciada y sin partirse; las dos claves locales de Meta pasan a filas propias.

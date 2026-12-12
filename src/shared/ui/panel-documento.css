@@ -1,0 +1,50 @@
+/* Panel con la política de privacidad dentro del formulario (PanelDocumento.tsx). Mismo lenguaje que el panel de
+   preferencias de cookies: encabezado y pie fijos, cuerpo con scroll; pantalla completa en el celular. */
+.pd { width: 760px; max-width: calc(100vw - 32px); height: calc(100dvh - 64px); max-height: none; padding: 0; border: 0; border-radius: 14px; background: var(--blanco);
+  color: var(--azul); font-family: var(--fuente); box-shadow: 0 24px 64px rgba(12, 23, 93, 0.24); overflow: hidden; }
+.pd[open] { display: flex; flex-direction: column; }
+.pd:modal { overscroll-behavior: contain; }
+.pd::backdrop { background: rgba(12, 23, 93, 0.48); overflow: hidden; overscroll-behavior: contain; }
+.pd * { box-sizing: border-box; }
+.pd-cab { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px 14px 28px; border-bottom: 1px solid var(--borde-suave); }
+.pd-cab h1 { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
+.pd-x { width: 48px; height: 48px; flex: none; border: 0; border-radius: 999px; background: transparent; color: var(--azul); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.pd-x svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.pd-x:hover, .pd-volver:hover { background: var(--neutro); }
+.pd-cargando { margin: 0; padding: 24px 28px; font-size: 16px; color: var(--texto-suave); }
+.pd-cuerpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 28px 32px; display: flex; flex-direction: column; gap: 24px; outline: none; }
+.pd-cuerpo[hidden] { display: none; }
+.pd-pie { flex: none; display: flex; justify-content: flex-end; padding: 12px 28px; border-top: 1px solid var(--borde-suave); }
+.pd-volver { min-height: 48px; padding: 0 22px; border: 2px solid var(--azul); border-radius: 999px; background: transparent; color: var(--azul); font: 600 17px/1 var(--fuente); cursor: pointer; }
+.pd-x:focus-visible, .pd-volver:focus-visible, .pd-cuerpo a:focus-visible { outline: 3px solid var(--azul); outline-offset: 3px; }
+
+/* Contenido de /privacidad (clases lg-*), en versión compacta. */
+.pd-cuerpo p, .pd-cuerpo li { margin: 0; font-size: 16px; line-height: 1.6; color: var(--texto-cuerpo); overflow-wrap: anywhere; }
+.pd-cuerpo a { color: var(--azul); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.pd-cuerpo h2 { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 700; }
+.pd-cuerpo h3 { margin: 8px 0 0; font-size: 17px; font-weight: 700; }
+.pd-cuerpo .lg-meta { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; color: var(--texto-suave); }
+.pd-cuerpo .lg-oficial { display: flex; gap: 10px; align-items: center; margin-top: 12px; padding: 12px 14px; border: 1.5px solid var(--azul); border-radius: 12px; font-size: 15px; }
+.pd-cuerpo .lg-oficial svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; width: 22px; height: 22px; }
+.pd-cuerpo .lg-sec { display: flex; flex-direction: column; gap: 10px; padding-top: 20px; border-top: 1px solid var(--borde-suave); scroll-margin-top: 8px; }
+.pd-cuerpo .lg-resumen { padding: 16px 18px; border-radius: 14px; background: var(--durazno-tinte); border: 1px solid var(--durazno); }
+.pd-cuerpo ul { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+.pd-cuerpo .lg-letras { list-style: none; padding-left: 0; }
+.pd-cuerpo .lg-estado { font-weight: 400; color: var(--texto-suave); font-size: 15px; }
+.pd-cuerpo .lg-cookies { display: flex; flex-direction: column; gap: 8px; }
+.pd-cuerpo .lg-tabla { overflow-x: auto; border: 1px solid var(--borde-suave); border-radius: 12px; }
+.pd-cuerpo table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 14px; line-height: 1.45; }
+.pd-cuerpo th, .pd-cuerpo td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--borde-suave); color: var(--texto-cuerpo); }
+.pd-cuerpo th { background: var(--neutro); color: var(--azul); }
+.pd-cuerpo tr:last-child td { border-bottom: 0; }
+.pd-cuerpo .lg-pie { padding: 16px; border-radius: 14px; background: var(--neutro); }
+.pd-cuerpo .solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 760px) {
+  .pd { width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; border-radius: 0; box-shadow: none; }
+  .pd-cab { padding: 10px 8px 10px 16px; }
+  .pd-cab h1 { font-size: 19px; }
+  .pd-cuerpo { padding: 16px 16px 24px; }
+  .pd-pie { padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
+  .pd-volver { width: 100%; }
+}

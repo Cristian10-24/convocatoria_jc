@@ -2,7 +2,8 @@
 
 // Formulario de inscripción 2027: UN solo componente para los 4 países. Dibuja la definición que recibe
 // (paises/<pais>.ts) y no tiene condicionales por país: lo que cambia está en la definición.
-// Valida cada paso con el MISMO validador que el servidor (schema.ts), guarda el avance en sessionStorage, envía
+// Valida cada paso con el MISMO validador que el servidor (schema.ts), guarda el avance en el dispositivo (borrador.ts:
+// 7 días, sin datos sociodemográficos; al volver ofrece «Continuar donde quedé»), envía
 // una sola vez (botón bloqueado + clave de idempotencia) y, si el servidor o la conexión fallan, conserva lo
 // escrito y ofrece reintentar. Se dibuja solo en el navegador (FormularioCliente.tsx) para leer el avance al iniciar.
 import { AnimatePresence, m } from "framer-motion";
@@ -20,13 +21,16 @@ import { sugerenciaCorreo } from "@/shared/validation/correo";
 import { hoyIso } from "@/shared/validation/fechas";
 import { medir, type TipoErrorEnvio } from "@/shared/medicion/eventos";
 import { RUTA_API, type RespuestaError, type RespuestaExito, type SobreEnvio } from "../api";
-import { borrarBorrador, guardarBorrador, leerBorrador } from "../borrador";
+import { borrarAvance, enUsoEnEstaPestana, guardarAvance, leerAvance, marcarEnUso, nuevoIdBorrador, type Avance } from "../borrador";
+import { borrarRetorno, marcarRetorno, PARAM_CONTINUAR } from "@/shared/navegacion/retorno";
+import PanelDocumento from "@/shared/ui/PanelDocumento";
+import { listaPasos, pasoParaRetomar } from "../retomar";
 import { IU } from "../config/interfaz";
 import { plantilla, txt } from "../config/textos";
 import type { DefinicionPais, TextoTrato } from "../config/tipos";
 import { opcionesDe, preguntaDe, textoRespuesta } from "../mostrar";
 import {
-  camposVisibles, casillasConsentimiento, documentoAlEscribir, edadDe, erroresDelPaso, esMenor, pasosVisibles, primerPasoConErrores, revisarBorrador, sedeDeCiudad,
+  camposVisibles, documentoAlEscribir, edadDe, erroresDelPaso, esMenor, primerPasoConErrores, revisarBorrador, sedeDeCiudad,
   type Borrador, type Errores,
 } from "../schema";
 import BotonPreferencias from "@/shared/medicion/BotonPreferencias";
@@ -40,7 +44,6 @@ import Turnstile, { type ControlTurnstile } from "./Turnstile";
 
 type Props = { def: DefinicionPais; anio: string; claveTurnstile?: string; rutaLanding: string; paisMed: string; etapa: string };
 type Pantalla = "formulario" | "ok" | "duplicado" | "cerradas";
-type PasoVista = { id: string; titulo: TextoTrato; corto: TextoTrato; descripcion?: TextoTrato; campos: string[] };
 
 /** UTM y fbclid con los que llegó la visita, y desde dónde abrió el formulario (viajan en la dirección). */
 const ORIGEN = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "utm_id", "fbclid", "origen", "ubicacion"] as const;
@@ -66,6 +69,21 @@ const EXCLUYENTES = ["ninguna", "prefiero_no"];
 const AUTOCOMPLETAR: Record<string, string> = { nombres: "given-name", apellidos: "family-name", direccion: "street-address", ciudad: "address-level2", ciudadOtra: "address-level2", correo: "email", whatsapp: "tel-national" };
 const MAXIMO: Record<string, number> = { direccion: 160, nombres: 80, apellidos: 80, institucion: 120, anioEgreso: 4, promedio: 5, lenguajes: 120, embajador: 120 };
 
+/** ¿Hay algo escrito? (un formulario vacío no se guarda: al volver no habría nada que retomar). */
+const hayAlgo = (d: Borrador) => Object.values(d as Record<string, unknown>).some((v) => (Array.isArray(v) ? v.length > 0 : v !== undefined && v !== "" && v !== false));
+
+/** Al abrir: ¿hay avance en el dispositivo y se retoma solo (misma pestaña o ?continuar=1) o se pregunta? */
+function arrancar(pais: DefinicionPais["pais"]): { local: Avance | null; restaurar: boolean; preguntar: boolean } {
+  const local = leerAvance(pais);
+  const q = new URLSearchParams(window.location.search);
+  // Con el enlace del recordatorio decide la respuesta del servidor (ver el efecto de ?retomar).
+  if (!local || q.get("retomar")) return { local, restaurar: false, preguntar: false };
+  const restaurar = q.get(PARAM_CONTINUAR) === "1" || enUsoEnEstaPestana(pais, local.id);
+  return { local, restaurar, preguntar: !restaurar };
+}
+
+const ESPERA_GUARDADO_MS = 500;
+
 export default function Formulario({ def, anio, claveTurnstile, rutaLanding, paisMed, etapa }: Props) {
   const { config: cfg, pais } = def;
   const tr = cfg.trato;
@@ -79,10 +97,14 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
     return () => document.documentElement.classList.remove("f-listo");
   }, []);
 
-  const [inicial] = useState(() => leerBorrador(pais));
-  const [datos, setDatos] = useState<Borrador>(() => inicial?.datos ?? {});
-  const [pasoId, setPasoId] = useState<string>(() => inicial?.paso ?? def.pasos[0]!.id);
   const [hoy] = useState(() => hoyIso());
+  const [arranque] = useState(() => arrancar(pais));
+  const inicial = arranque.restaurar ? arranque.local : null;
+  const [idBorrador, setIdBorrador] = useState(() => arranque.local?.id ?? nuevoIdBorrador());
+  const [datos, setDatos] = useState<Borrador>(() => inicial?.datos ?? {});
+  const [pasoId, setPasoId] = useState<string>(() => (inicial ? pasoParaRetomar(def, inicial.datos, inicial.paso, hoy) : def.pasos[0]!.id));
+  // «Tenés una inscripción sin terminar»: hasta que elige, no se guarda nada (no pisa el avance guardado).
+  const [pregunta, setPregunta] = useState(arranque.preguntar);
   const [iniciadoEn] = useState(() => Date.now());
   const [origen] = useState(leerOrigen);
   // Seguimiento propio (anónimo, sin cookies): identificador de esta visita en sessionStorage.
@@ -106,14 +128,16 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
   const titulo = useRef<HTMLHeadingElement>(null);
   const enfocarError = useRef(false);
   const primeraVez = useRef(true);
+  const irA = (id: string) => {
+    setAviso(null);
+    setFallo(false);
+    setErrores({});
+    setPasoId(id);
+  };
 
   // Pasos: los de la definición (el del adulto responsable solo para menores) + resumen + autorización.
-  const casillas = casillasConsentimiento(def, datos, hoy, 2);
-  const pasos: PasoVista[] = [
-    ...pasosVisibles(def, datos, hoy),
-    { id: "resumen", titulo: IU.resumen.titulo, corto: IU.resumen.corto, descripcion: IU.resumen.descripcion, campos: [] },
-    { id: "autorizacion", titulo: IU.autorizacion.titulo, corto: IU.autorizacion.corto, descripcion: IU.autorizacion.descripcion, campos: casillas },
-  ];
+  const pasos = listaPasos(def, datos, hoy);
+  const casillas = pasos[pasos.length - 1]!.campos;
   const indice = Math.max(0, pasos.findIndex((p) => p.id === pasoId));
   const paso = pasos[indice]!;
   // Paso 1 rediseñado (solo los países con `inicio`): bienvenida, ciudades destacadas, sin panel lateral y con pie propio.
@@ -148,10 +172,16 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
   useEffect(() => {
     medir("inscripcion_abierta", { pais: paisMed, origen: origen.origen, ubicacion: origen.ubicacion });
     seguirF({ evento: "abierto" });
-    // Vuelve con un borrador guardado en esta pestaña (recargó o volvió atrás).
+    // Vuelve con su avance (recargó, volvió de /privacidad o tocó «Volver a mi inscripción»).
     if (inicial) {
       medir("inscripcion_retomada", { pais: paisMed, paso_nombre: inicial.paso });
       seguirF({ evento: "retomada", paso: inicial.paso });
+    }
+    // ?continuar=1 ya cumplió: se quita de la dirección.
+    const url = new URL(window.location.href);
+    if (url.searchParams.has(PARAM_CONTINUAR)) {
+      url.searchParams.delete(PARAM_CONTINUAR);
+      window.history.replaceState(null, "", url.toString());
     }
     // Abandono: complemento del embudo paso_visto → paso_completado (pagehide también cubre el celular).
     const alSalir = () => {
@@ -179,13 +209,27 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
     void (async () => {
       try {
         const r = await fetch(RUTA_RETOMAR, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, pais }) });
-        if (!r.ok) return setRetomada("vencido");
+        if (!r.ok) {
+          setPregunta(!!arranque.local);
+          return setRetomada("vencido");
+        }
         const { datos: d } = (await r.json()) as { datos: DatosRetomar };
-        setDatos((actual) => ({ ...actual, nombres: d.nombres, apellidos: d.apellidos, correo: d.correo, ...(d.whatsapp ? { whatsapp: d.whatsapp } : {}), ...(d.sede ? { sede: d.sede } : {}) }) as Borrador);
-        setRetomada("ok");
         medir("inscripcion_retomada", { pais: paisMed, paso_nombre: "enlace" });
         seguirF({ evento: "retomada", paso: "enlace" });
+        // Si este dispositivo tiene el avance de esa inscripción, se restaura completo y va al último paso alcanzado.
+        const local = arranque.local;
+        if (local && (local.id === d.local || String((local.datos as { correo?: string }).correo ?? "").trim().toLowerCase() === d.correo)) {
+          setIdBorrador(local.id);
+          setDatos(local.datos);
+          irA(pasoParaRetomar(def, local.datos, local.paso ?? d.ultimoPaso, hoy));
+          return;
+        }
+        // Si no, se precargan los datos de contacto (el resto se vuelve a llenar) y se sigue con el mismo borrador.
+        if (d.local) setIdBorrador(d.local);
+        setDatos((actual) => ({ ...actual, nombres: d.nombres, apellidos: d.apellidos, correo: d.correo, ...(d.whatsapp ? { whatsapp: d.whatsapp } : {}), ...(d.sede ? { sede: d.sede } : {}) }) as Borrador);
+        setRetomada("ok");
       } catch {
+        setPregunta(!!arranque.local);
         setRetomada("vencido");
       }
     })();
@@ -200,7 +244,7 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
     if (pantalla !== "formulario" || iPersonales < 0 || indice <= iPersonales || !correoBorrador) return;
     const d = datos as { nombres?: string; apellidos?: string; whatsapp?: string };
     const cuerpo: CuerpoBorrador = {
-      pais, correo: correoBorrador, nombres: d.nombres, apellidos: d.apellidos, whatsapp: d.whatsapp, sede: sedeMedida, paso: pasoId,
+      pais, correo: correoBorrador, nombres: d.nombres, apellidos: d.apellidos, whatsapp: d.whatsapp, sede: sedeMedida, paso: pasoId, local: idBorrador,
       origen: { utm_source: origen.utm_source, utm_medium: origen.utm_medium, utm_campaign: origen.utm_campaign, utm_content: origen.utm_content, utm_term: origen.utm_term, utm_id: origen.utm_id },
     };
     void fetch(RUTA_BORRADOR, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo), keepalive: true }).catch(() => {});
@@ -216,10 +260,52 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
     irA(p?.id ?? pasos[pasos.length - 1]!.id);
   };
 
-  // Guarda el avance en cada cambio (hasta que se confirma la inscripción).
+  // Avance en el dispositivo: al cambiar de paso se guarda de inmediato; mientras se escribe, con una pequeña espera
+  // (debounce). También al salir de la página. Nada hasta que haya algo escrito, ni mientras se pregunta si retomar.
+  const guardarAhora = useRef<() => void>(() => {});
   useEffect(() => {
-    if (pantalla === "formulario") guardarBorrador(pais, { datos, paso: pasoId });
-  }, [pais, datos, pasoId, pantalla]);
+    guardarAhora.current = () => {
+      if (pantalla !== "formulario" || pregunta || !hayAlgo(datos)) return;
+      guardarAvance(pais, { id: idBorrador, datos, paso: pasoId });
+      marcarEnUso(pais, idBorrador);
+      marcarRetorno(window.location.pathname);
+    };
+  });
+  useEffect(() => {
+    guardarAhora.current();
+  }, [pasoId, pantalla, pregunta, idBorrador]);
+  useEffect(() => {
+    const espera = window.setTimeout(() => guardarAhora.current(), ESPERA_GUARDADO_MS);
+    return () => window.clearTimeout(espera);
+  }, [datos]);
+  useEffect(() => {
+    const alSalir = () => guardarAhora.current();
+    window.addEventListener("pagehide", alSalir);
+    return () => window.removeEventListener("pagehide", alSalir);
+  }, []);
+
+  /** «Continuar donde quedé»: todo precargado, en el último paso (o el primero que falte). */
+  const continuarAvance = () => {
+    const local = arranque.local;
+    setPregunta(false);
+    if (!local) return;
+    setIdBorrador(local.id);
+    setDatos(local.datos);
+    irA(pasoParaRetomar(def, local.datos, local.paso, hoy));
+    medir("inscripcion_retomada", { pais: paisMed, paso_nombre: local.paso });
+    seguirF({ evento: "retomada", paso: local.paso });
+  };
+  /** «Empezar de nuevo»: borra el avance de este dispositivo y vuelve al paso 1 vacío. */
+  const empezarDeNuevo = (confirmar: boolean) => {
+    if (confirmar && !window.confirm(t(IU.avance.confirmar))) return;
+    borrarAvance(pais);
+    borrarRetorno();
+    setIdBorrador(nuevoIdBorrador());
+    setPregunta(false);
+    setRetomada("no");
+    setDatos({});
+    irA(pasos[0]!.id);
+  };
 
   // Al cambiar de paso: arriba y foco en el título (el lector de pantalla anuncia el paso nuevo).
   useEffect(() => {
@@ -261,12 +347,6 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
     enfocarError.current = true;
     setErrores(e);
     setAviso(mensaje);
-  };
-  const irA = (id: string) => {
-    setAviso(null);
-    setFallo(false);
-    setErrores({});
-    setPasoId(id);
   };
 
   const volver = () => {
@@ -318,7 +398,9 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
         // event_id = la clave de idempotencia del envío: la misma que usa la API de conversiones (deduplicación en Meta).
         if (!cuerpo.yaExistia) medir("inscripcion_exitosa", { pais: paisMed, radicado: cuerpo.radicado, sede: sedeMedida, event_id: sobre.idempotencia });
         seguirF({ evento: "exitosa" });
-        borrarBorrador(pais);
+        // Inscripción guardada: se borra todo el avance de este dispositivo.
+        borrarAvance(pais);
+        borrarRetorno();
         setExito(cuerpo);
         setPantalla("ok");
         return;
@@ -455,6 +537,7 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
     const centro = { justifyContent: "center" } as const;
     return (
       <div className="jc fpg" data-pais={paisMed}>
+        <PanelDocumento />
         {cabecera}
         <main className="wrap fw fcol" style={centro}>
           {pantalla === "ok" && exito ? (
@@ -506,6 +589,7 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
 
   return (
     <div className={p1 ? "jc fpg p1" : "jc fpg"} data-pais={paisMed}>
+      <PanelDocumento />
       {cabecera}
       <div className="wrap fw fprog">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, fontSize: 14 }}>
@@ -519,6 +603,18 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
 
       <div className="wrap fw fcol">
         <m.main className="fcard" initial={reducir ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DURACION.entrada, ease: curva }}>
+          {pregunta && arranque.local ? (
+            <section className="f-avance" aria-labelledby="f-titulo">
+              <span className="f-avance-ic" aria-hidden="true"><Icono nombre="documento" tam={30} /></span>
+              <h1 id="f-titulo" className="ft" ref={titulo} tabIndex={-1}>{t(IU.avance.titulo)}</h1>
+              <p className="fs">{plantilla(t(IU.avance.texto), { fecha: new Intl.DateTimeFormat("es", { day: "numeric", month: "long" }).format(arranque.local.guardado) })}</p>
+              <div className="f-avance-b">
+                <button id="continuar_avance" className="btn btn-pri btn-lg" type="button" onClick={continuarAvance}>{IU.avance.continuar}<Icono nombre="flecha" clase="fl" /></button>
+                <button id="empezar_de_nuevo" className="btn btn-ter btn-lg" type="button" onClick={() => empezarDeNuevo(false)}>{IU.avance.empezar}</button>
+              </div>
+              <p className="f-borrador"><Icono nombre="escudo" tam={18} /><span>{t(IU.avance.aviso)}</span></p>
+            </section>
+          ) : (
           <form noValidate onSubmit={(e: FormEvent) => { e.preventDefault(); if (ultimo) void enviar(); else siguiente(); }}>
             <AnimatePresence mode="wait" initial={false}>
               <m.section key={paso.id} aria-labelledby="f-titulo" variants={variantesPaso(reducir)} initial="entra" animate="esta" exit="sale">
@@ -622,6 +718,9 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
             {paso.id === "personales" ? (
               <p className="f-borrador"><Icono nombre="escudo" tam={18} /><span>{t(IU.avisoBorrador)} <a href="/privacidad#borradores" target="_blank" rel="noopener">{IU.avisoBorradorEnlace}</a></span></p>
             ) : null}
+            {indice === 0 || paso.id === "personales" ? (
+              <p className="f-borrador"><Icono nombre="candado" tam={18} /><span>{t(IU.avance.aviso)}{hayAlgo(datos) ? <>{" "}<button type="button" className="f-legal-btn f-nuevo" onClick={() => empezarDeNuevo(true)}>{IU.avance.empezar}</button></> : null}</span></p>
+            ) : null}
             <footer className={p1 ? "ff p1-ff" : "ff"}>
               {indice > 0 ? <button id="anterior" className="btn btn-ter" type="button" onClick={volver} disabled={enviando}><Icono nombre="flecha-atras" tam={20} />{IU.anterior}</button> : p1 ? null : <span />}
               {ultimo ? (
@@ -634,6 +733,7 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
               ) : null}
             </footer>
           </form>
+          )}
           {p1 ? null : <p className="f-legal"><a href="/privacidad" target="_blank" rel="noopener">Política de privacidad</a><BotonPreferencias className="f-legal-btn" /></p>}
         </m.main>
 

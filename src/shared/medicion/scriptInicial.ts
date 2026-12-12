@@ -6,8 +6,10 @@
 //    después de la carga, lo que pase primero: así no compite con la imagen principal (LCP). En las páginas del
 //    formulario se pide de inmediato, para no perder a quien completa pasos rápido. Los eventos anteriores esperan en
 //    el dataLayer y GTM los procesa al llegar.
-// Consent Mode v2 en modo básico: todo denegado por defecto; la elección guardada (por categoría) lo actualiza.
+// Consent Mode v2 en modo básico: todo denegado por defecto; la elección guardada (por categoría y de la versión vigente
+// del aviso) lo actualiza.
 // En /admin no corre nada (el panel tiene datos personales).
+import { VERSION_AVISO } from "./cookies";
 import { CLAVE_CONSENTIMIENTO, DIAS_CONSENTIMIENTO, EVENTOS, PAIS_POR_SEGMENTO, PARAMETROS } from "./eventos";
 
 /** Espera tras la carga antes de pedir GTM si la persona no interactúa. */
@@ -20,14 +22,14 @@ const ATRIBUTOS = {
 } as const;
 
 export function scriptInicial(idGtm: string): string {
-  const c = JSON.stringify({ id: idGtm, paises: PAIS_POR_SEGMENTO, params: PARAMETROS, eventos: EVENTOS, attrs: ATRIBUTOS, clave: CLAVE_CONSENTIMIENTO, dias: DIAS_CONSENTIMIENTO });
+  const c = JSON.stringify({ id: idGtm, paises: PAIS_POR_SEGMENTO, params: PARAMETROS, eventos: EVENTOS, attrs: ATRIBUTOS, clave: CLAVE_CONSENTIMIENTO, dias: DIAS_CONSENTIMIENTO, version: VERSION_AVISO });
   return `(function(){try{
 var C=${c},w=window,d=document,l=location;
 if(l.pathname.indexOf("/admin")===0)return;
 var dl=w.dataLayer=w.dataLayer||[];function gtag(){dl.push(arguments)}w.gtag=gtag;
 gtag("consent","default",{ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied",analytics_storage:"denied",wait_for_update:500});
 gtag("set","ads_data_redaction",true);
-var dec=null;try{var g=JSON.parse(localStorage.getItem(C.clave)||"null");if(g&&typeof g.a==="boolean"&&typeof g.p==="boolean"&&Date.now()-g.t<C.dias*864e5)dec={analitica:g.a,publicidad:g.p}}catch(e){}
+var dec=null;try{var g=JSON.parse(localStorage.getItem(C.clave)||"null");if(g&&typeof g.a==="boolean"&&typeof g.p==="boolean"&&g.v===C.version&&Date.now()-g.t<C.dias*864e5)dec={analitica:g.a,publicidad:g.p}}catch(e){}
 if(dec&&(dec.analitica||dec.publicidad)){var ad=dec.publicidad?"granted":"denied";gtag("consent","update",{analytics_storage:dec.analitica?"granted":"denied",ad_storage:ad,ad_user_data:ad,ad_personalization:ad})}
 w.__jcMedicion=true;w.__jcConsentimiento=dec;
 var s=l.pathname.split("/").filter(Boolean),p0=s[0]||"",

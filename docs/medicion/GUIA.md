@@ -45,10 +45,11 @@ Plan de eventos: `docs/medicion/PLAN.md`. Contenedor: `docs/medicion/gtm-convoca
 ## 3. Probar con Vista previa de GTM (antes de publicar)
 
 1. En GTM → **Vista previa** → URL del **preview de Vercel** de la rama `feature/seguimiento` (ej. `/uruguay`).
-2. En la página: aparece el banner con «Aceptar todas», «Rechazar opcionales» y «Configurar». **Sin elegir**: en
+2. En la página: aparece el aviso «Tu privacidad es importante» con «Aceptar todas», «Solo necesarias» y el enlace
+   «Configurar preferencias». **Sin elegir**: en
    Tag Assistant las etiquetas figuran como *bloqueadas por consentimiento* y la pestaña **Consentimiento** muestra
    todo en `Denied`.
-3. **Configurar** → activar solo **Analítica** → «Guardar selección»: `analytics_storage` pasa a `Granted`,
+3. **Configurar preferencias** → activar solo **Analítica** → «Guardar preferencias»: `analytics_storage` pasa a `Granted`,
    `ad_storage` sigue `Denied`; se dispara *GA4 - page_view* y **no** *Meta - PageView*. Luego, desde «Preferencias de
    cookies» (pie), activar también Publicidad: se dispara *Meta - PageView*.
 4. Tocar un botón con id (p. ej. «Siguiente» → `siguiente_ubicacion`, «Inscribirme» del inicio → `inscribirme_hero`):
@@ -58,7 +59,12 @@ Plan de eventos: `docs/medicion/PLAN.md`. Contenedor: `docs/medicion/gtm-convoca
    (`paso_completado`) → enviar (`inscripcion_enviada`, `inscripcion_exitosa`).
    Para probar el envío usar datos falsos y borrar después esa inscripción del panel (o usar un entorno de pruebas).
 6. En cada evento, la pestaña **Capa de datos** no debe mostrar nombre, correo, teléfono ni documento.
-7. Probar **Rechazar opcionales** en una ventana privada: ninguna etiqueta debe activarse.
+7. Probar **Solo necesarias** en una ventana privada: ninguna etiqueta debe activarse y no debe quedar ninguna cookie
+   de Google ni de Meta (DevTools → Application → Cookies).
+8. Quitar un permiso desde «Preferencias de cookies»: el sitio borra `_ga`/`_ga_<id>` (Analítica) o `_fbp`/`_fbc`
+   (Publicidad) de nuestro dominio, corta GA4 (`ga-disable-<id>`) y el píxel (`fbq('consent','revoke')`). No hace falta
+   tocar el contenedor: los nombres de los eventos y las condiciones de consentimiento no cambiaron. Inventario real de
+   cookies: `docs/cookies.md`.
 
 ## 4. GA4: DebugView, evento clave, dimensiones y embudo
 

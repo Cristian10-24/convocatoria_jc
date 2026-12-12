@@ -42,8 +42,9 @@ export type TipoErrorEnvio = "duplicado" | "limite" | "turnstile" | "cerrada" | 
 export const PAIS_POR_SEGMENTO: Record<string, string> = Object.fromEntries(PAISES.map((p) => [SEGMENTO_URL[p], CODIGO_MEDICION[p]]));
 
 /**
- * Decisión del banner por categorías, guardada en este navegador (localStorage) 6 meses: { a: analítica, p: publicidad,
- * t: fecha }. Las esenciales no se guardan: siempre están activas. v2: la v1 (aceptar/rechazar todo) se vuelve a preguntar.
+ * Decisión del aviso por categorías, guardada en este navegador (localStorage) 6 meses: { a: analítica, p: publicidad,
+ * t: fecha, v: versión del aviso }. Las necesarias no se guardan: siempre están activas. Con otra versión del aviso
+ * (texto o lista de cookies distintos, ver cookies.ts) se vuelve a preguntar.
  */
 export const CLAVE_CONSENTIMIENTO = "jc_consentimiento_v2";
 export const DIAS_CONSENTIMIENTO = 183;

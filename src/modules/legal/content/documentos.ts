@@ -4,6 +4,8 @@
 // incluyen las secciones que aplican a quien se inscribe (programas y envío de información). Una sola política
 // para los 4 países. Los datos del responsable, la ley y la autoridad salen de shared/config/legal.ts.
 import { LEY_DATOS, POLITICA_OFICIAL, RESPONSABLE, VERSION_PRIVACIDAD } from "@/shared/config/legal";
+import { INVENTARIO, nombreAnexo, type FilaCookie } from "@/shared/medicion/cookies";
+import { txtC } from "@/shared/medicion/textosConsentimiento";
 
 export type Seccion = {
   id: string;
@@ -157,9 +159,13 @@ export const POLITICA: Documento = {
 export type Cookie = { nombre: string; de: string; para: string; dura: string };
 export type CategoriaCookies = { id: string; titulo: string; estado: string; texto: string; cookies: Cookie[] };
 
+/** Fila del anexo (en tuteo: el anexo es uno para los 4 países). */
+const filaAnexo = (f: FilaCookie): Cookie => ({ nombre: nombreAnexo(f), de: f.de, para: txtC(f.para, "tu"), dura: f.dura });
+
 /**
- * Anexo de cookies y medición (complementa la política oficial DE-010-D, no la reemplaza). Mantener al día si se
- * agrega o quita una herramienta de medición. Las duraciones son las que fija cada proveedor.
+ * Anexo de cookies y medición (complementa la política oficial DE-010-D, no la reemplaza). Las tablas salen del mismo
+ * inventario que el panel de preferencias (src/shared/medicion/cookies.ts), verificado con un escaneo real
+ * (docs/cookies.md). Allí la categoría se llama «Necesarias»; aquí, «Esenciales».
  */
 export const COOKIES: { id: string; titulo: string; intro: string[]; categorias: CategoriaCookies[]; cambiar: string[] } = {
   id: "cookies",
@@ -174,34 +180,21 @@ export const COOKIES: { id: string; titulo: string; intro: string[]; categorias:
       titulo: "Esenciales",
       estado: "Siempre activas",
       texto: "Necesarias para que el sitio funcione, sea seguro y no pierdas lo que escribiste. Incluyen una medición propia y anónima del avance por pasos del formulario, que no usa cookies ni identifica a nadie.",
-      cookies: [
-        { nombre: "Avance del formulario (almacenamiento de la pestaña)", de: "Fundación ROFÉ", para: "Guardar lo que escribes si recargas la página o se cierra la pestaña sin querer.", dura: "Hasta cerrar la pestaña o enviar la inscripción" },
-        { nombre: "Identificador de visita (almacenamiento de la pestaña)", de: "Fundación ROFÉ", para: "Contar, sin saber quién eres, cuántas personas llegan a cada paso del formulario.", dura: "Hasta cerrar la pestaña" },
-        { nombre: "jc_consentimiento_v2 (almacenamiento local)", de: "Fundación ROFÉ", para: "Recordar tu elección de cookies.", dura: "6 meses" },
-        { nombre: "Cloudflare Turnstile", de: "Cloudflare", para: "Verificar que el envío del formulario no lo hace un robot.", dura: "La sesión de la verificación" },
-        { nombre: "__Host-jc_sesion", de: "Fundación ROFÉ", para: "Mantener abierta la sesión del panel (solo para el equipo de la Fundación).", dura: "12 horas" },
-      ],
+      cookies: INVENTARIO.necesarias.map(filaAnexo),
     },
     {
       id: "analitica",
       titulo: "Analítica (Google Analytics)",
       estado: "Desactivada hasta que la actives",
       texto: "Nos dice cómo llegan las personas a la convocatoria y por qué páginas navegan, para mejorarla.",
-      cookies: [
-        { nombre: "_ga", de: "Google (Google Analytics 4)", para: "Distinguir visitas de forma seudónima.", dura: "2 años" },
-        { nombre: "_ga_<identificador>", de: "Google (Google Analytics 4)", para: "Mantener el estado de la visita.", dura: "2 años" },
-      ],
+      cookies: INVENTARIO.analitica.map(filaAnexo),
     },
     {
       id: "publicidad",
       titulo: "Publicidad (Meta)",
       estado: "Desactivada hasta que la actives",
       texto: "Mide qué anuncios de Facebook e Instagram funcionan y nos permite mostrar la convocatoria a quien empezó la inscripción y no la terminó. Con esta categoría activa, al completar la inscripción también avisamos a Meta desde nuestro servidor (IP, navegador, país y sede; nunca tus datos del formulario).",
-      cookies: [
-        { nombre: "_fbp", de: "Meta Platforms", para: "Identificar el navegador para medir los anuncios.", dura: "90 días" },
-        { nombre: "_fbc", de: "Meta Platforms", para: "Recordar desde qué anuncio llegaste.", dura: "90 días" },
-        { nombre: "fr (en facebook.com)", de: "Meta Platforms", para: "Medir y mostrar anuncios.", dura: "90 días" },
-      ],
+      cookies: INVENTARIO.publicidad.map(filaAnexo),
     },
   ],
   cambiar: [
@@ -223,7 +216,8 @@ export const BORRADORES: { id: string; titulo: string; parrafos: string[]; lista
     "País y sede elegidos, el último paso al que llegaste, la fecha de tu última actividad y la campaña por la que llegaste (UTM).",
   ],
   cierre: [
-    "No guardamos tus respuestas sociodemográficas ni el resto del formulario hasta que envías la inscripción.",
+    "En nuestros servidores no guardamos tus respuestas sociodemográficas ni el resto del formulario hasta que envías la inscripción.",
+    "En tu dispositivo, y solo allí, guardamos el avance del formulario (tus respuestas y el paso en que vas) durante 7 días, para que puedas retomarlo si cierras la página. No incluye género, poblaciones ni ingresos: esos datos te los volvemos a pedir. Se borra al enviar la inscripción, al vencer o al tocar «Empezar de nuevo». Si usas un computador compartido, toca «Empezar de nuevo» al terminar.",
     "Podemos enviarte como máximo dos recordatorios por correo (o escribirte por WhatsApp) con un enlace para retomar que vence a los 7 días. Nunca te escribimos si ya completaste la inscripción, y cada correo trae un enlace para no recibir más recordatorios, que respetamos siempre.",
     "Estos datos se borran automáticamente 60 días después del cierre de la convocatoria de tu país. Si completas la inscripción, se tratan según esta política como el resto de tu inscripción. Para pedir que los borremos antes, escríbenos al correo de contacto.",
   ],

@@ -13,6 +13,18 @@ export const IU = {
     vos: "Guardamos tus datos de contacto para que puedas retomar tu inscripción y para recordártela si no la terminás.",
   },
   avisoBorradorEnlace: "Cómo usamos tus datos",
+  /** Avance guardado en el dispositivo (7 días). */
+  avance: {
+    titulo: { tu: "Tienes una inscripción sin terminar", vos: "Tenés una inscripción sin terminar" },
+    texto: { tu: "Guardamos tu avance en este dispositivo el {fecha}. Puedes seguir donde quedaste o empezar de nuevo.", vos: "Guardamos tu avance en este dispositivo el {fecha}. Podés seguir donde quedaste o empezar de nuevo." },
+    continuar: "Continuar donde quedé",
+    empezar: "Empezar de nuevo",
+    aviso: {
+      tu: "Tu avance se guarda en este dispositivo durante 7 días. Si usas un computador compartido, toca Empezar de nuevo al terminar.",
+      vos: "Tu avance se guarda en este dispositivo durante 7 días. Si usás un computador compartido, tocá Empezar de nuevo al terminar.",
+    },
+    confirmar: { tu: "¿Borrar lo que escribiste en este dispositivo y empezar de nuevo?", vos: "¿Borrar lo que escribiste en este dispositivo y empezar de nuevo?" },
+  },
   retomada: {
     titulo: { tu: "¡Hola de nuevo, {nombre}!", vos: "¡Hola de nuevo, {nombre}!" },
     texto: { tu: "Cargamos tus datos de contacto. Completa los pasos que faltan para terminar tu inscripción.", vos: "Cargamos tus datos de contacto. Completá los pasos que faltan para terminar tu inscripción." },

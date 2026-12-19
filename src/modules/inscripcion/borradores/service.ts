@@ -152,11 +152,6 @@ export async function resumenIncompletas(alcance: AlcancePanel, ahora = new Date
 
 export type ResultadoRecordatorios = { enviados: number; omitidos: number; fallidos: number; desactivado: boolean };
 
-const fechaCierre = (pais: PaisSlug) => {
-  const { cierra } = estadoConvocatoria(pais);
-  return cierra ? new Intl.DateTimeFormat("es", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${cierra}T12:00:00Z`)) : undefined;
-};
-
 /** Envía recordatorios a los borradores elegidos (solo los que corresponden y están en el alcance). */
 export async function enviarRecordatorios(ids: string[], alcance: AlcancePanel, actor: string, ahora = new Date()): Promise<ResultadoRecordatorios> {
   const n = notificador();
@@ -169,7 +164,7 @@ export async function enviarRecordatorios(ids: string[], alcance: AlcancePanel, 
     if (!b) { r.omitidos++; continue; }
     const correo = correoRecordatorio({
       para: b.correo, nombre: b.nombres ?? "", trato: DEFINICIONES[b.pais].config.trato, etapa: etapaDe(b.pais), paisSlug: b.pais,
-      pais: NOMBRE_PAIS[b.pais], anio: anio(), cierre: fechaCierre(b.pais), enlaceRetomar: enlaceRetomar(b, ahora.getTime()), enlaceBaja: enlaceBaja(b, ahora.getTime()),
+      pais: NOMBRE_PAIS[b.pais], anio: anio(), enlaceRetomar: enlaceRetomar(b, ahora.getTime()), enlaceBaja: enlaceBaja(b, ahora.getTime()),
     });
     const envio = await n.enviar(correo);
     await repo.registrarRecordatorio(b._id, envio.ok

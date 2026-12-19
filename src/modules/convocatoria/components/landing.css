@@ -43,10 +43,6 @@
 .jcm .aviso-f { display: flex; flex-wrap: wrap; gap: 10px; max-width: 560px }
 .jcm .aviso-f input { flex: 1 1 240px; min-width: 0; height: 56px; border-radius: 999px; border: 2px solid hsl(0 0% 100%); background: hsl(0 0% 100%); color: hsl(231.9 77.1% 20.6%); padding: 0 22px; font: 400 17px/1 Gilroy,Outfit,"Century Gothic",system-ui,sans-serif }
 .jcm .aviso-f input::placeholder { color: hsl(231.9 20.2% 41.8%) }
-.jcm .cierre { background: hsl(31.8 86.2% 94.3%); border-bottom: 1px solid hsl(33.2 86.2% 74.5%) }
-.jcm .cierre-in { min-height: 72px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 32px; padding-top: 14px; padding-bottom: 14px; font-size: 16px; line-height: 1.4 }
-.jcm .reloj { display: flex; gap: 20px; font-variant-numeric: tabular-nums }
-.jcm .reloj b { font-size: 24px; font-weight: 700 }
 .jcm .sec { padding: 120px 0 }
 .jcm .gris { background: hsl(240 23.1% 97.5%) }
 .jcm .h2 { font-size: clamp(34px,4.4vw,62px); line-height: 1.04; font-weight: 700; letter-spacing: -0.025em; text-wrap: balance }
@@ -98,8 +94,8 @@
 .jcm .cf-a { grid-column: 1/8; display: flex; flex-direction: column; gap: 40px }
 .jcm .cf-b { display: flex; height: 60px; border-radius: 999px; overflow: hidden; transform-origin: left }
 .jcm .cf-b button { border: 0; padding: 0; cursor: pointer; font: 700 19px/1 Gilroy,Outfit,"Century Gothic",system-ui,sans-serif; color: hsl(231.9 77.1% 20.6%); transition: opacity .3s cubic-bezier(.2,.7,.2,1) }
-.jcm .cf-b .v { flex: 80; background: hsl(33.2 86.2% 74.5%) }
-.jcm .cf-b .p { flex: 20; background: hsl(31.8 92.7% 56.9%) }
+.jcm .cf-b .v { flex: 70; background: hsl(33.2 86.2% 74.5%) }
+.jcm .cf-b .p { flex: 30; background: hsl(31.8 92.7% 56.9%) }
 .jcm .cf-b button.off { opacity: .45 }
 .jcm .cf-e { display: flex; justify-content: space-between; margin-top: 12px; font-size: 15px; font-weight: 600; color: hsl(33.2 86.2% 74.5%) }
 .jcm .cf-l { display: flex; flex-direction: column; gap: 8px }
@@ -290,8 +286,7 @@
 .jcm .tc-v img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .jcm .tc-v svg { position: relative; width: 56px; height: 56px; }
 .jcm .tc-m iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-/* Reloj y aviso: lo que aparece después de cargar no debe mover la página. */
-.jcm .reloj b { display: inline-block; min-width: 1.3em; text-align: right; }
+/* Aviso: lo que aparece después de cargar no debe mover la página. */
 .jcm .aviso-nota { font-size: 14px; line-height: 1.45; max-width: 560px; color: hsl(231.9 33.3% 87.6%); }
 .jcm .aviso-nota a, .jcm .aviso-nota a:hover { color: hsl(0 0% 100%); }
 @media (max-width: 760px) {
@@ -336,3 +331,13 @@ html:has(.jcm) { scroll-behavior: smooth; }
 }
 /* El pie no necesita espacio extra aquí: la barra de celular (.fijo-m) es sticky y queda antes del pie. En Uruguay, donde
    la barra "Postulate" es fija, el espacio lo da uy2027.css (.uy27-pagina > .pie). */
+
+/* Cuenta regresiva hasta la apertura (países que aún no abren). Las cajas tienen ancho fijo: los números que llegan
+   después de cargar no mueven nada. */
+.jcm .apertura { background: hsl(31.8 86.2% 94.3%); border-bottom: 1px solid hsl(33.2 86.2% 74.5%); }
+.jcm .apertura-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 40px; padding-top: 28px; padding-bottom: 28px; }
+.jcm .apertura-r { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: hsl(231.9 77.1% 20.6%); }
+.jcm .apertura-c { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; width: min(100%, 560px); }
+.jcm .apertura-k { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 6px 12px; background: hsl(0 0% 100%); border-top: 3px solid hsl(31.8 92.7% 56.9%); border-radius: 12px; box-shadow: 0 6px 18px hsl(231.9 77.1% 20.6% / 8%); }
+.jcm .apertura-k b { font-size: clamp(30px, 8vw, 52px); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: hsl(231.9 77.1% 20.6%); }
+.jcm .apertura-k span { font-size: 14px; color: hsl(231.9 20.2% 41.8%); }

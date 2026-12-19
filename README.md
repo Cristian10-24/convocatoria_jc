@@ -54,7 +54,7 @@ Se validan en `src/shared/config/env.ts`. En Vercel van en *Settings → Environ
 | `TURNSTILE_SECRET_KEY` | sí en producción | Clave secreta de Cloudflare Turnstile. Sin ella, en producción **ninguna inscripción entra** (falla cerrado). |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | sí en producción | Clave pública de Turnstile. Se incrusta **en el build**: si la cambias, vuelve a desplegar. |
 | `APP_URL` | recomendada | URL pública (p. ej. `https://convocatoria.tocaunavida.org`). Metadatos, sitemap y robots. |
-| `CONVOCATORIA_CONFIG` | no | Estado por país en JSON, p. ej. `{"uy":{"estado":"abierta","cierra":"2027-02-15"}}`. Ver abajo. |
+| `CONVOCATORIA_CONFIG` | no | Estado por país en JSON. Valor de producción: `{"uy":{"estado":"abierta"}}`. Ver abajo. |
 | `CONVOCATORIA_ID` | no (`jc-2027`) | Identificador de la cohorte. |
 | `RATE_LIMIT_INSCRIPCION` | no (60) | Envíos por IP cada 15 min (los colegios comparten IP). |
 | `RATE_LIMIT_LOGIN` | no (10) | Intentos fallidos de login por IP y por usuario cada 15 min. |
@@ -69,13 +69,36 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 
 ### Abrir y cerrar la convocatoria
 
-`CONVOCATORIA_CONFIG` define el estado de cada país (`proxima`, `abierta`, `cerrada`) y la fecha de cierre.
+`CONVOCATORIA_CONFIG` define, por país, `estado` (`proxima`, `abierta`, `cerrada`, `mantenimiento`) y, opcionales,
+`cierra` (AAAA-MM-DD), `etapa` (`inscripciones` o `preinscripciones`) y `acciones` (destino de los botones).
 
-- **La API lo lee en cada envío**: cerrar un país rechaza inscripciones al instante.
-- **Las landings y el formulario son estáticos**: el botón «Postular» y el aviso «Inscripciones muy pronto» se
-  arman en el build. Después de cambiar la variable, haz *Redeploy* en Vercel para que las páginas lo reflejen.
-- El formulario de cada país también debe estar `habilitado: true` en `src/modules/inscripcion/config/paises.ts`
-  (hoy solo Uruguay; Colombia, Panamá y Ecuador esperan la confirmación de sus datos).
+Valor de producción (desde el 18 de diciembre de 2026):
+
+```json
+{"uy":{"estado":"abierta"}}
+```
+
+Un país sin entrada queda en `proxima`: hoy Colombia, Ecuador y Panamá muestran «muy pronto» y la cuenta regresiva a
+la apertura del 15 de enero (`APERTURA_INSCRIPCIONES` en `src/modules/convocatoria/content/contenido.ts`). Uruguay usa
+«preinscripciones» por defecto y sus botones van a `/inscripcion/uruguay`, así que no necesita `etapa` ni `acciones`.
+
+> **No pongas `cierra` en Uruguay.** Las landings ya no muestran fechas de cierre, pero la API sí la respeta: pasado
+> ese día rechaza las inscripciones aunque `estado` diga `abierta`.
+>
+> **Poner un país en `abierta` activa su formulario de inmediato.** Los cuatro formularios tienen
+> `habilitado: true` (`src/modules/inscripcion/paises/*.ts`): no hay otro paso antes de recibir inscripciones reales.
+> Confirma sus datos (sedes, ciudades) antes de abrirlo.
+
+- **Cambiar la variable en Vercel no tiene efecto hasta volver a desplegar** (*Redeploy*), tampoco en la API: cada
+  despliegue conserva los valores con los que se creó. Después del despliegue nuevo:
+  - **La API la revisa en cada envío** (incluida la fecha de `cierra`): un país cerrado rechaza inscripciones aunque
+    alguien tenga la página vieja abierta o en caché.
+  - **Las landings y el formulario son estáticos**: el botón «Postular» y el aviso «Inscripciones muy pronto» se
+    arman en el build con el valor nuevo.
+- `habilitado: false` en `src/modules/inscripcion/paises/<país>.ts` deja el formulario en «muy pronto» aunque la
+  variable lo abra (es un cambio de código y requiere despliegue).
+- La variable no tiene secretos: en Vercel conviene que sea de tipo **Config** (legible), no **Secret**, para poder
+  ver su valor antes de cambiarlo. Una Secret no se convierte: se borra y se crea de nuevo como Config.
 
 ## Publicar en Vercel (primera vez)
 
@@ -109,7 +132,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 
 - [ ] Atlas M10+ en la misma región que Vercel; usuario de base solo con `readWrite`.
 - [ ] `SESSION_SECRET`, `IP_HASH_SALT`, `TURNSTILE_SECRET_KEY` y `NEXT_PUBLIC_TURNSTILE_SITE_KEY` cargadas en Production.
-- [ ] `CONVOCATORIA_CONFIG` con el país en `abierta` y su fecha de cierre; *Redeploy* hecho.
+- [ ] `CONVOCATORIA_CONFIG` con el país en `abierta` (sin `cierra` en Uruguay); *Redeploy* hecho.
 - [ ] Textos legales definitivos (sin `[PROVISIONAL]`).
 - [ ] Inscripción de prueba completa desde un celular, con su radicado; aparece en `/admin/inscritos`.
 - [ ] Exportación a Excel probada con un usuario de cada rol.

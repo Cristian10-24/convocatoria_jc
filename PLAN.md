@@ -221,7 +221,7 @@ Rama `feature/rediseno-2027`. Nada de esto se hace antes: son pasos del cierre, 
   - `CORREO_REMITENTE`: `Jóvenes creaTIvos <jovenescreativos@tocaunavida.org>` (dominio `tocaunavida.org` verificado en SES con DKIM).
   - `CORREO_RESPONDER_A`: `jovenescreativos@tocaunavida.org` (Reply-To). Opcional.
   - Sin las tres `SES_*` o sin `CORREO_REMITENTE` no se envía ningún correo y nada falla: la confirmación queda «pendiente» en `insc_correos` y "Olvidé mi contraseña" responde igual (en desarrollo el enlace sale en la consola).
-  - Revisar que ya existan y estén bien: `APP_URL` (URL pública, p. ej. `https://convocatoria.tocaunavida.org`; con ella se arma el enlace del correo), `CONVOCATORIA_CONFIG` (`{"uy":{"estado":"abierta","cierra":"2026-12-18"}}`), `MONGODB_URI`, `MONGODB_DB`, `SESSION_SECRET`, `IP_HASH_SALT`, `TURNSTILE_SECRET_KEY` y `NEXT_PUBLIC_TURNSTILE_SITE_KEY`.
+  - Revisar que ya existan y estén bien: `APP_URL` (URL pública, p. ej. `https://convocatoria.tocaunavida.org`; con ella se arma el enlace del correo), `CONVOCATORIA_CONFIG` (`{"uy":{"estado":"abierta"}}`, sin `cierra`), `MONGODB_URI`, `MONGODB_DB`, `SESSION_SECRET`, `IP_HASH_SALT`, `TURNSTILE_SECRET_KEY` y `NEXT_PUBLIC_TURNSTILE_SITE_KEY`.
   - `RATE_LIMIT_LOGIN` ya no se usa (el bloqueo del panel está en `src/modules/auth/config/acceso.ts`): se puede borrar.
   - Borrar `RESEND_API_KEY` si quedó en Vercel (ya no se usa).
   - Documentar `SES_REGION`, `SES_ACCESS_KEY_ID`, `SES_SECRET_ACCESS_KEY`, `CORREO_REMITENTE` y `CORREO_RESPONDER_A` en `.env.example` (lo actualiza el equipo: Claude no puede editar ese archivo).
@@ -236,9 +236,9 @@ Rama `feature/rediseno-2027`. Nada de esto se hace antes: son pasos del cierre, 
   - [ ] "Olvidé mi contraseña" llega por SES con el enlace armado con `APP_URL`.
 - [ ] **Usuarios de Consulta en producción:** desde la fase 5, Consulta ve solo los países asignados (antes veía todos). Antes del merge, asignarles sus países en la pantalla de usuarios: sin países no ven inscripciones.
 - [ ] **Reglas de acceso [POR CONFIRMAR]:** 5 intentos, 15 minutos de bloqueo y enlace de 30 minutos, en `src/modules/auth/config/acceso.ts`. Por conexión el máximo es 20 intentos (`MAX_INTENTOS_CONEXION`), para que los errores en la red compartida de la oficina no bloqueen a todo el equipo.
-- [ ] **Producción:** `CONVOCATORIA_CONFIG` sigue siendo `{"uy":{"estado":"abierta","cierra":"2026-12-18"}}`; comprobar en un preview que `/uy` y `/inscripcion/uy` redirigen y que una inscripción de prueba de Uruguay llega al panel.
+- [ ] **Producción:** `CONVOCATORIA_CONFIG` es `{"uy":{"estado":"abierta"}}` desde el 18-dic-2026. **No debe llevar `cierra` para Uruguay**: la API rechaza inscripciones pasado ese día aunque diga `abierta`. Colombia, Ecuador y Panamá, sin entrada, quedan en «muy pronto» con la cuenta regresiva al 15 de enero; comprobar en un preview que `/uy` y `/inscripcion/uy` redirigen y que una inscripción de prueba de Uruguay llega al panel.
 - [ ] **Ciudades cercanas de Colombia, Ecuador y Panamá** (paso Ciudad del formulario): hoy son las del plan inicial, marcadas como pendientes en `src/modules/inscripcion/paises/{col,ecu,pan}.ts`. Confirmarlas con cada país antes de abrirlo. Uruguay ya tiene las suyas confirmadas.
-- [ ] **Abrir otro país:** poner su `estado`, su `cierra` y, si corresponde, su `etapa` ("inscripciones" o "preinscripciones") en `CONVOCATORIA_CONFIG`. Sin `cierra`, la landing no muestra fecha.
+- [ ] **Abrir otro país:** poner su `estado` en `"abierta"` y, si corresponde, su `etapa` ("inscripciones" o "preinscripciones") en `CONVOCATORIA_CONFIG`. **Eso activa su formulario de inmediato** (los cuatro tienen `habilitado: true`): confirmar antes sus sedes y ciudades. `cierra` es opcional: las landings ya no muestran fechas de cierre, pero la API cierra el país pasado ese día.
 - [ ] typecheck, lint, pruebas y build en verde; sin push ni merge hasta la confirmación.
 
 ## 8. Medición (rama `feature/analitica`)

@@ -238,25 +238,38 @@ export function AvisoApertura({ pais, paisMed, avisame }: { pais: string; paisMe
   );
 }
 
-// ---------- Reloj de cierre ----------
-/** Cuenta regresiva hasta el cierre. La página es estática: el tiempo se calcula en el navegador, después de cargar. */
-export function Reloj({ finMs, etiqueta }: { finMs: number; etiqueta: string }) {
+// ---------- Cuenta regresiva de apertura ----------
+/**
+ * Días, horas, minutos y segundos hasta la apertura (como la del sitio principal de Jóvenes creaTIvos). La página es
+ * estática: el tiempo se calcula en el navegador, después de cargar. Llegada la hora, desaparece (no muestra ceros).
+ */
+export function CuentaApertura({ inicioMs, rotulo }: { inicioMs: number; rotulo: string }) {
   const [ahora, setAhora] = useState<number | null>(null);
   useEffect(() => {
     const marcar = () => setAhora(Date.now());
     marcar();
-    const t = setInterval(marcar, 30_000);
+    const t = setInterval(marcar, 1000);
     return () => clearInterval(t);
   }, []);
-  const ms = ahora === null ? null : Math.max(0, finMs - ahora);
+  const ms = ahora === null ? null : inicioMs - ahora;
+  if (ms !== null && ms <= 0) return null;
   const dos = (n: number) => String(n).padStart(2, "0");
-  const d = ms === null ? "–" : String(Math.floor(ms / 864e5));
-  const h = ms === null ? "–" : dos(Math.floor((ms % 864e5) / 36e5));
-  const min = ms === null ? "–" : dos(Math.floor((ms % 36e5) / 6e4));
+  const partes: [string, string][] = [
+    [ms === null ? "--" : dos(Math.floor(ms / 864e5)), "Días"],
+    [ms === null ? "--" : dos(Math.floor((ms % 864e5) / 36e5)), "Horas"],
+    [ms === null ? "--" : dos(Math.floor((ms % 36e5) / 6e4)), "Minutos"],
+    [ms === null ? "--" : dos(Math.floor((ms % 6e4) / 1e3)), "Segundos"],
+  ];
   return (
-    <span className="reloj" role="timer" aria-label={etiqueta}>
-      <span><b>{d}</b> días</span><span><b>{h}</b> h</span><span><b>{min}</b> min</span>
-    </span>
+    <div className="apertura">
+      <div className="wrap apertura-in">
+        <p className="apertura-r">{rotulo}</p>
+        {/* role="timer" no se anuncia en cada segundo (su aria-live implícito es "off"). */}
+        <div className="apertura-c" role="timer" aria-label={rotulo}>
+          {partes.map(([n, u]) => <div key={u} className="apertura-k"><b>{n}</b><span>{u}</span></div>)}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -288,8 +301,8 @@ export function ComoFunciona({ titulo, items, children }: { titulo: ReactNode; i
         <Revelar como="h2" className="h2">{titulo}</Revelar>
         <Revelar d={1}>
           <Tramo como="div" className="cf-b" role="group" aria-label="Modalidad">
-            <button className={activo === 1 ? "v foco off" : "v foco"} type="button" onClick={() => setActivo(0)} onMouseEnter={() => setActivo(0)}>80 %</button>
-            <button className={activo === 0 ? "p foco off" : "p foco"} type="button" onClick={() => setActivo(1)} onMouseEnter={() => setActivo(1)}>20 %</button>
+            <button className={activo === 1 ? "v foco off" : "v foco"} type="button" onClick={() => setActivo(0)} onMouseEnter={() => setActivo(0)}>70 %</button>
+            <button className={activo === 0 ? "p foco off" : "p foco"} type="button" onClick={() => setActivo(1)} onMouseEnter={() => setActivo(1)}>30 %</button>
           </Tramo>
           <div className="cf-e"><span>Virtual</span><span>Presencial</span></div>
         </Revelar>

@@ -3,7 +3,7 @@
 // estática (○) y no lee Mongo ni cookies. El estado se lee de CONVOCATORIA_CONFIG al construir.
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { estadoConvocatoria, etapaDe, etapaMayuscula, finDelCierre, leerConfigEntorno } from "@/shared/config/convocatoria";
+import { DESFASE_PAIS, estadoConvocatoria, etapaDe, etapaMayuscula, leerConfigEntorno } from "@/shared/config/convocatoria";
 import { CODIGO_MEDICION, NOMBRE_PAIS, type PaisSlug } from "@/shared/config/paises";
 import { CONTACTO } from "@/shared/config/sitio";
 import BotonPreferencias from "@/shared/medicion/BotonPreferencias";
@@ -15,11 +15,11 @@ import PantallaSistema from "@/shared/ui/PantallaSistema";
 import { destinoInscripcion, idBoton, rutaFormulario } from "../content/acciones";
 import ConservarUtm from "./ConservarUtm";
 import {
-  ACERCA, ALIADOS_PENDIENTES, BENEFICIOS, MOSTRAR_ALIADOS, CIERRE_PRIMERA_ETAPA, COHORTE, IMPACTO, INCLUYE, MOSTRAR_PENDIENTES, ORDEN_PAISES, PAISES, REDES, preguntas,
+  ACERCA, ALIADOS_PENDIENTES, BENEFICIOS, MOSTRAR_ALIADOS, APERTURA_INSCRIPCIONES, COHORTE, IMPACTO, INCLUYE, MOSTRAR_PENDIENTES, ORDEN_PAISES, PAISES, REDES, preguntas,
   comoFunciona, diapositivas, fechaLarga, galeria, noIncluye, requisitos, rutas, testimoniosPara,
   type EstadoLanding, type Foto, type IconoLanding,
 } from "../content/contenido";
-import { AvisoApertura, Cifra, ComoFunciona, Galeria, Hero, Nav, Reloj, Requisitos, Revelar, Testimonios, Tramo, type Enlace } from "./Interactivos";
+import { AvisoApertura, Cifra, ComoFunciona, Galeria, Hero, Nav, CuentaApertura, Requisitos, Revelar, Testimonios, Tramo, type Enlace } from "./Interactivos";
 import "./landing.css";
 
 /** Trazos de los iconos de la landing (24 × 24, línea de 1.6 px). */
@@ -76,9 +76,6 @@ export default function Landing({ pais: slug }: { pais: PaisSlug | null }) {
   const voz = pais?.voz ?? PAISES.col.voz;
   const paisMed = slug ? CODIGO_MEDICION[slug] : "sin_definir";
   const configEntorno = leerConfigEntorno();
-  // Fecha de cierre: la configurada; sin ella, solo Uruguay tiene una por defecto. Los demás no muestran fecha.
-  const cierreDe = (p: PaisSlug) => configEntorno[p]?.cierra ?? (p === "uy" ? CIERRE_PRIMERA_ETAPA : undefined);
-  const cierra = slug ? cierreDe(slug) : undefined;
   const etapa = slug ? etapaDe(slug, configEntorno) : "inscripciones";
   // Landing principal: solo nombra los países abiertos de verdad (con su etapa y su fecha).
   const abiertos = slug ? [] : ORDEN_PAISES.filter((p) => estadoConvocatoria(p, { entorno: configEntorno }).estado === "abierta");
@@ -86,7 +83,8 @@ export default function Landing({ pais: slug }: { pais: PaisSlug | null }) {
   const etapaPrincipal = etapasAbiertas.length === 1 ? etapasAbiertas[0]! : "inscripciones";
   const listaNombres = (ps: PaisSlug[]) => ps.map((p) => PAISES[p].nombre).join(", ").replace(/, ([^,]*)$/, " y $1");
   const textoAbiertas = abiertos.length ? `${etapaMayuscula(etapaPrincipal)} abiertas en ${listaNombres(abiertos)}.` : "Inscripciones 2027 muy pronto.";
-  const fechaPrincipal = abiertos.map((p) => ({ p, cierra: cierreDe(p) })).find((x) => x.cierra);
+  // Las landings no muestran fechas de cierre; un país que aún no abre lleva la cuenta regresiva hasta su apertura.
+  const apertura = slug && slug !== "uy" && estado === "pronto" ? fechaLarga(APERTURA_INSCRIPCIONES).replace(/ de \d{4}$/, "") : undefined;
 
   /** Botón principal según el estado: inscribirse, dejar el correo o ir a las redes. */
   const cta = (ubicacion: string): Enlace & { texto: string; track: string } =>
@@ -141,16 +139,8 @@ export default function Landing({ pais: slug }: { pais: PaisSlug | null }) {
             </section>
           ) : null}
 
-          {pais && slug && abierta && cierra ? (
-            <div className="cierre">
-              <div className="wrap cierre-in">
-                <span style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                  <span className="bd"><Bandera pais={slug} /></span>
-                  <span>Las {etapa} en {pais.nombre} cierran el <strong>{fechaLarga(cierra)}</strong></span>
-                </span>
-                <Reloj finMs={finDelCierre(cierra)} etiqueta={`Tiempo para el cierre de las ${etapa}`} />
-              </div>
-            </div>
+          {slug && apertura ? (
+            <CuentaApertura inicioMs={new Date(`${APERTURA_INSCRIPCIONES}T00:00:00${DESFASE_PAIS[slug]}`).getTime()} rotulo={`Las ${etapa} abren el ${apertura}`} />
           ) : null}
 
           <section id="impacto" className="sec">
@@ -215,14 +205,14 @@ export default function Landing({ pais: slug }: { pais: PaisSlug | null }) {
             >
               <Revelar className="cf-h">
                 {pais ? (
-                  // País: su etapa y su fecha solo si la tiene; si no ha abierto, "Muy pronto" y el aviso.
+                  // País: su etapa y su estado, sin fecha de cierre; si no ha abierto, el día de apertura y el aviso.
                   <div>
                     <span>{etapaMayuscula(etapa)}</span>
-                    <b>{cierra && estado !== "pronto" ? `Hasta el ${fechaLarga(cierra)}` : estado === "pronto" ? "Muy pronto" : estado === "cerrada" ? "Cerradas" : "Abiertas"}</b>
+                    <b>{apertura ? `Abren el ${apertura}` : estado === "cerrada" ? "Cerradas" : "Abiertas"}</b>
                     {estado === "pronto" ? <a id="avisame_fechas_clave" className="cf-aviso" href="#aviso" data-track="cta_avisame" data-ubicacion="fechas_clave" data-pais={paisMed}>{voz.avisame} cuando abran</a> : null}
                   </div>
-                ) : fechaPrincipal ? (
-                  <div><span>{etapaMayuscula(etapaDe(fechaPrincipal.p, configEntorno))} en {PAISES[fechaPrincipal.p].nombre}</span><b>Hasta el {fechaLarga(fechaPrincipal.cierra!)}</b></div>
+                ) : abiertos.length ? (
+                  <div><span>{etapaMayuscula(etapaPrincipal)} en {listaNombres(abiertos)}</span><b>Abiertas</b></div>
                 ) : (
                   <div><span>Inscripciones 2027</span><b>Muy pronto</b></div>
                 )}

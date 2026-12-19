@@ -8,10 +8,11 @@ import { REDES_FUNDACION } from "@/shared/config/sitio";
 export const COHORTE = { anio: 2027, inicio: "Marzo de 2027", fin: "Noviembre de 2027", horasSemana: 8 } as const;
 
 /**
- * Cierre de las preinscripciones de URUGUAY si CONVOCATORIA_CONFIG no trae "cierra" (con "cierra", manda esa).
- * Los demás países no tienen fecha hasta que se configure: no se inventa ninguna.
+ * Apertura de las inscripciones en los países que aún no abren (Colombia, Ecuador y Panamá): sus landings muestran
+ * una cuenta regresiva hasta las 00:00 de ese día en su hora. Las fechas de cierre ya no se muestran en ninguna
+ * landing (pedido de la Fundación, dic. 2026); la API sigue respetando "cierra" si CONVOCATORIA_CONFIG lo trae.
  */
-export const CIERRE_PRIMERA_ETAPA = "2026-12-18";
+export const APERTURA_INSCRIPCIONES = "2027-01-15";
 
 /**
  * Muestra los datos pendientes tal como los marca el diseño ([CITA], [LOGO ALIADO], [ENLACES DE REDES]...).
@@ -174,8 +175,8 @@ export function comoFunciona(pais: PaisLanding | null): ItemComo[] {
   const voz = pais?.voz ?? TU;
   const f = (sufijo: "aula-2" | "taller" | "monitor-1" | "comunidad", general: IdFoto): IdFoto => (pais ? (`${pais.pre}-${sufijo}` as IdFoto) : general);
   return [
-    { titulo: "80 % virtual", texto: "Rutas de formación en línea, parecidas a las de plataformas como Platzi, con sesiones en Zoom para reforzar lo que vas aprendiendo.", icono: "portatil", foto: foto(f("aula-2", "col-codigo"), "Participantes trabajando en sus computadores") },
-    { titulo: "20 % presencial", texto: "Un encuentro práctico cada mes en tu ciudad y visitas a empresas de tecnología.", icono: "personas", foto: foto(f("taller", "ecu-proyecto"), "Jóvenes en un encuentro presencial") },
+    { titulo: "70 % virtual", texto: "Rutas de formación en línea, parecidas a las de plataformas como Platzi, con sesiones en Zoom para reforzar lo que vas aprendiendo.", icono: "portatil", foto: foto(f("aula-2", "col-codigo"), "Participantes trabajando en sus computadores") },
+    { titulo: "30 % presencial", texto: "Un encuentro práctico cada mes en tu ciudad y visitas a empresas de tecnología.", icono: "personas", foto: foto(f("taller", "ecu-proyecto"), "Jóvenes en un encuentro presencial") },
     { titulo: "Apoyo y acompañamiento", texto: `${voz.tienes} apoyo cercano del equipo para cuidar tu bienestar durante todo el programa.`, icono: "corazon", foto: foto(f("monitor-1", "col-monitor-1"), "Monitor acompañando a un participante") },
     { titulo: "Charlas complementarias", texto: "Temas actuales del mundo tecnológico, más allá del curso.", icono: "microfono", foto: foto(f("comunidad", "pan-inauguracion"), "Jóvenes creaTIvos reunidos") },
   ];

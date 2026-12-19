@@ -53,9 +53,10 @@ describe("landing principal", () => {
     expect(html.match(/<h1/g)).toHaveLength(1);
   });
 
-  it("fechas clave: «Preinscripciones en Uruguay», hasta el 18 de diciembre de 2026, sin [CONFIRMAR]", () => {
+  it("fechas clave: «Preinscripciones en Uruguay · Abiertas», sin fecha de cierre ni [CONFIRMAR]", () => {
     const { texto } = landing(null, PRODUCCION);
-    expect(texto).toContain("Preinscripciones en Uruguay Hasta el 18 de diciembre de 2026");
+    expect(texto).toContain("Preinscripciones en Uruguay Abiertas");
+    expect(texto).not.toMatch(/18 de diciembre|Hasta el|cierran el/i);
     expect(texto).not.toContain("[CONFIRMAR]");
     expect(texto).not.toMatch(/primera etapa de inscripciones/i);
   });
@@ -86,16 +87,17 @@ describe("landing de Uruguay", () => {
     }
   });
 
-  it("abierta: los botones llevan al formulario propio en la misma pestaña, con país y ubicación, y sale el cierre", () => {
+  it("abierta: los botones llevan al formulario propio en la misma pestaña, con país y ubicación, sin fecha de cierre", () => {
     const { html, texto } = landing("uy", PRODUCCION);
     const ubicaciones = ["nav", "hero_slide_1", "rutas", "requisitos", "sticky_movil", "footer"];
     for (const u of ubicaciones) expect(html, u).toContain(`href="/inscripcion/uruguay?origen=landing_pais&amp;ubicacion=${u}"`);
     expect(html.match(/data-track="cta_inscribirme"/g)?.length).toBe(ubicaciones.length);
     expect(html).toContain('data-pais="uy"');
     expect(html).not.toMatch(/target="_blank"[^>]*data-track="cta_inscribirme"/);
-    expect(texto).toContain("Las preinscripciones en Uruguay cierran el 18 de diciembre de 2026");
-    expect(html).toContain('aria-label="Tiempo para el cierre de las preinscripciones"');
-    expect(texto).not.toContain("[CONFIRMAR FECHAS POR PAÍS]"); // la fecha viene confirmada en la configuración
+    expect(texto).not.toMatch(/18 de diciembre|cierran el|Hasta el/i);
+    expect(html).not.toContain('role="timer"');
+    expect(texto).toContain("Preinscripciones Abiertas");
+    expect(texto).not.toContain("[CONFIRMAR FECHAS POR PAÍS]");
     expect(texto).toContain("Qué no incluye");
     expect(texto).not.toContain("Beneficios de ser Joven creaTIvo"); // solo en la principal
   });
@@ -132,24 +134,29 @@ describe("etapa y fechas por país", () => {
     for (const p of ["Colombia", "Ecuador", "Panamá"]) expect(texto).not.toMatch(new RegExp(`(abiertas|Hasta el)[^.]*${p}`));
   });
 
-  it("Colombia, Ecuador y Panamá (muy pronto): sin fecha ni [CONFIRMAR]; «Muy pronto» y el aviso, con «inscripciones»", () => {
+  it("Colombia, Ecuador y Panamá (muy pronto): cuenta regresiva a la apertura del 15 de enero, sin cierre ni [CONFIRMAR]", () => {
     for (const p of ["col", "ecu", "pan"] as const) {
       const { html, texto } = landing(p, PRODUCCION);
       expect(texto, p).not.toMatch(/18 de diciembre|\[CONFIRMAR|preinscripciones|cierran el/i);
-      expect(texto, p).toContain("Inscripciones Muy pronto");
+      expect(texto, p).toContain("Inscripciones Abren el 15 de enero");
+      expect(texto, p).toContain("Las inscripciones abren el 15 de enero");
+      expect(texto, p).toMatch(/70 % virtual.*30 % presencial/);
+      expect(texto, p).not.toMatch(/80 %|20 % presencial/);
+      expect(html, p).toContain('role="timer" aria-label="Las inscripciones abren el 15 de enero"');
       expect(html, p).toContain('data-ubicacion="fechas_clave"');
       expect(texto, p).toMatch(/Muy pronto abrimos las inscripciones en/);
     }
   });
 
-  it("Uruguay: «Preinscripciones · Hasta el 18 de diciembre de 2026» en las fechas clave", () => {
-    expect(landing("uy", PRODUCCION).texto).toContain("Preinscripciones Hasta el 18 de diciembre de 2026");
+  it("Uruguay: «Preinscripciones · Abiertas» en las fechas clave, sin fecha", () => {
+    expect(landing("uy", PRODUCCION).texto).toContain("Preinscripciones Abiertas");
   });
 
   it("el término de la etapa se cambia por país en CONVOCATORIA_CONFIG, sin tocar código", () => {
     const config = { ...PRODUCCION, col: { estado: "abierta", cierra: "2027-02-15", etapa: "preinscripciones" } };
     const col = landing("col", config).texto;
-    expect(col).toContain("Las preinscripciones en Colombia cierran el 15 de febrero de 2027");
+    expect(col).toContain("Preinscripciones Abiertas");
+    expect(col).not.toContain("15 de febrero"); // la fecha de cierre configurada no se muestra
     expect(landing(null, config).texto).toContain("Preinscripciones abiertas en Colombia y Uruguay.");
     // Con etapas distintas abiertas, la principal usa el término genérico.
     const mezcla = { ...PRODUCCION, col: { estado: "abierta" } };

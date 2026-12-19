@@ -1,5 +1,5 @@
 // Landing de Uruguay 2027 (diseño entregado en HTML, portado a Next): textos del diseño, fotos que existen,
-// botones según el estado de CONVOCATORIA_CONFIG y en la misma pestaña, cuenta regresiva solo abierta.
+// botones según el estado de CONVOCATORIA_CONFIG y en la misma pestaña, sin cuenta regresiva ni fecha de cierre.
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { createElement } from "react";
@@ -28,7 +28,7 @@ describe("landing de Uruguay 2027", () => {
     expect(LANDING_URUGUAY_2027).toBe(true);
     const { texto } = pagina(ABIERTA);
     for (const t of ["Convertite en", "desarrollador de software", "de marzo a octubre de 2027", "70 % virtual", "30 % presencial", "Mentores que te acompañan",
-      "Tres cursos, un mismo camino", "Habilidades esenciales", "Charlas de fortalecimiento", "¿Cumplís con esto?", "Preinscripciones hasta el 18 de diciembre de 2026",
+      "Tres cursos, un mismo camino", "Habilidades esenciales", "Charlas de fortalecimiento", "¿Cumplís con esto?", "Preinscripciones Abiertas",
       "Lo cuentan quienes ya pasaron por acá", "Lo que más nos preguntan", "¿Querés ser parte de la generación 2027?"]) expect(texto, t).toContain(t);
     expect(texto).not.toMatch(/FOTO PENDIENTE|\[[A-ZÁÉÍÓÚ]/);
   });
@@ -40,11 +40,12 @@ describe("landing de Uruguay 2027", () => {
     for (const f of fotos) expect(existsSync(path.join("public", f)), f).toBe(true);
   });
 
-  it("abierta: los botones van directo a /inscripcion/uruguay en la misma pestaña, con origen y ubicación; hay cuenta regresiva", () => {
+  it("abierta: los botones van directo a /inscripcion/uruguay en la misma pestaña, con origen y ubicación; sin cuenta regresiva ni fecha", () => {
     const { html } = pagina(ABIERTA);
     for (const u of ["nav", "hero", "requisitos", "cierre", "barra"]) expect(html, u).toContain(`href="/inscripcion/uruguay?origen=landing_pais&amp;ubicacion=${u}"`);
     expect(html).not.toContain('target="_blank" rel="noopener" data-track="cta_inscribirme"');
-    expect(html).toContain("data-cuenta");
+    expect(html).not.toContain("data-cuenta");
+    expect(html).not.toMatch(/18 de diciembre|hasta el 18/i);
     expect(html).not.toContain("data-pendiente");
   });
 

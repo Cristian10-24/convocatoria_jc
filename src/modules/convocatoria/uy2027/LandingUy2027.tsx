@@ -1,17 +1,17 @@
 // Landing de Uruguay 2027 (diseño entregado en HTML, portado a Next). Fuente: landing-uy-2027/ (no se versiona).
-// - Componente de servidor: la página sale estática (○). El estado, la etapa y la fecha de cierre salen de
-//   CONVOCATORIA_CONFIG al construir (no del CONFIG de app.js).
+// - Componente de servidor: la página sale estática (○). El estado y la etapa salen de CONVOCATORIA_CONFIG
+//   al construir (no del CONFIG de app.js). Sin cuenta regresiva ni fecha de cierre (pedido de la Fundación, dic. 2026).
 // - CSS aislado en uy2027.css (todo cuelga de .uy27 y las clases llevan prefijo uy-).
 // - Menú y pie son los del sitio; el comportamiento (tarjetas, cuenta regresiva, galería, requisitos, preguntas,
 //   videos, partículas y el botón fijo de abajo) está en ComportamientoUy2027.
 // - Volver a la landing anterior: LANDING_URUGUAY_2027 = false en content/contenido.ts.
 import type { CSSProperties, ReactNode } from "react";
-import { DESFASE_PAIS, estadoConvocatoria, etapaDe, etapaMayuscula, finDelCierre, leerConfigEntorno } from "@/shared/config/convocatoria";
+import { estadoConvocatoria, etapaDe, etapaMayuscula, leerConfigEntorno } from "@/shared/config/convocatoria";
 import { CODIGO_MEDICION } from "@/shared/config/paises";
 import Bandera from "@/shared/ui/Bandera";
 import PantallaSistema from "@/shared/ui/PantallaSistema";
 import { destinoInscripcion, idBoton } from "../content/acciones";
-import { CIERRE_PRIMERA_ETAPA, PAISES, fechaLarga } from "../content/contenido";
+import { PAISES } from "../content/contenido";
 import { PieSitio } from "../components/Landing";
 import { Nav } from "../components/Interactivos";
 import ComportamientoUy2027 from "./ComportamientoUy2027";
@@ -75,13 +75,10 @@ export default function LandingUy2027() {
   const config = estadoConvocatoria("uy", { entorno });
   if (config.estado === "mantenimiento") return <PantallaSistema tipo="mantenimiento" pais="Uruguay" inicio={PAISES.uy.ruta} />;
   const abierta = config.estado === "abierta";
-  const cierra = entorno.uy?.cierra ?? CIERRE_PRIMERA_ETAPA;
   const etapaM = etapaMayuscula(etapaDe("uy", entorno));
-  const fechaCierre = fechaLarga(cierra);
   const textos = abierta ? { chip: `${etapaM} abiertas`, franja: `${etapaM} abiertas` }
     : config.estado === "cerrada" ? { chip: `${etapaM} cerradas`, franja: `Las ${etapaM.toLowerCase()} de esta convocatoria ya cerraron` }
     : { chip: `${etapaM} muy pronto`, franja: `Las ${etapaM.toLowerCase()} abren muy pronto` };
-  const conCuenta = abierta && !!cierra;
   const paisMed = CODIGO_MEDICION.uy;
   // Menú del sitio: "Inscribirme" al formulario si está abierta; si no, a los requisitos de la misma página.
   const ctaNav = abierta ? { ...destinoInscripcion("uy", "nav", entorno.uy), texto: "Inscribirme", track: "cta_inscribirme" } : { href: "#requisitos", texto: "Ver requisitos", track: "cta_requisitos" };
@@ -146,17 +143,6 @@ export default function LandingUy2027() {
                 de marzo a octubre de 2027. <strong>Beca del 100 %.</strong>
               </p>
 
-              {conCuenta ? (
-                <div className="uy-cuenta uy-revelar" style={v("--retraso", ".7s")} role="timer" data-cuenta="" aria-label={`${etapaM} hasta el ${fechaCierre}`}>
-                <span className="uy-cuentaRotulo">{etapaM} hasta el {fechaCierre}</span>
-                <div className="uy-cuentaCajas">
-                  <div className="uy-cuentaCaja"><strong data-cuenta-parte="dias">--</strong><span>días</span></div>
-                  <div className="uy-cuentaCaja"><strong data-cuenta-parte="horas">--</strong><span>horas</span></div>
-                  <div className="uy-cuentaCaja"><strong data-cuenta-parte="min">--</strong><span>min</span></div>
-                  <div className="uy-cuentaCaja"><strong data-cuenta-parte="seg">--</strong><span>seg</span></div>
-                </div>
-              </div>
-              ) : null}
 
               <div id="cta-hero" className="uy-ctas uy-revelar" style={v("--retraso", ".8s")}>
                 {postular("uy-boton uy-botonHero uy-botonMetal", "postular-hero", <><span className="uy-botonTexto">¡Postulate! <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><use href="#i-flecha"/></svg></span></>)}
@@ -190,7 +176,7 @@ export default function LandingUy2027() {
           </div>
 
           <ol className="uy-fechas uy-revelar" aria-label="Fechas clave">
-            <li className="uy-fechaDestacada"><span className="uy-fechaEtapa">1.ª etapa de preinscripciones</span><strong className="uy-fechaValor">Hasta el 18 de diciembre de 2026</strong></li>
+            <li className="uy-fechaDestacada"><span className="uy-fechaEtapa">{etapaM}</span><strong className="uy-fechaValor">{abierta ? "Abiertas" : config.estado === "cerrada" ? "Cerradas" : "Muy pronto"}</strong></li>
             <li><span className="uy-fechaEtapa">Cierre y graduación</span><strong className="uy-fechaValor">Octubre de 2027</strong></li>
           </ol>
 
@@ -508,7 +494,8 @@ export default function LandingUy2027() {
       </div>
 
 
-        <ComportamientoUy2027 finMs={conCuenta ? finDelCierre(cierra, DESFASE_PAIS.uy) : null} />
+        {/* Sin cuenta regresiva: la landing ya no muestra fecha de cierre. */}
+        <ComportamientoUy2027 finMs={null} />
       </div>
       <PieSitio pais="uy" cta={<a id={idBoton(ctaNav.track, "footer")} className="btn btn-pri" href={ctaNav.href} data-track={ctaNav.track} data-ubicacion="footer" data-pais={paisMed}>{ctaNav.texto}</a>} />
     </div>

@@ -163,3 +163,8 @@ La rama sale de `feature/meta-y-velocidad` (no estaba en main) para no perder la
     de pago activo (texto listo en `docs/operacion/copias-de-seguridad.md`).
 56. **Alertas** (`shared/alertas`). La app avisa por correo lo que ella misma ve fallar, sin repetir la misma alerta y sin
     datos de personas. Si se cae completa no puede avisar: de eso se encarga un monitor externo sobre `/api/salud`.
+57. **Copias provisionales desde un equipo, hacia Google Drive** (Fundación, 21 dic. 2026). El plan de pago de Vercel se
+    activa una semana antes de abrir, y Uruguay ya recibe inscripciones. Mientras tanto, una tarea de Windows copia cada
+    hora con el mismo cifrado (`npm run respaldo:instalar`) y Drive para escritorio sube el archivo. Se eligió porque no
+    exige publicar, ni plan de pago, ni credenciales de Google. Usa un usuario de Mongo de solo lectura. Depende de que
+    ese equipo esté encendido: no reemplaza la copia automática.

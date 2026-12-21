@@ -7,6 +7,11 @@ export const EXCLUIDAS: readonly string[] = ["rateLimits", "auth_bloqueos", "aut
 export const CARPETA_FRECUENTES = "frecuentes";
 export const CARPETA_DIARIAS = "diarias";
 
+const diaBogota = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+export const nombreFrecuente = (d: Date) => `${CARPETA_FRECUENTES}/${d.toISOString().replace(/[:.]/g, "-")}.jcresp`;
+/** La primera del día (hora de Bogotá) se guarda también en la carpeta de conservación larga. */
+export const nombreDiaria = (d: Date) => `${CARPETA_DIARIAS}/${diaBogota(d)}.jcresp`;
+
 /** Con una copia cada 30 minutos, más de esto sin una buena significa que se perdieron al menos dos. */
 export const MAX_MINUTOS_SIN_COPIA = 75;
 /** Aviso si las inscripciones bajan más de esta fracción frente a la copia anterior. */

@@ -16,6 +16,8 @@
     "correo:prueba": "tsx --conditions=react-server scripts/correo-prueba.ts",
     "correo:banner": "tsx scripts/correo-banner.ts",
     "respaldo:claves": "tsx --conditions=react-server scripts/respaldo-claves.ts",
+    "respaldo:instalar": "tsx --conditions=react-server scripts/respaldo-instalar.ts",
+    "respaldo:local": "tsx --env-file=.env.respaldo.local --conditions=react-server scripts/respaldo-local.ts",
     "respaldo:restaurar": "tsx --conditions=react-server scripts/respaldo-restaurar.ts"
   },
   "dependencies": {

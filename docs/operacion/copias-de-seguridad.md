@@ -38,6 +38,36 @@ copias: no puede abrirlas, leerlas ni borrarlas. Están **desactivadas** hasta c
    `/api/salud/respaldo`, que exige una copia de menos de 75 minutos.
 6. **Restaura una copia** (abajo). Una copia que nunca se restauró no cuenta.
 
+## Provisional: copias desde un equipo, sin el plan de pago
+
+Un equipo de confianza con Windows lee la base cada hora, cifra la copia y la deja en una carpeta que Google Drive para
+escritorio sube solo. No depende de Vercel ni de publicar cambios, y no necesita credenciales de Google.
+
+1. **Unidad compartida de Drive** con acceso solo para dos personas, y Drive para escritorio instalado en el equipo.
+2. **Usuario de MongoDB Atlas exclusivo y de solo lectura** (rol `read` sobre la base de la convocatoria). La instalación
+   rechaza un usuario que pueda escribir.
+3. En PowerShell, desde la carpeta del proyecto. La carpeta aparte evita que las copias dependan de la rama abierta:
+
+   ```powershell
+   git worktree add --detach ..\convocatoria-respaldos feature/etapa-1-asegurar
+   cd ..\convocatoria-respaldos
+   npm ci
+   mkdir C:\claves-convocatoria
+   npm run respaldo:claves -- C:\claves-convocatoria
+   npm run respaldo:instalar
+   ```
+
+   La instalación pide la clave pública, la carpeta de Drive y la cadena de conexión, hace la primera copia y crea la
+   tarea de Windows «Copias convocatoria».
+4. **Comprueba en drive.google.com** que el archivo llegó: el programa sabe que lo escribió en el equipo, no que Drive lo subió.
+5. Mueve la clave privada fuera del equipo (dos personas, dos lugares) y **restaura una copia**.
+
+Límites: solo copia con el equipo encendido y la sesión abierta. Si se saltó una hora, copia al volver. Si falla, muestra
+un aviso en ese equipo, pero no avisa si está apagado. Se conservan 2 días de copias por hora y 30 días de copias diarias.
+La cadena de conexión queda en `.env.respaldo.local`, sin cifrar: usa un equipo con contraseña y disco cifrado.
+
+Para quitarlo: `Unregister-ScheduledTask "Copias convocatoria"` y borra el usuario de Atlas.
+
 ## Restaurar
 
 Siempre en una base **nueva y vacía**. Si tiene algo, el comando se detiene sin escribir. En PowerShell:

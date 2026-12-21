@@ -156,6 +156,7 @@ confirmar con la Fundación):
 - [ ] Inscripción de prueba completa desde un celular, con su radicado; aparece en `/admin/inscritos`.
 - [ ] Exportación a Excel probada con Administración, y rechazada con Coordinación y Consulta.
 - [ ] Alertas: monitor externo sobre `/api/salud` y `/api/salud/respaldo`, y un aviso de prueba recibido.
+- [ ] Mientras no haya plan de pago en Vercel: copias desde un equipo de confianza (`npm run respaldo:instalar`).
 - [ ] Copias: una copia real restaurada en una base de prueba.
 - [ ] Prueba de carga contra un **preview** con la base de pruebas (no contra producción).
 - [ ] `robots.txt` y `sitemap.xml` con el dominio definitivo.

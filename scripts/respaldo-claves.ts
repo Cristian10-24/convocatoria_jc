@@ -30,7 +30,10 @@ async function main() {
     privateKeyEncoding: { type: "pkcs8", format: "pem", cipher: "aes-256-cbc", passphrase: clave },
   });
   writeFileSync(archivo, privateKey, { mode: 0o600, flag: "wx" });
+  const publica = path.join(destino, "respaldo-convocatoria-publica.txt");
+  writeFileSync(publica, publicKey.toString("base64"));
   console.log(`\nClave privada: ${archivo}\nGuárdala con su contraseña en dos lugares distintos. No la subas a Vercel, a git ni a Drive.\n`);
+  console.log(`Clave pública: ${publica}\nLa pide npm run respaldo:instalar. No es secreta.\n`);
   console.log(`RESPALDO_CLAVE_PUBLICA (esta sí va en Vercel):\n${publicKey.toString("base64")}`);
 }
 

@@ -3,7 +3,7 @@
 import "server-only";
 import { avisar } from "@/shared/alertas/avisar";
 import { entorno } from "@/shared/config/env";
-import { CAIDA_SOSPECHOSA, CARPETA_DIARIAS, CARPETA_FRECUENTES, COL_INSCRIPCIONES, MAX_MINUTOS_SIN_COPIA } from "./config";
+import { CAIDA_SOSPECHOSA, COL_INSCRIPCIONES, MAX_MINUTOS_SIN_COPIA, nombreDiaria, nombreFrecuente } from "./config";
 import { cifrar, leerClavePublica } from "./cifrado";
 import { destino } from "./destino";
 import * as repo from "./repository";
@@ -22,8 +22,6 @@ const resumir = (e: unknown) => {
   return `${e instanceof Error ? e.name : "Error"}${http ? ` (${http})` : ""}`;
 };
 
-const diaBogota = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
-
 export async function ejecutarRespaldo(ahora = new Date()): Promise<ResultadoRespaldo> {
   const salida = destino();
   const publica = entorno().RESPALDO_CLAVE_PUBLICA;
@@ -38,10 +36,9 @@ export async function ejecutarRespaldo(ahora = new Date()): Promise<ResultadoRes
 
     const { datos, conteos } = volcar(await repo.baseCompleta());
     const archivo = await cifrar(datos, clave);
-    const nombre = `${CARPETA_FRECUENTES}/${ahora.toISOString().replace(/[:.]/g, "-")}.jcresp`;
+    const nombre = nombreFrecuente(ahora);
     await salida.guardar(nombre, archivo);
-    // La primera del día (hora de Bogotá) se guarda también en la carpeta de conservación larga.
-    const dia = `${CARPETA_DIARIAS}/${diaBogota(ahora)}.jcresp`;
+    const dia = nombreDiaria(ahora);
     const diaria = (await repo.hayDiaria(dia)) ? undefined : dia;
     if (diaria) await salida.guardar(diaria, archivo);
 

@@ -24,7 +24,7 @@ function landing(pais: PaisSlug | null, config?: object) {
   const texto = html.replace(/<style[^>]*>.*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/gi, " ").replace(/\s+/g, " ");
   return { html, texto };
 }
-const PRODUCCION = { uy: { estado: "abierta", cierra: "2026-12-18" } };
+const PRODUCCION = { uy: { estado: "abierta", cierra: "2099-12-18" } };
 
 describe("landing principal", () => {
   it("la marca se escribe siempre «Jóvenes creaTIvos» (también en singular: «Joven creaTIvo/a»)", () => {

@@ -21,7 +21,7 @@ function pagina(config: object) {
   const texto = html.replace(/<style[^>]*>.*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/gi, " ").replace(/\s+/g, " ");
   return { html, texto };
 }
-const ABIERTA = { uy: { estado: "abierta", cierra: "2026-12-18" } };
+const ABIERTA = { uy: { estado: "abierta", cierra: "2099-12-18" } };
 
 describe("landing de Uruguay 2027", () => {
   it("está activa y trae los textos del diseño nuevo", () => {

@@ -47,7 +47,7 @@ beforeAll(async () => {
     MONGODB_URI: mongo.getUri(), MONGODB_DB: "pruebas_borradores", CONVOCATORIA_ID: "jc-2027", NODE_ENV: "test", RATE_LIMIT_INSCRIPCION: "60",
     SESSION_SECRET: "secreto-de-prueba-de-al-menos-treinta-y-dos-caracteres", APP_URL: "https://convocatoria.tocaunavida.org",
   });
-  env.CONVOCATORIA_CONFIG = JSON.stringify({ uy: { estado: "abierta", cierra: "2026-12-18" } });
+  env.CONVOCATORIA_CONFIG = JSON.stringify({ uy: { estado: "abierta", cierra: "2099-12-18" } });
   delete env.TURNSTILE_SECRET_KEY;
   usarNotificador({ activo: true, enviar: async (c) => { enviados.push(c); return { ok: true, messageId: `m-${enviados.length}` }; } });
   reiniciarEntorno();
@@ -69,7 +69,7 @@ describe("guardar borrador", () => {
     const b = await borrador("Ana.Gomez@Gmail.com", { genero: "femenino", ingresos: "1a2", documento: "12345672" });
     expect(b).toMatchObject({ pais: "uy", correo: "ana.gomez@gmail.com", nombres: "María José", apellidos: "Pérez", whatsapp: "+59891234567", sede: "paysandu", ultimoPaso: "estudios", estado: "incompleto", recordatoriosEnviados: 0, utm: { campaign: "uy-dic" } });
     for (const k of ["genero", "ingresos", "documento"]) expect(b).not.toHaveProperty(k);
-    expect((b.expiraEn as Date).toISOString()).toBe(new Date(Date.parse("2026-12-18T23:59:59-03:00") + 60 * 86_400_000).toISOString());
+    expect((b.expiraEn as Date).toISOString()).toBe(new Date(Date.parse("2099-12-18T23:59:59-03:00") + 60 * 86_400_000).toISOString());
   });
 
   it("uno por correo: al avanzar se actualiza el último paso", async () => {

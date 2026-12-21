@@ -17,6 +17,7 @@ import { correoRecordatorio, mensajeWhatsapp } from "../config/correoRecordatori
 import { DEFINICIONES } from "../config/paises";
 import { txt } from "../config/textos";
 import { cargarDefinicion } from "../paises/cargar";
+import { firmarPase } from "../plazo";
 import { ZONA_VARIOS_PAISES, ZONAS } from "../config/panel";
 import type { AlcancePanel } from "../panel/filtros";
 import { DIAS_ENLACE_RETOMAR, DIAS_TRAS_CIERRE, HORAS_SIN_ACTIVIDAD, MAX_RECORDATORIOS, type CuerpoBorrador, type DatosRetomar } from "./contrato";
@@ -76,7 +77,7 @@ export async function datosParaRetomar(token: string, pais: PaisSlug, ahora = Da
   if (!b || b.pais !== pais || b.estado !== "incompleto") return null;
   // El WhatsApp se devuelve en el formato nacional que escribe la persona.
   const tel = b.whatsapp ? validarCelular(b.whatsapp, TELEFONO_DE_PAIS[pais]) : null;
-  return { nombres: b.nombres ?? "", apellidos: b.apellidos ?? "", correo: b.correo, whatsapp: tel?.ok ? tel.nacional : undefined, sede: b.sede, ultimoPaso: b.ultimoPaso, local: b.idLocal };
+  return { nombres: b.nombres ?? "", apellidos: b.apellidos ?? "", correo: b.correo, whatsapp: tel?.ok ? tel.nacional : undefined, sede: b.sede, ultimoPaso: b.ultimoPaso, local: b.idLocal, pase: firmarPase(pais, b.creadoEn.getTime(), ahora) };
 }
 
 /** «No quiero recibir más recordatorios». true si el enlace es válido. */

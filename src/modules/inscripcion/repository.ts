@@ -27,6 +27,8 @@ export type Inscripcion = DatosInscripcion & {
   origen: { utm_source?: string; utm_medium?: string; utm_campaign?: string; utm_content?: string; utm_term?: string; utm_id?: string; fbclid?: string; origen?: string; ubicacion?: string };
   /** Clave que manda el navegador por cada intento de envío: reintentar el mismo envío no duplica. */
   idempotencia?: string;
+  /** Llegó en la prórroga del cierre: con qué se comprobó que había empezado antes (plazo.ts). */
+  prorroga?: "pase" | "borrador" | "sesion";
   ipHash: string;
   userAgent: string;
   /** Solo en datos falsos de `npm run semilla:demo` (para poder borrarlos sin tocar los reales). */

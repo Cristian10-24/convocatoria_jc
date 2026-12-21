@@ -10,7 +10,7 @@ administración. Next.js 16 (App Router) + React 19 + TypeScript + MongoDB Atlas
 | `/inscripcion/<país>` | Formulario por pasos | estático, `noindex` |
 | `/admin/login` | Ingreso al panel | estático, `noindex` |
 | `/admin` · `/admin/inscritos` · `/admin/usuarios` | Panel (tablero, lista y detalle, usuarios) | dinámico, con sesión |
-| `/api/inscripciones` | Recibe inscripciones | función |
+| `/api/inscripciones` · `/api/inscripciones/plazo` | Recibe inscripciones · dice si todavía se puede enviar | función |
 | `/api/auth/*`, `/api/admin/*` | Sesión, exportación y usuarios | función |
 
 ## Desarrollo local
@@ -70,7 +70,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 ### Abrir y cerrar la convocatoria
 
 `CONVOCATORIA_CONFIG` define, por país, `estado` (`proxima`, `abierta`, `cerrada`, `mantenimiento`) y, opcionales,
-`cierra` (AAAA-MM-DD), `etapa` (`inscripciones` o `preinscripciones`) y `acciones` (destino de los botones).
+`cierra` (AAAA-MM-DD), `prorrogaHoras` (0 a 72), `etapa` (`inscripciones` o `preinscripciones`) y `acciones` (destino de los botones).
 
 Valor de producción (desde el 18 de diciembre de 2026):
 
@@ -82,7 +82,20 @@ Un país sin entrada queda en `proxima`: hoy Colombia, Ecuador y Panamá muestra
 la apertura del 15 de enero (`APERTURA_INSCRIPCIONES` en `src/modules/convocatoria/content/contenido.ts`). Uruguay usa
 «preinscripciones» por defecto y sus botones van a `/inscripcion/uruguay`, así que no necesita `etapa` ni `acciones`.
 
-> **No pongas `cierra` en Uruguay.** Las landings ya no muestran fechas de cierre, pero la API sí la respeta: pasado
+**Cierre con prórroga.** `cierra` es el último día para inscribirse: cierra a la medianoche de Bogotá en los cuatro
+países (en Uruguay son las 2:00 a. m.). Con `prorrogaHoras`, quien ya había empezado su formulario puede enviarlo unas
+horas más; los demás ven «cerradas». Para cerrar el 15 de febrero y recibir hasta las 6:00 a. m. del 16 (la hora está por
+confirmar con la Fundación):
+
+```json
+{"uy":{"estado":"abierta","cierra":"2027-02-15","prorrogaHoras":6}}
+```
+
+- Deja `estado` en `abierta`: poner `cerrada` a mano cierra de inmediato, sin prórroga.
+- Las landings siguen diciendo «Abiertas» hasta volver a desplegar, pero el formulario pregunta el plazo al abrirse.
+- No arranques la selección hasta que termine la prórroga.
+
+> **No pongas `cierra` en Uruguay hasta tener confirmada la fecha.** Las landings ya no muestran fechas de cierre, pero la API sí la respeta: pasado
 > ese día rechaza las inscripciones aunque `estado` diga `abierta`.
 >
 > **Poner un país en `abierta` activa su formulario de inmediato.** Los cuatro formularios tienen

@@ -76,6 +76,11 @@ export async function marcarCompletado(clave: { convocatoria: string; pais: Pais
   await (await coleccionBorradores()).updateOne({ ...clave, estado: "incompleto" }, { $set: { estado: "completado", completadoEn: ahora }, $unset: { enviandoHasta: "" } });
 }
 
+/** Cuándo empezó el borrador de ese correo (null si no hay). Para la prórroga del cierre. */
+export async function creadoEnDeCorreo(clave: { convocatoria: string; pais: PaisSlug; correo: string }): Promise<Date | null> {
+  return (await (await coleccionBorradores()).findOne(clave, { projection: { creadoEn: 1 } }))?.creadoEn ?? null;
+}
+
 export async function porId(id: string): Promise<Borrador | null> {
   if (!ObjectId.isValid(id) || id.length !== 24) return null;
   return (await coleccionBorradores()).findOne({ _id: new ObjectId(id) });

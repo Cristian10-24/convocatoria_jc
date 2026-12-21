@@ -44,6 +44,11 @@ export const ConfigPais = z.object({
   estado: EstadoConvocatoria.optional(),
   /** Último día para inscribirse (AAAA-MM-DD). Pasado ese día, "abierta" se trata como "cerrada". */
   cierra: z.string().regex(FECHA).optional(),
+  /**
+   * Horas de prórroga después del cierre, solo para quien ya había empezado su formulario (p. ej. 6 = hasta las
+   * 6:00 a. m., hora de Bogotá). Sin ella no hay prórroga. Solo aplica con `cierra`: poner "cerrada" cierra de una vez.
+   */
+  prorrogaHoras: z.number().int().min(0).max(72).optional(),
   /** Nombre de la etapa ("inscripciones" o "preinscripciones"); sin él, el de ETAPA_POR_DEFECTO. */
   etapa: Etapa.optional(),
   acciones: z.partialRecord(z.enum(BOTONES), Accion).optional(),
@@ -110,6 +115,25 @@ export function estadoConvocatoria(
   const cierra = entorno?.cierra ?? opciones.delPais?.cierra;
   if (estado === "abierta" && cierra && (opciones.ahora ?? Date.now()) > finDelCierre(cierra)) return { estado: "cerrada", cierra };
   return { estado, cierra };
+}
+
+export type Plazo = { fase: EstadoConvocatoria | "prorroga"; cierraEn?: number; prorrogaHasta?: number };
+
+/**
+ * Como `estadoConvocatoria`, pero distingue la prórroga: pasado el cierre y hasta `prorrogaHasta` solo se aceptan
+ * inscripciones de quien ya había empezado (lo comprueba el servidor, ver inscripcion/plazo.ts).
+ */
+export function plazoConvocatoria(pais: PaisSlug, opciones: { entorno?: Partial<Record<PaisSlug, ConfigPais>>; ahora?: number } = {}): Plazo {
+  const entorno = opciones.entorno ?? leerConfigEntorno();
+  const ahora = opciones.ahora ?? Date.now();
+  const { estado, cierra } = estadoConvocatoria(pais, { entorno, ahora });
+  // finDelCierre es 23:59:59: el cierre es el segundo siguiente, la medianoche.
+  const cierraEn = cierra ? finDelCierre(cierra) + 1000 : undefined;
+  const horas = entorno[pais]?.prorrogaHoras ?? 0;
+  const prorrogaHasta = cierraEn && horas ? cierraEn + horas * 3_600_000 : undefined;
+  // Solo si cerró por fecha: un país puesto a mano en "cerrada" no tiene prórroga.
+  const cerroPorFecha = estado === "cerrada" && entorno[pais]?.estado === "abierta";
+  return { fase: cerroPorFecha && prorrogaHasta && ahora < prorrogaHasta ? "prorroga" : estado, cierraEn, prorrogaHasta };
 }
 
 /** Nombre de la etapa de inscripción del país: CONVOCATORIA_CONFIG → valor por defecto del país. */

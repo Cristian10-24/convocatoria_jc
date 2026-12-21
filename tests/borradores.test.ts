@@ -113,7 +113,7 @@ describe("retomar con enlace firmado", () => {
     const token = firmarEnlace(id, "retomar", 7);
     const ok = await post(retomar, "/api/borradores/retomar", { token, pais: "uy" });
     expect(ok.status).toBe(200);
-    expect(await ok.json()).toEqual({ datos: { nombres: "María José", apellidos: "Pérez", correo: "retoma@gmail.com", whatsapp: "91234567", sede: "paysandu", ultimoPaso: "estudios" } });
+    expect(await ok.json()).toEqual({ datos: { nombres: "María José", apellidos: "Pérez", correo: "retoma@gmail.com", whatsapp: "91234567", sede: "paysandu", ultimoPaso: "estudios", pase: expect.any(String) } });
     for (const malo of [id, `${token}x`, firmarEnlace(id, "baja", 7), firmarEnlace(id, "retomar", 7, Date.now() - 8 * 86_400_000)]) {
       expect((await post(retomar, "/api/borradores/retomar", { token: malo, pais: "uy" })).status).toBe(410);
     }

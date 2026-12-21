@@ -125,3 +125,31 @@ function migrarAnterior(pais: PaisSlug, ahora: number, local?: Almacen, sesion?:
   guardarAvance(pais, { id, datos, paso: typeof j.paso === "string" ? j.paso : undefined }, ahora, local);
   marcarEnUso(pais, id, sesion);
 }
+
+// ---------- Pase de inicio (ver plazo.ts): prueba firmada por el servidor de que empezó antes del cierre ----------
+const clavePase = (pais: PaisSlug) => `convocatoria:pase:${pais}`;
+
+export function leerPase(pais: PaisSlug, local = almacen("local")): string | undefined {
+  try {
+    return local?.getItem(clavePase(pais)) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function guardarPase(pais: PaisSlug, pase: string, local = almacen("local")): void {
+  try {
+    local?.setItem(clavePase(pais), pase);
+  } catch {
+    /* sin almacenamiento: queda el borrador del servidor como prueba */
+  }
+}
+
+/** Al terminar la inscripción. «Empezar de nuevo» NO lo borra: la persona ya había empezado antes del cierre. */
+export function borrarPase(pais: PaisSlug, local = almacen("local")): void {
+  try {
+    local?.removeItem(clavePase(pais));
+  } catch {
+    /* nada que borrar */
+  }
+}

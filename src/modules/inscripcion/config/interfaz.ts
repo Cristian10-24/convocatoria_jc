@@ -110,6 +110,11 @@ export const IU = {
     corregir: { tu: "¿Necesitas corregir un dato o crees que es un error? Escríbenos a", vos: "¿Necesitás corregir un dato o creés que es un error? Escribinos a" },
     conDocumento: "con tu número de documento.",
   },
+  /** Prórroga del cierre. {hasta}: "16 de febrero a las 6:00 a. m.". */
+  prorroga: {
+    titulo: "El plazo ya cerró.",
+    cuerpo: { tu: "Como ya habías empezado, puedes enviar tu inscripción hasta el {hasta} (hora de Colombia).", vos: "Como ya habías empezado, podés enviar tu inscripción hasta el {hasta} (hora de Colombia)." },
+  },
   cerradas: {
     // {etapa}: "inscripciones" o "preinscripciones", según el país (ver etapaDe en shared/config/convocatoria.ts).
     titulo: "Las {etapa} en {pais} están cerradas",

@@ -103,3 +103,9 @@ export async function registrarEvento(c: CuerpoSeguimiento, ctx: { convocatoria:
 export async function marcarFinalizada(sesion: string, ahora = new Date()): Promise<void> {
   await (await coleccionSeguimiento()).updateOne({ _id: sesion }, { $set: { finalizada: true, enviada: true, finalizadaEn: ahora, actualizadoEn: ahora } });
 }
+
+/** Cuándo empezó la sesión, si completó al menos un paso (null si no). Para la prórroga del cierre. */
+export async function inicioDeSesion(sesion: string, clave: { convocatoria: string; pais: PaisSlug }): Promise<Date | null> {
+  const s = await (await coleccionSeguimiento()).findOne({ _id: sesion, ...clave, "pasosCompletados.0": { $exists: true } }, { projection: { creadoEn: 1 } });
+  return s?.creadoEn ?? null;
+}

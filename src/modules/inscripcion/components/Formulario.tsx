@@ -20,8 +20,8 @@ import { DURACION, curva, variantesPaso } from "@/shared/ui/movimiento";
 import { sugerenciaCorreo } from "@/shared/validation/correo";
 import { hoyIso } from "@/shared/validation/fechas";
 import { medir, type TipoErrorEnvio } from "@/shared/medicion/eventos";
-import { RUTA_API, type RespuestaError, type RespuestaExito, type SobreEnvio } from "../api";
-import { borrarAvance, enUsoEnEstaPestana, guardarAvance, leerAvance, marcarEnUso, nuevoIdBorrador, type Avance } from "../borrador";
+import { RUTA_API, RUTA_PLAZO, type CuerpoPlazo, type RespuestaError, type RespuestaExito, type RespuestaPlazo, type SobreEnvio } from "../api";
+import { borrarAvance, borrarPase, enUsoEnEstaPestana, guardarAvance, guardarPase, leerAvance, leerPase, marcarEnUso, nuevoIdBorrador, type Avance } from "../borrador";
 import { borrarRetorno, marcarRetorno, PARAM_CONTINUAR } from "@/shared/navegacion/retorno";
 import PanelDocumento from "@/shared/ui/PanelDocumento";
 import DialogoConfirmar from "@/shared/ui/DialogoConfirmar";
@@ -84,6 +84,12 @@ function arrancar(pais: DefinicionPais["pais"]): { local: Avance | null; restaur
 }
 
 const ESPERA_GUARDADO_MS = 500;
+/** Cada cuánto se vuelve a preguntar por el plazo mientras avanza (una pestaña puede quedar abierta al cierre). */
+const REVISAR_PLAZO_MS = 10 * 60_000;
+
+/** "16 de febrero a las 6:00 a. m." en hora de Bogotá (la del cierre en los cuatro países). */
+const fechaPlazo = (iso: string) =>
+  new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "America/Bogota" }).format(new Date(iso));
 
 export default function Formulario({ def, anio, claveTurnstile, rutaLanding, paisMed, etapa }: Props) {
   const { config: cfg, pais } = def;
@@ -199,6 +205,31 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
     medir("paso_visto", { paso_numero: indice + 1, paso_nombre: pasoId, pais: paisMed });
     seguirF({ evento: "paso_visto", paso: pasoId, numero: indice + 1 });
   }, [pasoId, pantalla, indice, paisMed, seguirF]);
+  // Plazo: al abrir y, si pasó un rato, al cambiar de paso. Con la convocatoria abierta guarda el pase de inicio; si ya
+  // cerró, avisa hasta cuándo puede enviar o muestra «cerradas». Si la consulta falla, el formulario sigue igual: el
+  // servidor vuelve a decidir al enviar.
+  const [prorrogaHasta, setProrrogaHasta] = useState<string | null>(null);
+  const plazoRevisado = useRef(0);
+  const revisarPlazo = useCallback(async () => {
+    plazoRevisado.current = Date.now();
+    try {
+      const cuerpo: CuerpoPlazo = { pais, pase: leerPase(pais), sesion };
+      const r = await fetch(RUTA_PLAZO, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+      if (!r.ok) throw new Error("plazo");
+      const p = (await r.json()) as RespuestaPlazo;
+      if (p.fase === "abierta") guardarPase(pais, p.pase);
+      setProrrogaHasta(p.fase === "prorroga" ? p.hasta : null);
+      if (p.fase === "cerrada") setPantalla((actual) => (actual === "formulario" ? "cerradas" : actual));
+    } catch {
+      plazoRevisado.current = 0; // se intenta otra vez en el siguiente paso
+    }
+  }, [pais, sesion]);
+  useEffect(() => {
+    if (pantalla !== "formulario" || Date.now() - plazoRevisado.current < REVISAR_PLAZO_MS) return;
+    // Con el enlace del recordatorio se espera su respuesta, que trae el pase (ver el efecto de ?retomar).
+    if (primeraVez.current && new URLSearchParams(window.location.search).get("retomar")) return;
+    void revisarPlazo();
+  }, [pasoId, pantalla, revisarPlazo]);
   const errorEnvio = (tipo: TipoErrorEnvio) => medir("error_envio", { tipo, pais: paisMed });
 
   useEffect(() => {
@@ -216,6 +247,7 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
           return setRetomada("vencido");
         }
         const { datos: d } = (await r.json()) as { datos: DatosRetomar };
+        if (d.pase) guardarPase(pais, d.pase);
         medir("inscripcion_retomada", { pais: paisMed, paso_nombre: "enlace" });
         seguirF({ evento: "retomada", paso: "enlace" });
         // Si este dispositivo tiene el avance de esa inscripción, se restaura completo y va al último paso alcanzado.
@@ -233,6 +265,8 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
       } catch {
         setPregunta(!!arranque.local);
         setRetomada("vencido");
+      } finally {
+        void revisarPlazo();
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- una sola vez al abrir el formulario
@@ -392,7 +426,7 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
     }
     // La decisión del banner de cookies viaja con el envío: sin "aceptado", el servidor no avisa a Meta.
     const consentimiento = (window as { __jcConsentimiento?: { analitica: boolean; publicidad: boolean } | null }).__jcConsentimiento ?? undefined;
-    const sobre: SobreEnvio = { pais, datos, [CAMPO_TRAMPA]: trampa, iniciadoEn, turnstile: token ?? undefined, idempotencia, origen, consentimiento, sesion };
+    const sobre: SobreEnvio = { pais, datos, [CAMPO_TRAMPA]: trampa, iniciadoEn, turnstile: token ?? undefined, idempotencia, origen, consentimiento, sesion, pase: leerPase(pais) };
     try {
       const res = await fetch(RUTA_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sobre), signal: AbortSignal.timeout(25_000) });
       const cuerpo = (await res.json().catch(() => ({ error: "interno" }))) as RespuestaExito & RespuestaError;
@@ -403,6 +437,7 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
         seguirF({ evento: "exitosa" });
         // Inscripción guardada: se borra todo el avance de este dispositivo.
         borrarAvance(pais);
+        borrarPase(pais);
         borrarRetorno();
         setExito(cuerpo);
         setPantalla("ok");
@@ -604,6 +639,13 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
         </div>
       </div>
 
+      {prorrogaHasta ? (
+        <div className="wrap fw" style={{ marginTop: 16 }}>
+          <div className="aviso info" role="status"><Icono nombre="reloj" />
+            <span><strong>{IU.prorroga.titulo}</strong> {plantilla(t(IU.prorroga.cuerpo), { hasta: fechaPlazo(prorrogaHasta) })}</span>
+          </div>
+        </div>
+      ) : null}
       <div className="wrap fw fcol">
         <m.main className="fcard" initial={reducir ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DURACION.entrada, ease: curva }}>
           {pregunta && arranque.local ? (

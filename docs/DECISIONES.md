@@ -150,3 +150,8 @@ La rama sale de `feature/meta-y-velocidad` (no estaba en main) para no perder la
 52. **Exportar y enviar correos, solo Administración** (Fundación, 21 dic. 2026). Coordinación y Consulta ven las listas
     de sus países, pero no descargan archivos ni envían recordatorios. El servidor responde 403 y el panel no muestra
     los botones. «Copiar mensaje» de WhatsApp sigue disponible: no envía nada por sí solo.
+53. **Prórroga del cierre** (`prorrogaHoras`, `inscripcion/plazo.ts`). La convocatoria cierra a la medianoche y, durante
+    las horas configuradas, solo envía quien ya había empezado. La hora de inicio la prueba el servidor: un pase
+    firmado que el formulario recibe al abrirse, el borrador de ese correo o la sesión de seguimiento. `iniciadoEn` no
+    cuenta porque viene del navegador. La inscripción guarda `prorroga` con la prueba usada. Límite conocido: un pase
+    se podría compartir, pero solo permite pasar por las mismas validaciones durante esas horas.

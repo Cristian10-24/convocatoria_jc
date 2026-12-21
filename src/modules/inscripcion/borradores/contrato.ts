@@ -34,5 +34,6 @@ export const CuerpoBorrador = z.object({
 export type CuerpoBorrador = z.infer<typeof CuerpoBorrador>;
 
 /** Lo que devuelve /api/borradores/retomar: los datos de contacto para precargar, el último paso alcanzado y el
- *  identificador del avance local (si ese dispositivo lo tiene, se restaura completo). */
-export type DatosRetomar = { nombres: string; apellidos: string; correo: string; whatsapp?: string; sede?: string; ultimoPaso?: string; local?: string };
+ *  identificador del avance local (si ese dispositivo lo tiene, se restaura completo). `pase` prueba cuándo empezó,
+ *  para poder enviar en la prórroga del cierre desde otro dispositivo. */
+export type DatosRetomar = { nombres: string; apellidos: string; correo: string; whatsapp?: string; sede?: string; ultimoPaso?: string; local?: string; pase?: string };

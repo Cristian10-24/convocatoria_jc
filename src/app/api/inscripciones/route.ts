@@ -47,6 +47,8 @@ export async function POST(req: Request): Promise<NextResponse> {
       userAgent: req.headers.get("user-agent") ?? "",
       origen: sobre.origen ?? {},
       idempotencia: sobre.idempotencia,
+      pase: sobre.pase,
+      sesion: sobre.sesion,
     });
     if (!r.ok) {
       if (r.error === "datos_invalidos") return errorJson(400, "datos_invalidos", { errores: r.errores, paso: r.paso });

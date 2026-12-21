@@ -3,7 +3,7 @@
 // pronto", "cerradas" o mantenimiento. La API vuelve a revisar el estado en cada envío, así que un HTML viejo en
 // caché no permite inscribirse fuera de plazo.
 import type { Metadata } from "next";
-import { estadoConvocatoria, etapaDe } from "@/shared/config/convocatoria";
+import { estadoConvocatoria, etapaDe, plazoConvocatoria } from "@/shared/config/convocatoria";
 import { entorno } from "@/shared/config/env";
 import { CODIGO_MEDICION, NOMBRE_PAIS, PAISES, SEGMENTO_URL, type PaisSlug } from "@/shared/config/paises";
 import Bandera from "@/shared/ui/Bandera";
@@ -64,7 +64,9 @@ export default async function PaginaInscripcion({ pais }: { pais: PaisSlug }) {
   const def = await cargarDefinicion(pais);
   if (!def) return <PantallaSistema tipo="error" pais={NOMBRE_PAIS[pais]} inicio={rutaLanding} />;
 
-  if (estado === "abierta" && def.config.habilitado) {
+  // En la prórroga del cierre también va el formulario: el servidor le dice a cada persona si todavía puede enviar.
+  const recibe = estado === "abierta" || plazoConvocatoria(pais).fase === "prorroga";
+  if (recibe && def.config.habilitado) {
     // Mientras llega el JavaScript del formulario se ve, ya en el HTML, el encabezado con el país y el título del
     // primer paso (antes era un esqueleto vacío): la página muestra contenido real desde el primer pintado.
     // El formulario lo oculta al montarse (clase f-listo en <html>).

@@ -2,13 +2,14 @@
 // duplicados e idempotencia. No sabe nada de HTTP: la ruta /api/inscripciones traduce sus resultados.
 import "server-only";
 import { entorno } from "@/shared/config/env";
-import { estadoConvocatoria } from "@/shared/config/convocatoria";
+import { estadoConvocatoria, plazoConvocatoria } from "@/shared/config/convocatoria";
 import type { PaisSlug } from "@/shared/config/paises";
 import { hashIp } from "@/shared/security/hash";
 import { hoyIso } from "@/shared/validation/fechas";
 import { calcularAlertas } from "./alertas";
 import type { DefinicionPais } from "./config/tipos";
 import { cargarDefinicion } from "./paises/cargar";
+import { pruebaDeInicio, type PruebaInicio } from "./plazo";
 import { radicadoDe } from "./radicado";
 import * as repo from "./repository";
 import { Entrada, formatoDe, revisar, type Formato } from "./schema";
@@ -20,6 +21,9 @@ export type ContextoEnvio = {
   userAgent: string;
   origen: Origen;
   idempotencia?: string;
+  /** Señales de cuándo empezó: solo se miran en la prórroga del cierre (plazo.ts). */
+  pase?: string;
+  sesion?: string;
   ahora?: Date;
 };
 
@@ -49,14 +53,22 @@ const MAX_REINTENTOS_RADICADO = 3;
 export async function registrar(pais: PaisSlug, entrada: unknown, ctx: ContextoEnvio): Promise<ResultadoRegistro> {
   const ahora = ctx.ahora ?? new Date();
   // El estado se revisa antes de cargar nada: un país en mantenimiento o cerrado no toca su definición ni la base.
-  const estado = estadoConvocatoria(pais, { ahora: ahora.getTime() }).estado;
-  if (estado === "mantenimiento") return { ok: false, error: "mantenimiento" };
-  if (estado !== "abierta") return { ok: false, error: "cerrada" };
+  const plazo = plazoConvocatoria(pais, { ahora: ahora.getTime() });
+  if (plazo.fase === "mantenimiento") return { ok: false, error: "mantenimiento" };
+  if (plazo.fase !== "abierta" && plazo.fase !== "prorroga") return { ok: false, error: "cerrada" };
 
   // Solo se carga la definición del país que llega. Si falla, solo ese país queda sin inscripción.
   const def = await cargarDefinicion(pais);
   if (!def) return { ok: false, error: "no_disponible" };
   if (!def.config.habilitado) return { ok: false, error: "cerrada" };
+
+  // Prórroga: solo quien ya había empezado antes del cierre, comprobado con datos del servidor.
+  let prorroga: PruebaInicio | undefined;
+  if (plazo.fase === "prorroga") {
+    const correo = (entrada as { correo?: unknown } | null)?.correo;
+    prorroga = (await pruebaDeInicio(pais, { pase: ctx.pase, sesion: ctx.sesion, correo }, plazo.cierraEn!, ahora.getTime())) ?? undefined;
+    if (!prorroga) return { ok: false, error: "cerrada" };
+  }
 
   const cfg = def.config;
   const hoy = hoyIso("America/Bogota", ahora);
@@ -102,6 +114,7 @@ export async function registrar(pais: PaisSlug, entrada: unknown, ctx: ContextoE
       creadoEn: ahora,
       origen: ctx.origen,
       idempotencia: ctx.idempotencia,
+      prorroga,
       ipHash: hashIp(ctx.ip),
       userAgent: ctx.userAgent.slice(0, 200),
     };

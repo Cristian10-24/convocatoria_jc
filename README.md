@@ -11,6 +11,8 @@ administración. Next.js 16 (App Router) + React 19 + TypeScript + MongoDB Atlas
 | `/admin/login` | Ingreso al panel | estático, `noindex` |
 | `/admin` · `/admin/inscritos` · `/admin/usuarios` | Panel (tablero, lista y detalle, usuarios) | dinámico, con sesión |
 | `/api/inscripciones` · `/api/inscripciones/plazo` | Recibe inscripciones · dice si todavía se puede enviar | función |
+| `/api/salud` · `/api/salud/respaldo` | Para el monitor externo: ¿recibe inscripciones?, ¿hay copia reciente? | función |
+| `/api/cron/respaldo` | Copia de seguridad (tarea programada) | función, con `CRON_SECRET` |
 | `/api/auth/*`, `/api/admin/*` | Sesión, exportación y usuarios | función |
 
 ## Desarrollo local
@@ -59,6 +61,10 @@ Se validan en `src/shared/config/env.ts`. En Vercel van en *Settings → Environ
 | `RATE_LIMIT_INSCRIPCION` | no (60) | Envíos por IP cada 15 min (los colegios comparten IP). |
 | `RATE_LIMIT_LOGIN` | no (10) | Intentos fallidos de login por IP y por usuario cada 15 min. |
 | `MONGODB_MAX_POOL` | no (10) | Conexiones por instancia de función. |
+| `ALERTAS_CORREO` | recomendada | Correos que reciben las alertas técnicas, separados por comas. Ver `docs/operacion/alertas.md`. |
+| `CRON_SECRET` | para las copias | Secreto de las tareas programadas (mínimo 16 caracteres). |
+| `RESPALDO_S3_REGION`, `RESPALDO_S3_BUCKET`, `RESPALDO_S3_ACCESS_KEY_ID`, `RESPALDO_S3_SECRET_ACCESS_KEY` | para las copias | Destino de las copias. Ver `docs/operacion/copias-de-seguridad.md`. |
+| `RESPALDO_CLAVE_PUBLICA` | para las copias | Clave pública de cifrado. La privada nunca va en Vercel. |
 | `NEXT_PUBLIC_PRIVACY_URL` | no | Enlace a la política de privacidad en el pie de las landings. |
 
 Genera secretos así (cada uno distinto):
@@ -149,6 +155,8 @@ confirmar con la Fundación):
 - [ ] Textos legales definitivos (sin `[PROVISIONAL]`).
 - [ ] Inscripción de prueba completa desde un celular, con su radicado; aparece en `/admin/inscritos`.
 - [ ] Exportación a Excel probada con Administración, y rechazada con Coordinación y Consulta.
+- [ ] Alertas: monitor externo sobre `/api/salud` y `/api/salud/respaldo`, y un aviso de prueba recibido.
+- [ ] Copias: una copia real restaurada en una base de prueba.
 - [ ] Prueba de carga contra un **preview** con la base de pruebas (no contra producción).
 - [ ] `robots.txt` y `sitemap.xml` con el dominio definitivo.
 

@@ -6,6 +6,7 @@
 //   permite reenviarlo. Sin las variables de SES no se envía nada: el registro queda "pendiente".
 import "server-only";
 import { ObjectId } from "mongodb";
+import { avisar } from "@/shared/alertas/avisar";
 import { etapaDe } from "@/shared/config/convocatoria";
 import { NOMBRE_PAIS } from "@/shared/config/paises";
 import { CORREO_DESACTIVADO, notificador } from "@/shared/notificaciones/notificador";
@@ -124,5 +125,6 @@ async function enviarRegistro(registro: repo.RegistroCorreo, op: OpcionesEnvio):
   }
   const fin = { estado: "fallido" as const, intentos, ultimoError, actualizadoEn: reloj() };
   await repo.actualizar(tomado._id!, fin, ["bloqueadoHasta"]);
+  await avisar("correo_fallido", ultimoError);
   return { ...tomado, ...fin };
 }

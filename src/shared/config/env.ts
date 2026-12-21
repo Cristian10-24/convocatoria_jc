@@ -37,6 +37,16 @@ const Esquema = z.object({
   SES_SECRET_ACCESS_KEY: opcional,
   CORREO_REMITENTE: opcional,
   CORREO_RESPONDER_A: opcional,
+  // Correos del equipo técnico que reciben las alertas, separados por comas (máximo 5).
+  ALERTAS_CORREO: opcional,
+  // Secreto de las tareas programadas (Vercel lo manda en Authorization). Sin él, ninguna corre.
+  CRON_SECRET: opcional,
+  // Copias de seguridad: destino en Amazon S3 y clave PÚBLICA de cifrado (npm run respaldo:claves). Sin las cinco no hay copias.
+  RESPALDO_S3_REGION: opcional,
+  RESPALDO_S3_BUCKET: opcional,
+  RESPALDO_S3_ACCESS_KEY_ID: opcional,
+  RESPALDO_S3_SECRET_ACCESS_KEY: opcional,
+  RESPALDO_CLAVE_PUBLICA: opcional,
 });
 export type Entorno = z.infer<typeof Esquema>;
 

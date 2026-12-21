@@ -2,33 +2,11 @@
 // Lee MONGODB_URI y MONGODB_DB de .env.local (o del entorno). Pide usuario, correo, nombre y contraseña por consola; la
 // contraseña no se muestra al escribirla y nunca se recibe por argumentos ni variables de entorno (quedaría en el
 // historial de la terminal).
-import { createInterface } from "node:readline";
-import { stdin, stdout } from "node:process";
+import { stdin } from "node:process";
 import { cerrarDb, hostDb } from "@/shared/db/mongo";
 import { CLAVE_MIN } from "@/modules/auth/schema";
 import { crearUsuario } from "@/modules/auth/service";
-
-function preguntar(texto: string, oculta = false): Promise<string> {
-  return new Promise((resolve) => {
-    const rl = createInterface({ input: stdin, output: stdout, terminal: true });
-    if (oculta) {
-      // Muestra el texto de la pregunta pero no lo que se escribe.
-      const rlInterna = rl as unknown as { _writeToOutput: (s: string) => void };
-      let preguntaMostrada = false;
-      rlInterna._writeToOutput = (s: string) => {
-        if (!preguntaMostrada) {
-          stdout.write(s);
-          preguntaMostrada = true;
-        }
-      };
-    }
-    rl.question(texto, (respuesta) => {
-      if (oculta) stdout.write("\n");
-      rl.close();
-      resolve(respuesta);
-    });
-  });
-}
+import { preguntar } from "./consola";
 
 async function main() {
   if (!stdin.isTTY) throw new Error("Ejecuta este script en una terminal interactiva.");

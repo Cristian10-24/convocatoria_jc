@@ -155,3 +155,11 @@ La rama sale de `feature/meta-y-velocidad` (no estaba en main) para no perder la
     firmado que el formulario recibe al abrirse, el borrador de ese correo o la sesión de seguimiento. `iniciadoEn` no
     cuenta porque viene del navegador. La inscripción guarda `prorroga` con la prueba usada. Límite conocido: un pase
     se podría compartir, pero solo permite pasar por las mismas validaciones durante esas horas.
+54. **Copias de seguridad** (`modules/respaldo`). Toda la base, comprimida y cifrada con una clave pública, a un destino
+    externo. La app no puede abrir, leer ni borrar copias. Quedan desactivadas hasta tener sus variables. No es una foto
+    de un instante: con una copia cada 30 minutos se podrían perder hasta 30 minutos de inscripciones.
+55. **La tarea programada no está en el repositorio todavía**: falta crear `vercel.json`, porque el plan gratuito de
+    Vercel solo admite tareas diarias y una de cada 30 minutos puede hacer fallar el despliegue. Se agrega con el plan
+    de pago activo (texto listo en `docs/operacion/copias-de-seguridad.md`).
+56. **Alertas** (`shared/alertas`). La app avisa por correo lo que ella misma ve fallar, sin repetir la misma alerta y sin
+    datos de personas. Si se cae completa no puede avisar: de eso se encarga un monitor externo sobre `/api/salud`.

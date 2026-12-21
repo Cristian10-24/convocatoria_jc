@@ -14,9 +14,12 @@
     "semilla:demo": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/semilla-demo.ts",
     "correo:vista": "tsx --conditions=react-server scripts/correo-vista.ts",
     "correo:prueba": "tsx --conditions=react-server scripts/correo-prueba.ts",
-    "correo:banner": "tsx scripts/correo-banner.ts"
+    "correo:banner": "tsx scripts/correo-banner.ts",
+    "respaldo:claves": "tsx --conditions=react-server scripts/respaldo-claves.ts",
+    "respaldo:restaurar": "tsx --conditions=react-server scripts/respaldo-restaurar.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1178.0",
     "@aws-sdk/client-sesv2": "^3.1178.0",
     "bcryptjs": "^3.0.3",
     "embla-carousel-autoplay": "^8.6.0",

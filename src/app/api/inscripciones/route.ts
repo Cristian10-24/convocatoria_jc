@@ -3,6 +3,7 @@
 // → Turnstile → reglas de negocio y guardado (service.ts). Responde siempre JSON y nunca se guarda en caché.
 // El correo de confirmación sale después de responder (after): nunca demora ni hace fallar la inscripción.
 import { NextResponse } from "next/server";
+import { avisar } from "@/shared/alertas/avisar";
 import { entorno } from "@/shared/config/env";
 import { errorJson, ipCliente, leerCookie, leerCuerpo, mismoOrigen } from "@/shared/http/peticion";
 import { enSegundoPlano } from "@/shared/http/segundoPlano";
@@ -38,7 +39,8 @@ export async function POST(req: Request): Promise<NextResponse> {
 
     const turnstile = await verificarTurnstile(sobre.turnstile, { ip, accion: "inscripcion", idempotencia: sobre.idempotencia });
     if (!turnstile.ok) {
-      if (turnstile.motivo === "config") console.error("[inscripcion] Falta TURNSTILE_SECRET_KEY en producción");
+      const alerta = turnstile.motivo === "config" ? "turnstile_config" : turnstile.motivo === "red" ? "turnstile_red" : null;
+      if (alerta) enSegundoPlano("alerta", () => avisar(alerta));
       return errorJson(403, "verificacion");
     }
 
@@ -54,6 +56,7 @@ export async function POST(req: Request): Promise<NextResponse> {
       if (r.error === "datos_invalidos") return errorJson(400, "datos_invalidos", { errores: r.errores, paso: r.paso });
       // País apagado o con su formulario caído: 503 solo para ese país; el navegador conserva lo escrito.
       if (r.error === "mantenimiento" || r.error === "no_disponible") {
+        if (r.error === "no_disponible") enSegundoPlano("alerta", () => avisar("pais_no_disponible", sobre.pais));
         const res = errorJson(503, r.error);
         res.headers.set("Retry-After", "300");
         return res;
@@ -97,6 +100,7 @@ export async function POST(req: Request): Promise<NextResponse> {
     return NextResponse.json(cuerpoOk, { status: r.yaExistia ? 200 : 201, headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     console.error("[inscripcion] Error al registrar:", e instanceof Error ? e.message : e);
+    enSegundoPlano("alerta", () => avisar("inscripcion_error", e instanceof Error ? e.name : "error"));
     return errorJson(500, "interno");
   }
 }

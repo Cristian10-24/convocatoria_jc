@@ -1,0 +1,39 @@
+# Alertas
+
+Hay dos caminos, y se necesitan los dos.
+
+## 1. La app avisa lo que ella ve
+
+Por correo, a las direcciones de `ALERTAS_CORREO` (requiere las variables de Amazon SES). La misma alerta no se repite antes
+del tiempo indicado, y nunca lleva datos de inscritos.
+
+| Alerta | Se repite cada |
+|---|---|
+| Fallan envíos de inscripciones | 15 min |
+| El formulario de un país no carga | 15 min |
+| Falta la clave de Turnstile, o Cloudflare no responde | 15 min |
+| Fallan correos de confirmación | 60 min |
+| Falló la copia de seguridad, o trae menos inscripciones | 60 min |
+
+Los textos están en `src/shared/alertas/config.ts`.
+
+## 2. Un monitor externo avisa cuando la app no responde
+
+Si se cae Vercel, la base o Amazon SES, la app no puede avisar. Crea una cuenta en un servicio de monitoreo y agrega:
+
+| Dirección | Cada | Alerta si |
+|---|---|---|
+| `https://convocatoria.tocaunavida.org/api/salud` | 1 min, o lo mínimo del plan | no responde 200 dos veces seguidas |
+| `https://convocatoria.tocaunavida.org/` | 5 min | no responde 200 |
+| `https://convocatoria.tocaunavida.org/api/salud/respaldo` | 15 min, con las copias activas | no responde 200 |
+
+Configura el aviso por correo y también al celular, a dos personas. `/api/salud` hace una escritura mínima, así que también
+detecta una base llena o en solo lectura.
+
+## Qué hacer cuando llega una
+
+1. Abre el sitio y `/api/salud` desde el celular, con datos móviles.
+2. Mira el estado de Vercel, MongoDB Atlas y Cloudflare.
+3. Si empezó después de publicar, vuelve a la versión anterior en Vercel (*Deployments → Promote to Production*).
+4. Si va a tardar, pon el país en `mantenimiento`: quien está llenando el formulario conserva sus respuestas.
+5. Al terminar, haz una inscripción de prueba y anota qué pasó.

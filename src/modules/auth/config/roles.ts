@@ -1,6 +1,8 @@
 // Roles del panel y qué puede hacer cada uno. Es la única tabla de permisos: la lógica (permisos.ts) solo la consulta.
 // Datos sensibles (decisión F14 de PLAN.md): poblaciones, ingresos y género. Solo admin ve el detalle individual;
-// los demás roles los ven agregados y se excluyen de su exportación.
+// los demás roles los ven agregados.
+// Exportar datos y enviar correos es solo de administración (decisión de la Fundación, 21 dic. 2026): saca datos
+// personales del sistema o escribe a los postulantes. Coordinación y consulta trabajan dentro del panel.
 
 export const ROLES = ["admin", "coordinador", "lector"] as const;
 export type Rol = (typeof ROLES)[number];
@@ -9,19 +11,20 @@ export const PERMISOS = [
   "ver_panel",
   "ver_inscritos",
   "ver_detalle_sensible",
+  /** Descargar listas de inscritos o de incompletas (Excel o CSV). */
   "exportar",
   "gestionar_usuarios",
   /** Reenviar el correo de confirmación de una inscripción. */
   "reenviar_correos",
-  /** Enviar recordatorios a inscripciones incompletas (de sus países). */
+  /** Enviar recordatorios a inscripciones incompletas. */
   "enviar_recordatorios",
 ] as const;
 export type Permiso = (typeof PERMISOS)[number];
 
 export const PERMISOS_POR_ROL: Record<Rol, readonly Permiso[]> = {
   admin: ["ver_panel", "ver_inscritos", "ver_detalle_sensible", "exportar", "gestionar_usuarios", "reenviar_correos", "enviar_recordatorios"],
-  coordinador: ["ver_panel", "ver_inscritos", "exportar", "enviar_recordatorios"],
-  lector: ["ver_panel", "ver_inscritos", "exportar"],
+  coordinador: ["ver_panel", "ver_inscritos"],
+  lector: ["ver_panel", "ver_inscritos"],
 };
 
 /**

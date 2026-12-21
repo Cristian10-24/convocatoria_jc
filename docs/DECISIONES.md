@@ -101,8 +101,8 @@ La rama sale de `feature/meta-y-velocidad` (no estaba en main) para no perder la
     (`retomar_inscripcion`), que va al primer paso que falta. La ciudad y el resto del formulario se completan de nuevo
     (no se guardan en el borrador). Se registra `inscripcion_retomada` en GA4 y en el seguimiento propio.
 40. **Panel → Incompletas**: permiso `ver_inscritos` (son datos de contacto) y alcance por país. Exportar exige
-    `exportar` y queda en la auditoría. **Enviar recordatorios**: permiso nuevo `enviar_recordatorios` para
-    Administración y Coordinación (de sus países); también queda en la auditoría.
+    `exportar` y queda en la auditoría. **Enviar recordatorios**: permiso `enviar_recordatorios`; también queda en la
+    auditoría. Desde la decisión 52, los dos permisos son solo de Administración.
 41. **Recordatorios**: máximo 2 enviados con éxito por persona; un envío fallido queda registrado pero no cuenta. Nunca
     a quien completó ni a quien pidió la baja. Un registro «tomado» durante el envío evita mandar dos a la vez.
     Sin las variables de SES no se envía nada y el panel lo avisa.
@@ -144,3 +144,9 @@ La rama sale de `feature/meta-y-velocidad` (no estaba en main) para no perder la
     el paso de Datos personales. En el panel de cookies el pie se ordena en el código según el tamaño de pantalla (en
     celular «Aceptar todas», «Guardar», «Solo necesarias»), sin tabindex. Los nombres técnicos de cookies van en
     monoespaciada y sin partirse; las dos claves locales de Meta pasan a filas propias.
+
+## Asegurar la convocatoria, etapa 1 (rama feature/etapa-1-asegurar)
+
+52. **Exportar y enviar correos, solo Administración** (Fundación, 21 dic. 2026). Coordinación y Consulta ven las listas
+    de sus países, pero no descargan archivos ni envían recordatorios. El servidor responde 403 y el panel no muestra
+    los botones. «Copiar mensaje» de WhatsApp sigue disponible: no envía nada por sí solo.

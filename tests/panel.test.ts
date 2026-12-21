@@ -8,6 +8,8 @@ import { reiniciarEntorno } from "@/shared/config/env";
 import { cerrarDb, getDb } from "@/shared/db/mongo";
 import { PAISES } from "@/shared/config/paises";
 import { GET as exportar } from "@/app/api/admin/exportar/route";
+import { GET as exportarIncompletas } from "@/app/api/admin/incompletas/exportar/route";
+import { POST as recordar } from "@/app/api/admin/recordatorios/route";
 import { POST as login } from "@/app/api/auth/login/route";
 import { alcanceDe } from "@/modules/auth/permisos";
 import { COL_AUDITORIA } from "@/modules/auth/repository";
@@ -250,20 +252,41 @@ describe("exportación", () => {
   const pedir = (token: string | undefined, query: string) =>
     exportar(new Request(`http://localhost/api/admin/exportar${query}`, { headers: token ? { cookie: `jc_sesion=${token}`, "x-real-ip": "10.30.1.1" } : {} }));
 
+  const pedirIncompletas = (token: string) =>
+    exportarIncompletas(new Request("http://localhost/api/admin/incompletas/exportar", { headers: { cookie: `jc_sesion=${token}`, "x-real-ip": "10.30.1.1" } }));
+
   it("exige sesión", async () => {
     expect((await pedir(undefined, "?formato=csv")).status).toBe(401);
   });
 
-  it("un coordinador exporta solo su país, sin columnas sensibles, y queda auditado", async () => {
-    const token = await sesionDe("coordinador", ["uy"]);
-    const res = await pedir(token, "?formato=csv&pais=col");
-    expect(res.status).toBe(200);
-    const csv = await res.text();
-    expect(csv.trim().split("\r\n")).toHaveLength(1); // solo encabezados: pidió Colombia, no la ve
-    const todo = await (await pedir(token, "?formato=csv")).text();
-    expect(todo.trim().split("\r\n")).toHaveLength(4);
-    expect(todo).not.toContain("Ingresos");
+  it("solo administración exporta: coordinación y consulta reciben 403 y no queda ninguna descarga auditada", async () => {
+    const descargas = async () => (await getDb()).collection(COL_AUDITORIA).countDocuments({ accion: "exportacion" });
+    const antes = await descargas();
+    for (const rol of ["coordinador", "lector"] as const) {
+      const token = await sesionDe(rol, ["uy"]);
+      for (const res of [await pedir(token, "?formato=csv"), await pedir(token, "?formato=xlsx"), await pedirIncompletas(token)]) {
+        expect(res.status, rol).toBe(403);
+        expect(await res.json()).toEqual({ error: "sin_permiso" });
+      }
+    }
+    expect(await descargas()).toBe(antes);
+  });
 
+  it("solo administración envía recordatorios", async () => {
+    const pedirEnvio = (token: string) =>
+      recordar(new Request("http://localhost/api/admin/recordatorios", {
+        method: "POST", body: JSON.stringify({ ids: ["0123456789abcdef01234567"] }),
+        headers: { host: "localhost", origin: "http://localhost", "content-type": "application/json", cookie: `jc_sesion=${token}`, "x-real-ip": "10.30.1.1" },
+      }));
+    for (const rol of ["coordinador", "lector"] as const) expect((await pedirEnvio(await sesionDe(rol, ["uy"]))).status, rol).toBe(403);
+    expect((await pedirEnvio(await sesionDe("admin"))).status).toBe(200);
+  });
+
+  it("administración filtra por país y la descarga queda auditada con el número de filas", async () => {
+    const token = await sesionDe("admin");
+    const csv = await (await pedir(token, "?formato=csv&pais=uy")).text();
+    expect(csv.trim().split("\r\n")).toHaveLength(4);
+    expect((await pedirIncompletas(token)).status).toBe(200);
     const auditoria = await (await getDb()).collection(COL_AUDITORIA).find({ accion: "exportacion" }).toArray();
     expect(auditoria.some((a) => String(a.detalle).includes("filas=3"))).toBe(true);
   });

@@ -135,7 +135,7 @@ la apertura del 15 de enero (`APERTURA_INSCRIPCIONES` en `src/modules/convocator
 - [ ] `CONVOCATORIA_CONFIG` con el país en `abierta` (sin `cierra` en Uruguay); *Redeploy* hecho.
 - [ ] Textos legales definitivos (sin `[PROVISIONAL]`).
 - [ ] Inscripción de prueba completa desde un celular, con su radicado; aparece en `/admin/inscritos`.
-- [ ] Exportación a Excel probada con un usuario de cada rol.
+- [ ] Exportación a Excel probada con Administración, y rechazada con Coordinación y Consulta.
 - [ ] Prueba de carga contra un **preview** con la base de pruebas (no contra producción).
 - [ ] `robots.txt` y `sitemap.xml` con el dominio definitivo.
 
@@ -144,10 +144,11 @@ la apertura del 15 de enero (`APERTURA_INSCRIPCIONES` en `src/modules/convocator
 | Rol | Países | Detalle sensible (género, poblaciones, ingresos) | Exporta | Gestiona usuarios |
 |---|---|---|---|---|
 | Administración | todos | sí | sí (con esas columnas) | sí |
-| Coordinación de país | solo los asignados (sin países = no ve nada) | no (solo agregado) | sí, sin esas columnas | no |
-| Consulta | todos | no (solo agregado) | sí, sin esas columnas | no |
+| Coordinación de país | solo los asignados (sin países = no ve nada) | no (solo agregado) | no | no |
+| Consulta | solo los asignados (sin países = no ve nada) | no (solo agregado) | no | no |
 
-El alcance se aplica en el servidor en cada consulta y cada exportación queda registrada en `auth_auditoria`.
+El alcance se aplica en el servidor en cada consulta y cada exportación queda registrada en `auth_auditoria`. Solo Administración envía
+recordatorios y reenvía correos.
 
 ## Arquitectura
 

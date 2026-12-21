@@ -2,6 +2,7 @@
 
 // Tabla de incompletas con selección, envío de recordatorios y copia del mensaje de WhatsApp. El servidor vuelve a
 // revisar todo (permiso, alcance, máximo de recordatorios, completadas y bajas).
+import { Check, Copy, LoaderCircle, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -50,35 +51,36 @@ export default function AccionesIncompletas({ filas, puedeEnviar }: { filas: Fil
   };
 
   return (
-    <section className="caja t-caja ancha" aria-labelledby="t-lista-inc">
-      <div className="d-correo-acciones">
+    <section className="caja tb-caja" aria-labelledby="t-lista-inc">
+      <div className="tb-cab">
         <h2 id="t-lista-inc" className="h-caja">{filas.length === 1 ? "1 persona" : `${filas.length} personas`}</h2>
         {puedeEnviar ? (
           <button id="enviar_recordatorios" type="button" className="btn btn-primario" onClick={() => void enviar()} disabled={enviando || !elegidas.size}>
+            {enviando ? <LoaderCircle className="giro" /> : <Send />}
             {enviando ? "Enviando…" : `Enviar recordatorio (${elegidas.size})`}
           </button>
         ) : null}
-        <p role="status" aria-live="polite">{mensaje}</p>
-      </div>
-      {filas.length === 0 ? <p className="t-vacio">No hay inscripciones incompletas con estos filtros.</p> : (
+        </div>
+      <p role="status" aria-live="polite" className="tb-mensaje">{mensaje}</p>
+      {filas.length === 0 ? <p className="t-vacio tb-vacio">No hay inscripciones incompletas con estos filtros.</p> : (
         <div className="tbl-marco" role="region" aria-labelledby="t-lista-inc" tabIndex={0}>
-          <table className="tbl">
+          <table className="tbl tb">
             <thead>
               <tr>
                 {puedeEnviar ? <th scope="col"><input type="checkbox" aria-label="Elegir todas las que pueden recibir recordatorio" checked={recordables.length > 0 && elegidas.size === recordables.length} onChange={todas} /></th> : null}
-                <th scope="col">Nombre</th><th scope="col">Correo</th><th scope="col">WhatsApp</th><th scope="col">País</th><th scope="col">Último paso</th>
-                <th scope="col">Última actividad</th><th scope="col">Campaña</th><th scope="col">Recordatorios</th><th scope="col">WhatsApp manual</th>
+                <th scope="col">Nombre y correo</th><th scope="col">WhatsApp</th><th scope="col">País</th><th scope="col">Último paso</th>
+                <th scope="col">Última actividad</th><th scope="col">Campaña</th><th scope="col">Recordatorios</th><th scope="col"><span className="solo-lector">Mensaje de WhatsApp</span></th>
               </tr>
             </thead>
             <tbody>
               {filas.map((f) => (
                 <tr key={f.id}>
-                  {puedeEnviar ? <td><input type="checkbox" aria-label={`Elegir a ${f.nombre}`} disabled={!f.puedeRecordar} checked={elegidas.has(f.id)} onChange={() => alternar(f.id)} /></td> : null}
-                  <td>{f.nombre}{f.pendiente ? <span className="chip mini c-info" style={{ marginLeft: 6 }}>pendiente</span> : null}</td>
-                  <td>{f.correo}</td><td className="i-num">{f.whatsapp || "—"}</td><td>{f.pais}</td><td>{f.paso}</td>
-                  <td className="i-num">{f.actividad}</td><td>{f.campana}</td>
-                  <td className="i-num">{f.noRecordar ? "No quiere" : f.recordatorios}</td>
-                  <td><button type="button" className="btn btn-borde btn-sm" onClick={() => void copiar(f)}>{copiada === f.id ? "Copiado" : "Copiar mensaje"}</button></td>
+                  {puedeEnviar ? <td className="tb-marca"><input type="checkbox" aria-label={`Elegir a ${f.nombre}`} disabled={!f.puedeRecordar} checked={elegidas.has(f.id)} onChange={() => alternar(f.id)} /></td> : null}
+                  <td className="tb-pri"><b>{f.nombre}</b>{f.pendiente ? <span className="chip mini c-info" style={{ marginLeft: 6 }}>pendiente</span> : null}<span className="sub-celda">{f.correo}</span></td>
+                  <td className="i-num">{f.whatsapp || "—"}</td><td>{f.pais}</td><td><span className="tb-et">Último paso: </span>{f.paso}</td>
+                  <td className="i-num"><span className="tb-et">Última actividad: </span>{f.actividad}</td><td><span className="tb-et">Campaña: </span>{f.campana}</td>
+                  <td className="i-num"><span className="tb-et">Recordatorios: </span>{f.noRecordar ? "No quiere" : f.recordatorios}</td>
+                  <td><button type="button" className="btn btn-texto" onClick={() => void copiar(f)}>{copiada === f.id ? <Check /> : <Copy />}{copiada === f.id ? "Copiado" : "Copiar mensaje"}</button></td>
                 </tr>
               ))}
             </tbody>

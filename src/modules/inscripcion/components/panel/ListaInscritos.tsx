@@ -1,16 +1,17 @@
-// Lista de inscritos (diseño 2027: AdminInscritos, AdminInscritosFiltrados): paginada en el servidor, con búsqueda,
+// Lista de inscritos (rediseño del panel, dic. 2026): paginada en el servidor, con búsqueda,
 // filtros en la URL y exportación con esos mismos filtros. El alcance por país se aplica en cada consulta.
+import { ChevronLeft, ChevronRight, Search, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { NOMBRE_PAIS } from "@/shared/config/paises";
-import Icono from "@/shared/ui/Icono";
+import FiltrosUrl from "@/shared/ui/panel/FiltrosUrl";
+import MenuExportar from "@/shared/ui/panel/MenuExportar";
 import RefrescoAutomatico from "@/shared/ui/RefrescoAutomatico";
 import { ALERTAS } from "../../config/alertas";
 import { TEXTO_FILTRO_ALERTA, TEXTOS_PANEL as T, TAM_PAGINA, ZONAS } from "../../config/panel";
-import { CONFIG_PAISES } from "../../config/paises";
 import { listarInscritos } from "../../panel/consultas";
 import { aQuery, hayFiltros, type AlcancePanel, type Filtros } from "../../panel/filtros";
 import { nombreCiudad, nombreSede, nombreTipoDocumento, textoAlerta } from "../../panel/presentacion";
-import FiltrosInscritos from "./FiltrosInscritos";
+import { campoCiudad, campoPais, campoSede, camposFecha } from "./camposFiltro";
 import "./tablero.css";
 import "./inscritos.css";
 
@@ -19,7 +20,6 @@ const formato = new Intl.NumberFormat("es", { useGrouping: "always" });
 // Cada fila en la hora de su país.
 const fecha = (iso: string, zona: string) =>
   new Intl.DateTimeFormat("es", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: zona }).format(new Date(iso));
-const ORDEN_TEXTO = { recientes: "más recientes", antiguos: "más antiguos", apellido: "apellido (A–Z)" } as const;
 
 type Props = { alcance: AlcancePanel; filtros: Filtros; puedeExportar: boolean };
 
@@ -29,8 +29,6 @@ export default async function ListaInscritos({ alcance, filtros, puedeExportar }
     const q = aQuery({ ...filtros, pagina: 1 });
     return `/api/admin/exportar${q ? `${q}&` : "?"}formato=${tipo}`;
   };
-  const sedes = alcance.paises.flatMap((p) => CONFIG_PAISES[p].sedes.map((s) => ({ pais: p, id: s.id, nombre: s.nombre })));
-  const ciudades = [...new Set(alcance.paises.flatMap((p) => CONFIG_PAISES[p].sedes.flatMap((s) => s.ciudades)))].sort((a, b) => a.localeCompare(b, "es"));
   const alertas = [
     { id: "con", nombre: TEXTO_FILTRO_ALERTA.con },
     { id: "sin", nombre: TEXTO_FILTRO_ALERTA.sin },
@@ -48,105 +46,90 @@ export default async function ListaInscritos({ alcance, filtros, puedeExportar }
           <h1>{T.inscritos}</h1>
           <p>{T.actualizado}</p>
         </div>
-        {puedeExportar && total > 0 ? (
-          <div className="i-exportar">
-            <a className="btn btn-primario" href={exportar("xlsx")} download>
-              <Icono nombre="descargar" />
-              {T.exportarExcel}
-            </a>
-            <a className="btn btn-borde" href={exportar("csv")} download>{T.exportarCsv}</a>
-          </div>
-        ) : null}
+        {puedeExportar && total > 0 ? <MenuExportar excel={exportar("xlsx")} csv={exportar("csv")} /> : null}
       </div>
 
-      <FiltrosInscritos paises={alcance.paises.map((p) => ({ id: p, nombre: NOMBRE_PAIS[p] }))} sedes={sedes} ciudades={ciudades} alertas={alertas}
-        valores={{ q: filtros.q, pais: filtros.pais, sede: filtros.sede, ciudad: filtros.ciudad, vive: filtros.vive, desde: filtros.desde, hasta: filtros.hasta, menor: filtros.menor, alerta: filtros.alerta, orden: filtros.orden }}
-        hayFiltros={filtrado} />
+      <FiltrosUrl accion="/admin/inscritos" cuenta={total} unidad={["inscrito", "inscritos"]}
+        busca={{ nombre: "q", placeholder: "Nombre, documento, correo o número" }}
+        orden={{ nombre: "orden", defecto: "recientes", opciones: [{ id: "recientes", nombre: "Más recientes" }, { id: "antiguos", nombre: "Más antiguos" }, { id: "apellido", nombre: "Apellido (A–Z)" }] }}
+        valores={{ q: filtros.q, pais: filtros.pais, sede: filtros.sede, ciudad: filtros.ciudad, vive: filtros.vive, desde: filtros.desde, hasta: filtros.hasta, menor: filtros.menor, alerta: filtros.alerta, orden: filtros.orden === "recientes" ? undefined : filtros.orden }}
+        grupos={[
+          { titulo: "Lugar", campos: [campoPais(alcance), campoSede(alcance), campoCiudad(alcance), { nombre: "vive", etiqueta: "Dónde vive", tipo: "lista", opciones: [{ id: "sede", nombre: "En la ciudad sede" }, { id: "otra", nombre: "En otra ciudad" }] }] },
+          { titulo: "Fecha de inscripción", campos: camposFecha() },
+          { titulo: "Persona", campos: [{ nombre: "menor", etiqueta: "Edad", tipo: "lista", opciones: [{ id: "si", nombre: "Menores de edad" }, { id: "no", nombre: "Mayores de edad" }] }, { nombre: "alerta", etiqueta: "Alertas", tipo: "lista", opciones: alertas }] },
+        ]} />
 
-      <div className="i-resumen" role="status">
-        <span>
-          <b>{formato.format(total)}</b> {total === 1 ? "inscrito" : "inscritos"}
-          {filtrado ? " con estos filtros" : ""}
-          {paginas > 1 ? ` · página ${pagina} de ${paginas} · ${TAM_PAGINA} por página` : ""}
-        </span>
-        <span>Orden: {ORDEN_TEXTO[filtros.orden]}</span>
-      </div>
-
-      {filas.length === 0 ? (
-        <div className="caja estado vacio">
-          <Icono nombre="documento" />
-          <h2 className="h-caja">{filtrado ? "Ninguna inscripción coincide" : "Todavía no hay inscripciones"}</h2>
-          <p className="t-vacio">{filtrado ? "Prueba con menos filtros o limpia la búsqueda." : "Cuando alguien se inscriba en tus países, aparecerá aquí."}</p>
-          {filtrado ? <Link className="btn btn-borde btn-sm" href="/admin/inscritos">Limpiar filtros</Link> : null}
+      <section className="caja tb-caja" aria-label="Lista de inscritos">
+        <div className="tb-cab" role="status">
+          <b>{formato.format(total)} {total === 1 ? "inscrito" : "inscritos"}{filtrado ? " con estos filtros" : ""}</b>
         </div>
-      ) : (
-        <div className="caja i-tabla">
-          <div className="tbl-marco" tabIndex={0} role="region" aria-label="Lista de inscritos">
-            <table className="tbl">
+        {filas.length === 0 ? (
+          <div className="estado">
+            <Search />
+            <h2 className="h-caja">{filtrado ? "Nada coincide con tu búsqueda" : "Todavía no hay inscripciones"}</h2>
+            <p className="t-vacio">{filtrado ? "Prueba con menos filtros o con otra palabra." : "Cuando alguien se inscriba en tus países, aparecerá aquí."}</p>
+            {filtrado ? <Link className="btn btn-borde" href="/admin/inscritos">Limpiar todo</Link> : null}
+          </div>
+        ) : (
+          <div className="tbl-marco" tabIndex={0} role="region" aria-label="Tabla de inscritos">
+            <table className="tbl tb">
               <thead>
                 <tr>
                   <th scope="col">Nombre</th>
                   <th scope="col">Documento</th>
-                  <th scope="col">País · sede</th>
-                  <th scope="col">Ciudad</th>
+                  <th scope="col">País y sede</th>
+                  <th scope="col">Vive en</th>
                   <th scope="col">Edad</th>
                   <th scope="col">Inscripción</th>
                   <th scope="col">Alertas</th>
+                  <th scope="col"><span className="solo-lector">Abrir</span></th>
                 </tr>
               </thead>
               <tbody>
                 {filas.map((f) => (
                   <tr key={f.id}>
-                    <td className="i-nombre">
+                    <td className="tb-pri">
                       <Link className="enlace-fila" href={`/admin/inscritos/${f.id}`}>{f.apellidos}, {f.nombres}</Link>
                       <span className="sub-celda">{f.radicado}</span>
                     </td>
-                    <td>
+                    <td className="i-num">
                       {f.documento}
                       <span className="sub-celda">{nombreTipoDocumento(f.pais, f.tipoDocumento)}</span>
                     </td>
                     <td>{NOMBRE_PAIS[f.pais]} · {f.sede ? nombreSede(f.pais, f.sede) : "sin sede"}</td>
                     <td>
-                      <span className="i-ciudad">
-                        {nombreCiudad(f)} <span className={f.enSede ? "chip mini t-sede" : "chip mini t-otra"}>{f.enSede ? "sede" : "otra ciudad"}</span>
-                      </span>
+                      <span className="tb-et">Vive en: </span>{nombreCiudad(f)}
+                      {f.enSede ? null : <span className="sub-celda">otra ciudad</span>}
                     </td>
                     <td className="i-num">
-                      {f.edad} {f.menor ? <span className="chip mini c-info">menor</span> : null}
+                      {f.edad}<span className="tb-et"> años</span>{f.menor ? <span className="i-menor"> · menor</span> : null}
                     </td>
                     <td className="i-num">{fecha(f.creadoEn, ZONAS[f.pais].iana)}</td>
-                    <td>
-                      <span className="i-alertas">
-                        {f.alertas.map((a) => (
-                          <span key={a} className="i-alerta">{textoAlerta(a).split(" (")[0]}</span>
-                        ))}
-                      </span>
+                    <td className={f.alertas.length ? undefined : "tb-nada"}>
+                      {f.alertas.length ? <span className="i-alertas"><TriangleAlert />{f.alertas.map((a) => textoAlerta(a).split(" (")[0]).join(", ")}</span> : null}
+                    </td>
+                    <td className="tb-fin">
+                      <Link className="btn-ico" href={`/admin/inscritos/${f.id}`} aria-label={`Abrir la ficha de ${f.nombres} ${f.apellidos}`} title="Abrir la ficha" prefetch={false}><ChevronRight /></Link>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </div>
-      )}
-
-      {total > 0 ? (
-        <nav className="i-paginas" aria-label="Páginas">
-          <span>Mostrando {formato.format(desde)}–{formato.format(hasta)} de {formato.format(total)}</span>
-          <span className="i-paginas-b">
-            {pagina > 1 ? (
-              <Link className="btn btn-borde btn-sm" href={`/admin/inscritos${aQuery(filtros, { pagina: pagina - 1 })}`}>{T.anterior}</Link>
-            ) : (
-              <span className="btn btn-sm" aria-disabled="true">{T.anterior}</span>
-            )}
-            {pagina < paginas ? (
-              <Link className="btn btn-borde btn-sm" href={`/admin/inscritos${aQuery(filtros, { pagina: pagina + 1 })}`}>{T.siguiente}</Link>
-            ) : (
-              <span className="btn btn-sm" aria-disabled="true">{T.siguiente}</span>
-            )}
-          </span>
-        </nav>
-      ) : null}
+        )}
+        {total > 0 ? (
+          <nav className="tb-pie" aria-label="Páginas">
+            <span>{formato.format(desde)} a {formato.format(hasta)} de {formato.format(total)}</span>
+            <span className="tb-paginas">
+              <span>Página {formato.format(pagina)} de {formato.format(paginas)}</span>
+              {pagina > 1 ? <Link className="btn-ico" href={`/admin/inscritos${aQuery(filtros, { pagina: pagina - 1 })}`} aria-label="Página anterior" title="Página anterior"><ChevronLeft /></Link>
+                : <span className="btn-ico" aria-hidden="true"><ChevronLeft /></span>}
+              {pagina < paginas ? <Link className="btn-ico" href={`/admin/inscritos${aQuery(filtros, { pagina: pagina + 1 })}`} aria-label="Página siguiente" title="Página siguiente"><ChevronRight /></Link>
+                : <span className="btn-ico" aria-hidden="true"><ChevronRight /></span>}
+            </span>
+          </nav>
+        ) : null}
+      </section>
     </>
   );
 }

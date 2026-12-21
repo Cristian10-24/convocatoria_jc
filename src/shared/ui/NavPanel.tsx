@@ -1,23 +1,46 @@
 "use client";
-// Navegación del panel: pestañas del diseño 2027; marca la sección actual.
+// Navegación del panel: secciones con icono y, en la sección abierta, sus páginas. Se usa en el menú lateral y en el
+// del celular. Con el menú contraído (CSS) queda solo el icono; el texto sigue disponible para lectores de pantalla.
+import { House, UserCog, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+const ICONOS = { inicio: House, inscritos: Users, usuarios: UserCog } satisfies Record<string, LucideIcon>;
 export type EnlacePanel = { href: string; texto: string };
+export type SeccionPanel = EnlacePanel & { icono: keyof typeof ICONOS; paginas?: EnlacePanel[] };
 
-export default function NavPanel({ enlaces }: { enlaces: EnlacePanel[] }) {
-  const ruta = usePathname();
-  // La sección activa es la del enlace más largo que coincide (así /admin no queda activo en /admin/inscritos).
-  const activo = enlaces
-    .filter((e) => ruta === e.href || ruta.startsWith(`${e.href}/`))
-    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+/** Página actual: la del enlace más largo que coincide (así /admin no queda activo en /admin/inscritos). */
+export function paginaActual(ruta: string, secciones: SeccionPanel[]): { seccion?: SeccionPanel; href?: string } {
+  const todas = secciones.flatMap((s) => [s, ...(s.paginas ?? [])].map((e) => ({ seccion: s, href: e.href })));
+  return todas.filter((e) => ruta === e.href || ruta.startsWith(`${e.href}/`)).sort((a, b) => b.href.length - a.href.length)[0] ?? {};
+}
+
+export default function NavPanel({ secciones, alElegir }: { secciones: SeccionPanel[]; alElegir?: (conPaginas: boolean) => void }) {
+  const actual = paginaActual(usePathname(), secciones);
   return (
     <nav className="marco-nav" aria-label="Secciones del panel">
-      {enlaces.map((e) => (
-        <Link key={e.href} href={e.href} className={e.href === activo ? "tab is-on" : "tab"} aria-current={e.href === activo ? "page" : undefined}>
-          {e.texto}
-        </Link>
-      ))}
+      {secciones.map((s) => {
+        const Icono = ICONOS[s.icono];
+        const activa = actual.seccion?.href === s.href;
+        return (
+          <div key={s.href}>
+            <Link href={s.href} title={s.texto} className={activa ? "marco-item is-on" : "marco-item"} onClick={() => alElegir?.(Boolean(s.paginas))}
+              aria-current={activa && !s.paginas ? "page" : undefined}>
+              <Icono /><span className="marco-texto">{s.texto}</span>
+            </Link>
+            {activa && s.paginas ? (
+              <div className="marco-sub">
+                {s.paginas.map((p) => (
+                  <Link key={p.href} href={p.href} className={p.href === actual.href ? "is-on" : undefined} aria-current={p.href === actual.href ? "page" : undefined}
+                    onClick={() => alElegir?.(false)}>
+                    {p.texto}
+                  </Link>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
     </nav>
   );
 }

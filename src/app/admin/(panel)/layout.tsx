@@ -1,7 +1,10 @@
 // Marco de todas las páginas del panel (menos el login). Sin sesión redirige al login.
 // Cada página vuelve a exigir la sesión y su permiso: el layout no siempre se re-ejecuta al navegar entre páginas.
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import MarcoPanel from "@/shared/ui/MarcoPanel";
+import type { SeccionPanel } from "@/shared/ui/NavPanel";
+import { COOKIE_MENU, COOKIE_TEMA, leerTema } from "@/shared/ui/panel/preferencias";
 import { NOMBRE_ROL } from "@/modules/auth/config/roles";
 import BotonSalir from "@/modules/auth/components/BotonSalir";
 import { puede } from "@/modules/auth/permisos";
@@ -11,15 +14,22 @@ export const metadata: Metadata = { title: "Panel · Jóvenes creaTIvos", robots
 
 export default async function LayoutPanel({ children }: { children: React.ReactNode }) {
   const u = await exigirPagina("ver_panel");
-  const enlaces = [
-    { href: "/admin", texto: "Tablero" },
-    { href: "/admin/inscritos", texto: "Inscritos" },
-    { href: "/admin/embudo", texto: "Embudo" },
-    { href: "/admin/incompletas", texto: "Incompletas" },
-    ...(puede(u.rol, "gestionar_usuarios") ? [{ href: "/admin/usuarios", texto: "Usuarios" }] : []),
+  const galletas = await cookies();
+  const secciones: SeccionPanel[] = [
+    { href: "/admin", texto: "Inicio", icono: "inicio" },
+    {
+      href: "/admin/inscritos", texto: "Inscritos", icono: "inscritos",
+      paginas: [
+        { href: "/admin/inscritos", texto: "Todos" },
+        { href: "/admin/incompletas", texto: "Incompletas" },
+        { href: "/admin/embudo", texto: "Embudo" },
+      ],
+    },
+    ...(puede(u.rol, "gestionar_usuarios") ? [{ href: "/admin/usuarios", texto: "Usuarios", icono: "usuarios" as const }] : []),
   ];
   return (
-    <MarcoPanel enlaces={enlaces} nombre={u.nombre} rol={NOMBRE_ROL[u.rol]} acciones={<BotonSalir />}>
+    <MarcoPanel secciones={secciones} nombre={u.nombre} rol={NOMBRE_ROL[u.rol]} salir={<BotonSalir />}
+      temaInicial={leerTema(galletas.get(COOKIE_TEMA)?.value)} contraidoInicial={galletas.get(COOKIE_MENU)?.value === "contraido"}>
       {children}
     </MarcoPanel>
   );

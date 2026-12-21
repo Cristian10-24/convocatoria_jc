@@ -5,16 +5,5 @@ import { exigirPagina } from "@/modules/auth/servidor";
 
 export default async function Page() {
   const u = await exigirPagina("gestionar_usuarios");
-  const usuarios = await listarUsuarios();
-  return (
-    <div className="u-pagina">
-      <div className="t-cab">
-        <div>
-          <h1>Usuarios</h1>
-          <p>Quién puede entrar al panel y qué ve cada uno. Solo administración ve esta sección.</p>
-        </div>
-      </div>
-      <GestionUsuarios usuarios={usuarios} yo={u.id} />
-    </div>
-  );
+  return <GestionUsuarios usuarios={await listarUsuarios()} yo={u.id} />;
 }

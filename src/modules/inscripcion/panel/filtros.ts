@@ -64,7 +64,7 @@ export function aQuery(f: Filtros, cambios: Partial<Record<keyof Filtros, string
 
 /** ¿Hay algún filtro activo (aparte de orden y página)? */
 export function hayFiltros(f: Filtros): boolean {
-  return [f.pais, f.sede, f.ciudad, f.desde, f.hasta, f.menor, f.alerta, f.q].some((v) => v !== undefined);
+  return [f.pais, f.sede, f.ciudad, f.desde, f.hasta, f.menor, f.vive, f.alerta, f.q].some((v) => v !== undefined);
 }
 
 /** Alcance que el panel recibe de la sesión (lo arma el módulo auth; aquí solo se describe su forma). */

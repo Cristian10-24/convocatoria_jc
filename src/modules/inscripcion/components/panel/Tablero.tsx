@@ -1,17 +1,17 @@
 // Tablero (diseño 2027: Admin, AdminTableroMovil, AdminCoordTablero): cifras clave y gráficas de las inscripciones
 // dentro del alcance del usuario. Los datos sensibles (género, poblaciones, ingresos) se muestran solo sumados: así
 // los puede ver cualquier rol.
+import { CircleAlert, Info, ShieldCheck } from "lucide-react";
 import { entorno } from "@/shared/config/env";
 import { NOMBRE_PAIS } from "@/shared/config/paises";
-import Icono from "@/shared/ui/Icono";
+import FiltrosUrl from "@/shared/ui/panel/FiltrosUrl";
 import RefrescoAutomatico from "@/shared/ui/RefrescoAutomatico";
 import { TEXTOS_PANEL as T, ZONAS } from "../../config/panel";
-import { CONFIG_PAISES } from "../../config/paises";
 import { contarCorreosSinEnviar } from "../../correo/service";
 import { estadisticas, paisesConsultados } from "../../panel/consultas";
-import { hayFiltros, type AlcancePanel, type Filtros } from "../../panel/filtros";
+import type { AlcancePanel, Filtros } from "../../panel/filtros";
 import { seriesTablero } from "../../panel/tablero";
-import FiltrosTablero from "./FiltrosTablero";
+import { campoCiudad, campoPais, campoSede, camposFecha } from "./camposFiltro";
 import { GraficaDias, ListaBarras, Ranking, SedeVsOtra } from "./Graficas";
 import MapaCalor from "./MapaCalor";
 import "./tablero.css";
@@ -37,8 +37,6 @@ export default async function Tablero({ alcance, filtros }: { alcance: AlcancePa
   const nombres = paises.map((p) => NOMBRE_PAIS[p]);
   const ambito = alcance.paises.length === 0 ? "Sin países asignados" : unir(nombres) || "—";
   const zona = CIUDAD_ZONA[e.zona] ?? (paises.length === 1 ? ZONAS[paises[0]!].iana : e.zona);
-  const sedes = alcance.paises.flatMap((p) => CONFIG_PAISES[p].sedes.map((s) => ({ pais: p, id: s.id, nombre: s.nombre })));
-  const ciudades = [...new Set(alcance.paises.flatMap((p) => CONFIG_PAISES[p].sedes.flatMap((s) => s.ciudades)))].sort((a, b) => a.localeCompare(b, "es"));
   const varios = new Set(e.porPais.map((p) => p.id)).size > 1;
 
   return (
@@ -51,8 +49,12 @@ export default async function Tablero({ alcance, filtros }: { alcance: AlcancePa
         </div>
       </div>
 
-      <FiltrosTablero accion="/admin" paises={alcance.paises.map((p) => ({ id: p, nombre: NOMBRE_PAIS[p] }))} sedes={sedes} ciudades={ciudades}
-        valores={{ pais: filtros.pais, sede: filtros.sede, ciudad: filtros.ciudad, desde: filtros.desde, hasta: filtros.hasta }} hayFiltros={hayFiltros(filtros)} />
+      <FiltrosUrl accion="/admin" cuenta={e.total} unidad={["inscrito", "inscritos"]}
+        valores={{ pais: filtros.pais, sede: filtros.sede, ciudad: filtros.ciudad, desde: filtros.desde, hasta: filtros.hasta }}
+        grupos={[
+          { titulo: "Lugar", campos: [campoPais(alcance), campoSede(alcance), campoCiudad(alcance)] },
+          { titulo: "Fecha de inscripción", campos: camposFecha() },
+        ]} />
 
       <div className="t-kpis">
         <div className="kpi oscuro">
@@ -84,7 +86,7 @@ export default async function Tablero({ alcance, filtros }: { alcance: AlcancePa
 
       {/* Correos de confirmación sin enviar (de los países consultados): el detalle de cada inscrito permite reenviarlo. */}
       <p className={correos.fallidos ? "t-correos con-fallos" : "t-correos"} role="status">
-        <Icono nombre={correos.fallidos ? "alerta" : "info"} />
+        {correos.fallidos ? <CircleAlert /> : <Info />}
         <span>
           <b>Correos de confirmación:</b> {formato.format(correos.fallidos)} {correos.fallidos === 1 ? "fallido" : "fallidos"} ·{" "}
           {formato.format(correos.pendientes)} {correos.pendientes === 1 ? "pendiente" : "pendientes"}
@@ -93,7 +95,7 @@ export default async function Tablero({ alcance, filtros }: { alcance: AlcancePa
 
       {e.total === 0 ? (
         <div className="caja estado vacio">
-          <Icono nombre="info" />
+          <Info />
           <p className="t-vacio">{T.sinDatos}</p>
         </div>
       ) : (
@@ -124,7 +126,7 @@ export default async function Tablero({ alcance, filtros }: { alcance: AlcancePa
           <section className="t-seccion" aria-labelledby="s-perfil">
             <h2 id="s-perfil">Perfil</h2>
             <p className="t-nota-sensible">
-              <Icono nombre="escudo" />
+              <ShieldCheck />
               Género, poblaciones e ingresos se muestran solo sumados. El detalle por persona es exclusivo de administración.
             </p>
             <div className="t-rejilla">

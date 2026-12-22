@@ -26,7 +26,7 @@ export const TAM_PAGINA = 50;
 export const MAX_EXPORTACION = 50_000;
 
 export const TEXTOS_PANEL = {
-  tablero: "Tablero",
+  tablero: "Inicio",
   inscritos: "Inscritos",
   usuarios: "Usuarios",
   total: "Inscritos",

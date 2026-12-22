@@ -1,15 +1,5 @@
 /* Tablero del panel (diseño 2027: Admin, AdminTableroMovil, AdminCoordTablero). Usa el sistema `.ad`.
    Las gráficas son HTML y SVG sin librerías: listas con barras finas, barras apiladas, mapa de calor y la serie diaria. */
-.ad .t-filtros { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
-.ad .t-filtros .f-pais { flex: 1 1 340px; }
-.ad .t-filtros .f-corto { flex: 1 1 160px; }
-.ad .t-filtros .f-fecha { flex: 1 1 150px; }
-.ad .t-filtros fieldset.campo { border: 0; padding: 0; margin: 0; min-width: 0; }
-.ad .t-filtros fieldset.campo > legend { padding: 0; margin-bottom: 10px; }
-.ad .t-filtros .seg-grupo { display: flex; flex-wrap: wrap; gap: 6px; border: 0; padding: 0; margin: 0; }
-.ad .t-filtros .op.seg { min-height: 46px; padding: 8px 14px; font-size: 15px; }
-.ad .t-filtros .op.seg.is-sel { padding: 7px 13px; }
-.ad .t-filtros .t-limpiar { align-self: center; font-size: 15px; }
 .ad .t-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 16px; }
 .ad .kpi b { font-size: 14px; font-weight: 600; }
 .ad .kpi strong { font-size: 40px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1; }
@@ -21,7 +11,7 @@
 .ad .t-caja.ancha { gap: 16px; }
 .ad .t-caja-cab { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
 .ad .t-nota-sensible { display: flex; gap: 10px; align-items: center; font-size: 14px; color: var(--texto-suave); }
-.ad .t-nota-sensible svg.i { width: 18px; height: 18px; }
+.ad.marco .t-nota-sensible svg.lucide { width: 18px; height: 18px; }
 .ad .t-vacio { margin: 0; font-size: 14px; color: var(--texto-suave); }
 
 /* Lista con barras: etiqueta, cifra y porcentaje; la barra es relativa al valor más alto. */
@@ -85,17 +75,19 @@
 
 @media (max-width: 760px) {
   .ad .kpi strong { font-size: 34px; }
+  .ad .t-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .ad .t-kpis .kpi { padding: 16px; justify-content: space-between; }
+  .ad .t-kpis .kpi.oscuro:nth-last-child(odd) { grid-column: 1 / -1; }
 }
 
 /* Contador de correos de confirmación sin enviar (tablero) y estado del correo (detalle). */
 .ad .t-correos { display: flex; gap: 10px; align-items: center; margin: 0; font-size: 14px; color: var(--texto-suave); }
-.ad .t-correos svg.i { width: 18px; height: 18px; flex: none; }
+.ad.marco .t-correos svg.lucide { width: 18px; height: 18px; flex: none; }
 .ad .t-correos.con-fallos { color: var(--naranja-hover); }
 .ad .d-correo-acciones { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .ad .d-correo-acciones p { margin: 0; font-size: 14px; color: var(--texto-suave); }
 
 /* Embudo del formulario. */
-.ad .e-filtros { padding: 16px; }
-.ad .e-filtros select, .ad .e-filtros input { display: block; width: 100%; min-height: 44px; margin-top: 6px; font: inherit; }
 .ad .e-tabla .e-barra { width: 30%; min-width: 120px; }
+.ad .e-tabla .e-barra .b-pista { display: block; }
 .ad .e-tabla .e-alto { color: var(--naranja-hover); font-weight: 700; }

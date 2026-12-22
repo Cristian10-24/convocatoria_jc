@@ -1,8 +1,8 @@
-// Detalle de una inscripción (diseño 2027: AdminDetalle y AdminCoordDetalle). Quien no es admin ve los datos
+// Detalle de una inscripción. Quien no es admin ve los datos
 // sensibles como "reservado" (decisión F14). Al final, los consentimientos: qué aceptó, versión del texto y fecha.
+import { ArrowLeft, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { NOMBRE_PAIS } from "@/shared/config/paises";
-import Icono from "@/shared/ui/Icono";
 import { TEXTOS_PANEL as T, ZONAS } from "../../config/panel";
 import { viveEnSede } from "../../panel/consultas";
 import { filasConsentimiento, nombreCompleto, seccionesDetalle, type EstadoConsentimiento } from "../../panel/presentacion";
@@ -47,7 +47,7 @@ export default function DetalleInscrito({ doc, verSensibles, correos, puedeReenv
   return (
     <>
       <Link className="d-volver" href="/admin/inscritos">
-        <Icono nombre="flecha-atras" />
+        <ArrowLeft />
         {T.volver}
       </Link>
       <div className="t-cab">
@@ -66,7 +66,7 @@ export default function DetalleInscrito({ doc, verSensibles, correos, puedeReenv
 
       {n ? (
         <div className="d-alerta" role="note">
-          <Icono nombre="alerta" />
+          <TriangleAlert />
           <div>
             <b>{n === 1 ? "Alerta:" : "Alertas:"}</b>
             <ul>

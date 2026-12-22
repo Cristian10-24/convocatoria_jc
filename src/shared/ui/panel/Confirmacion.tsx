@@ -1,0 +1,44 @@
+"use client";
+// Confirmación de una acción del panel (en lugar de window.confirm). El foco empieza en «Volver», la opción segura.
+// Mientras se guarda no se puede cerrar ni tocar dos veces.
+import { LoaderCircle } from "lucide-react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
+
+type Props = {
+  titulo: string;
+  texto: string;
+  boton: string;
+  icono: ReactNode;
+  peligro?: boolean;
+  ocupado?: boolean;
+  error?: string;
+  alConfirmar: () => void;
+  alCerrar: () => void;
+};
+
+export default function Confirmacion({ titulo, texto, boton, icono, peligro, ocupado, error, alConfirmar, alCerrar }: Props) {
+  const id = useId();
+  const ref = useRef<HTMLDialogElement>(null);
+  const volver = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+    volver.current?.focus();
+    return () => d?.close();
+  }, []);
+  return (
+    <dialog ref={ref} className="confirmacion" role="alertdialog" aria-labelledby={`${id}-t`} aria-describedby={`${id}-d`}
+      onCancel={(e) => { e.preventDefault(); if (!ocupado) alCerrar(); }}>
+      <h2 id={`${id}-t`}>{titulo}</h2>
+      <p id={`${id}-d`}>{texto}</p>
+      {error ? <p className="err" role="alert">{error}</p> : null}
+      <div className="confirmacion-pie">
+        <button ref={volver} type="button" className="btn btn-borde" disabled={ocupado} onClick={alCerrar}>Volver</button>
+        <button type="button" className={peligro ? "btn btn-peligro" : "btn btn-primario"} disabled={ocupado} onClick={alConfirmar}>
+          {ocupado ? <LoaderCircle className="giro" /> : icono}
+          {ocupado ? "Guardando…" : boton}
+        </button>
+      </div>
+    </dialog>
+  );
+}

@@ -1,238 +1,147 @@
 "use client";
-// Pantalla de usuarios (solo admin; diseño 2027: AdminUsuarios): crear por correo, cambiar rol y países, desactivar,
-// restablecer contraseña y cerrar sesiones. Las reglas (no quitarse el propio admin, dejar siempre un admin activo,
-// países obligatorios para Coordinación y Consulta) se aplican en el servidor; aquí solo se muestran sus mensajes.
+// Pantalla de usuarios (solo admin; rediseño del panel, dic. 2026): lista con búsqueda y filtros, y un panel lateral
+// para crear o editar. Las reglas (no quitarse el propio admin, dejar siempre un admin activo, países obligatorios
+// para Coordinación y Consulta) se aplican en el servidor; aquí solo se muestran sus mensajes.
+import { CircleAlert, CircleCheck, Copy, Pencil, Search, UserPlus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
-import { NOMBRE_PAIS, PAISES, type PaisSlug } from "@/shared/config/paises";
-import { conPaises, NOMBRE_ROL, ROLES, type Rol } from "../config/roles";
+import { useState } from "react";
+import { NOMBRE_PAIS, PAISES } from "@/shared/config/paises";
+import BarraFiltros, { type GrupoFiltros, type ValoresFiltros } from "@/shared/ui/panel/BarraFiltros";
+import { conPaises, NOMBRE_ROL, ROLES } from "../config/roles";
 import type { VistaUsuario } from "../service";
+import EditorUsuario, { type AvisoUsuario } from "./EditorUsuario";
 import "./usuarios.css";
 
-type Respuesta = { ok?: boolean; clave?: string; mensaje?: string; errores?: Record<string, string> };
-type Aviso = { tipo: "ok" | "error"; texto: string; clave?: string };
-
-async function llamar(url: string, metodo: "POST" | "PATCH", cuerpo?: unknown): Promise<Respuesta & { status: number }> {
-  try {
-    const res = await fetch(url, {
-      method: metodo,
-      headers: cuerpo === undefined ? undefined : { "content-type": "application/json" },
-      body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
-      credentials: "same-origin",
-    });
-    return { status: res.status, ...((await res.json().catch(() => ({}))) as Respuesta) };
-  } catch {
-    return { status: 0, mensaje: "No hay conexión. Intenta otra vez." };
-  }
-}
-
-const textoError = (r: Respuesta & { status: number }) =>
-  r.mensaje ?? (r.errores ? Object.values(r.errores).join(" ") : r.status === 401 ? "Tu sesión terminó. Vuelve a entrar." : "No se pudo guardar.");
-
 const fecha = new Intl.DateTimeFormat("es", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "America/Bogota" });
+const iniciales = (nombre: string) => nombre.split(/\s+/).slice(0, 2).map((p) => p[0] ?? "").join("").toUpperCase();
+const paisesDe = (u: VistaUsuario) => (conPaises(u.rol) ? u.paises.map((p) => NOMBRE_PAIS[p]).join(", ") || "Ninguno" : "Todos");
+const sinTildes = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-/** Países como botones que se marcan (diseño): cada uno es una casilla con aspecto de botón. */
-function SelectorPaises({ valor, onChange, nombre, deshabilitado }: { valor: PaisSlug[]; onChange: (p: PaisSlug[]) => void; nombre: string; deshabilitado?: boolean }) {
-  return (
-    <fieldset className="u-paises">
-      <legend className="solo-lector">Países que puede ver {nombre}</legend>
-      {PAISES.map((p) => {
-        const sel = valor.includes(p);
-        return (
-          <label key={p} className={sel ? "op seg is-sel" : "op seg"}>
-            <input type="checkbox" checked={sel} disabled={deshabilitado} onChange={(e) => onChange(e.target.checked ? [...valor, p] : valor.filter((x) => x !== p))} />
-            {NOMBRE_PAIS[p]}
-          </label>
-        );
-      })}
-    </fieldset>
-  );
+const GRUPOS: GrupoFiltros[] = [
+  {
+    titulo: "Acceso",
+    campos: [
+      { nombre: "rol", etiqueta: "Rol", tipo: "lista", opciones: ROLES.map((r) => ({ id: r, nombre: NOMBRE_ROL[r] })) },
+      { nombre: "pais", etiqueta: "País", tipo: "lista", opciones: PAISES.map((p) => ({ id: p, nombre: NOMBRE_PAIS[p] })) },
+      { nombre: "estado", etiqueta: "Estado", tipo: "lista", opciones: [{ id: "activo", nombre: "Activo" }, { id: "desactivado", nombre: "Desactivado" }] },
+    ],
+  },
+];
+
+function filtrar(usuarios: VistaUsuario[], f: ValoresFiltros): VistaUsuario[] {
+  const q = sinTildes(f.q?.trim() ?? "");
+  return usuarios.filter((u) =>
+    (!f.rol || u.rol === f.rol) &&
+    (!f.pais || !conPaises(u.rol) || (u.paises as string[]).includes(f.pais)) &&
+    (!f.estado || (f.estado === "activo") === u.activo) &&
+    (!q || sinTildes(`${u.nombre} ${u.correo ?? u.usuario}`).includes(q)));
 }
 
-function AvisoClave({ aviso, cerrar }: { aviso: Aviso; cerrar: () => void }) {
+function Aviso({ aviso, cerrar }: { aviso: AvisoUsuario; cerrar: () => void }) {
   const [copiada, setCopiada] = useState(false);
+  const bien = aviso.tipo === "ok";
   return (
-    <div className={aviso.tipo === "ok" ? "aviso-info u-aviso" : "aviso-err u-aviso"} role={aviso.tipo === "ok" ? "status" : "alert"}>
-      <div>
-        <p>{aviso.texto}</p>
+    <div className={bien ? "aviso-panel ok" : "aviso-panel mal"} role={bien ? "status" : "alert"}>
+      {bien ? <CircleCheck /> : <CircleAlert />}
+      <div className="aviso-panel-texto">
+        <span>{aviso.texto}</span>
         {aviso.clave ? (
-          <p className="u-clave">
-            <code>{aviso.clave}</code>
-            <button type="button" className="btn btn-borde btn-sm" onClick={() => navigator.clipboard?.writeText(aviso.clave!).then(() => setCopiada(true))}>
-              {copiada ? "Copiada" : "Copiar"}
+          <span className="u-clave">
+            <span>Contraseña temporal: <code>{aviso.clave}</code> Cópiala ahora, no se vuelve a mostrar.</span>
+            <button type="button" className="btn btn-texto" onClick={() => navigator.clipboard?.writeText(aviso.clave!).then(() => setCopiada(true), () => {})}>
+              <Copy />{copiada ? "Copiada" : "Copiar"}
             </button>
-          </p>
+          </span>
         ) : null}
       </div>
-      <button type="button" className="btn btn-texto btn-sm" onClick={cerrar}>Cerrar</button>
+      <button type="button" className="btn-ico" aria-label="Cerrar aviso" title="Cerrar aviso" onClick={cerrar}><X /></button>
     </div>
   );
 }
 
 export default function GestionUsuarios({ usuarios, yo }: { usuarios: VistaUsuario[]; yo: string }) {
   const router = useRouter();
-  const [aviso, setAviso] = useState<Aviso | null>(null);
-  const [nuevo, setNuevo] = useState({ correo: "", nombre: "", rol: "coordinador" as Rol, paises: [] as PaisSlug[] });
-  const [errores, setErrores] = useState<Record<string, string>>({});
-  const [creando, setCreando] = useState(false);
+  const [aviso, setAviso] = useState<{ n: number; valor: AvisoUsuario } | null>(null);
+  const [filtros, setFiltros] = useState<ValoresFiltros>({});
+  /** Usuario que se edita, "nuevo" o nada. */
+  const [editando, setEditando] = useState<VistaUsuario | "nuevo" | null>(null);
+  const visibles = filtrar(usuarios, filtros);
 
-  async function crear(e: FormEvent) {
-    e.preventDefault();
-    if (creando) return;
-    setCreando(true);
-    const r = await llamar("/api/admin/usuarios", "POST", { ...nuevo, paises: conPaises(nuevo.rol) ? nuevo.paises : [] });
-    setCreando(false);
-    if (r.ok && r.clave) {
-      setErrores({});
-      setAviso({ tipo: "ok", texto: `Usuario ${nuevo.correo.trim().toLowerCase()} creado. Contraseña temporal (cópiala ahora; no se vuelve a mostrar y deberá cambiarla en su primer ingreso):`, clave: r.clave });
-      setNuevo({ correo: "", nombre: "", rol: "coordinador", paises: [] });
-      router.refresh();
-    } else {
-      setErrores(r.errores ?? {});
-      setAviso({ tipo: "error", texto: textoError(r) });
-    }
-  }
+  const abrir = (u: VistaUsuario | "nuevo") => { setAviso(null); setEditando(u); };
+  const terminar = (valor: AvisoUsuario) => {
+    setEditando(null);
+    setAviso((a) => ({ n: (a?.n ?? 0) + 1, valor }));
+    router.refresh();
+  };
 
   return (
     <>
-      {aviso ? <AvisoClave aviso={aviso} cerrar={() => setAviso(null)} /> : null}
+      <div className="t-cab">
+        <div>
+          <h1>Usuarios</h1>
+          <p>Quién puede entrar al panel y qué ve cada persona.</p>
+        </div>
+        <button type="button" className="btn btn-primario" onClick={() => abrir("nuevo")}><UserPlus />Nuevo usuario</button>
+      </div>
 
-      <section className="caja u-caja" aria-labelledby="t-nuevo">
-        <h2 id="t-nuevo" className="h-caja">Nuevo usuario</h2>
-        <form className="u-nuevo" onSubmit={crear} noValidate>
-          <div className="u-campos">
-            <div className="campo">
-              <label className="lbl" htmlFor="n-correo">Correo</label>
-              <input id="n-correo" className="input input-sm" type="email" required value={nuevo.correo} placeholder="nombre@tocaunavida.org" autoCapitalize="none" spellCheck={false}
-                onChange={(e) => setNuevo({ ...nuevo, correo: e.target.value })} aria-invalid={errores.correo ? true : undefined} aria-describedby={errores.correo ? "n-correo-error" : undefined} />
-              {errores.correo ? <span id="n-correo-error" className="err">{errores.correo}</span> : null}
-            </div>
-            <div className="campo">
-              <label className="lbl" htmlFor="n-nombre">Nombre completo</label>
-              <input id="n-nombre" className="input input-sm" required value={nuevo.nombre} onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })}
-                aria-invalid={errores.nombre ? true : undefined} aria-describedby={errores.nombre ? "n-nombre-error" : undefined} />
-              {errores.nombre ? <span id="n-nombre-error" className="err">{errores.nombre}</span> : null}
-            </div>
-            <div className="campo">
-              <label className="lbl" htmlFor="n-rol">Rol</label>
-              <select id="n-rol" className="input input-sm" value={nuevo.rol} onChange={(e) => setNuevo({ ...nuevo, rol: e.target.value as Rol })}>
-                {ROLES.map((r) => <option key={r} value={r}>{NOMBRE_ROL[r]}</option>)}
-              </select>
-            </div>
+      {aviso ? <Aviso key={aviso.n} aviso={aviso.valor} cerrar={() => setAviso(null)} /> : null}
+
+      <BarraFiltros grupos={GRUPOS} valores={filtros} alCambiar={setFiltros} busca={{ nombre: "q", placeholder: "Nombre o correo" }}
+        cuenta={visibles.length} unidad={["usuario", "usuarios"]} />
+
+      <section className="caja tb-caja" aria-label="Lista de usuarios">
+        {visibles.length === 0 ? (
+          <div className="estado">
+            <Search />
+            <h2 className="h-caja">Nada coincide con tu búsqueda</h2>
+            <p className="t-vacio">Prueba con menos filtros o con otra palabra.</p>
+            <button type="button" className="btn btn-borde" onClick={() => setFiltros({})}>Limpiar todo</button>
           </div>
-          {conPaises(nuevo.rol) ? (
-            <div className="campo">
-              <span className="lbl" id="n-paises">Países que puede ver</span>
-              <SelectorPaises nombre="el nuevo usuario" valor={nuevo.paises} onChange={(paises) => setNuevo({ ...nuevo, paises })} />
-              {errores.paises ? <span className="err">{errores.paises}</span> : null}
-            </div>
-          ) : null}
-          <div className="u-pie">
-            <p className="ayuda">
-              Administración ve todo y gestiona usuarios. Coordinación y Consulta ven solo sus países, y los datos sensibles solo sumados en el
-              tablero. La contraseña temporal se genera al crear el usuario; la persona deberá cambiarla en su primer ingreso.
-            </p>
-            <button className="btn btn-primario" type="submit" disabled={creando}>{creando ? "Creando…" : "Crear usuario"}</button>
+        ) : (
+          <div className="tbl-marco" tabIndex={0} role="region" aria-label="Tabla de usuarios">
+            <table className="tbl tb">
+              <thead>
+                <tr>
+                  <th scope="col">Nombre</th>
+                  <th scope="col">Rol</th>
+                  <th scope="col">Países que ve</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col">Último ingreso</th>
+                  <th scope="col"><span className="solo-lector">Editar</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibles.map((u) => (
+                  <tr key={u.id}>
+                    <td className="tb-pri">
+                      <span className="u-quien">
+                        <span className="u-ini" aria-hidden="true">{iniciales(u.nombre)}</span>
+                        <span>
+                          <b>{u.nombre}</b>{u.id === yo ? <span className="u-yo"> (tú)</span> : null}
+                          <span className="sub-celda">{u.correo ?? `Usuario ${u.usuario}, sin correo`}</span>
+                        </span>
+                      </span>
+                    </td>
+                    <td>{NOMBRE_ROL[u.rol]}</td>
+                    <td><span className="tb-et">Países: </span>{paisesDe(u)}</td>
+                    <td>
+                      <span className={u.activo ? "chip c-si" : "chip c-no"}>{u.activo ? "Activo" : "Desactivado"}</span>
+                      {u.activo && u.debeCambiarClave ? <span className="sub-celda">contraseña temporal</span> : null}
+                    </td>
+                    <td><span className="tb-et">Último ingreso: </span>{u.ultimoIngreso ? fecha.format(new Date(u.ultimoIngreso)) : "Nunca ha entrado"}</td>
+                    <td className="tb-fin">
+                      <button type="button" className="btn btn-texto" aria-label={`Editar a ${u.nombre}`} onClick={() => abrir(u)}><Pencil /><span className="tb-largo">Editar</span></button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        </form>
+        )}
       </section>
 
-      {usuarios.map((u) => (
-        <FilaUsuario key={u.id} u={u} esYo={u.id === yo} onAviso={setAviso} />
-      ))}
+      {editando ? <EditorUsuario key={editando === "nuevo" ? "nuevo" : editando.id} usuario={editando === "nuevo" ? null : editando} esYo={editando !== "nuevo" && editando.id === yo}
+        alCerrar={() => setEditando(null)} alTerminar={terminar} /> : null}
     </>
-  );
-}
-
-function FilaUsuario({ u, esYo, onAviso }: { u: VistaUsuario; esYo: boolean; onAviso: (a: Aviso) => void }) {
-  const router = useRouter();
-  const [ocupado, setOcupado] = useState(false);
-  const [correo, setCorreo] = useState("");
-
-  async function accion(url: string, metodo: "POST" | "PATCH", cuerpo: unknown, exito: string, confirmar?: string) {
-    if (ocupado || (confirmar && !window.confirm(confirmar))) return false;
-    setOcupado(true);
-    const r = await llamar(url, metodo, cuerpo);
-    setOcupado(false);
-    if (r.ok) {
-      onAviso(r.clave ? { tipo: "ok", texto: `${exito} Cópiala ahora; no se vuelve a mostrar y deberá cambiarla al entrar:`, clave: r.clave } : { tipo: "ok", texto: exito });
-      router.refresh();
-      return true;
-    }
-    onAviso({ tipo: "error", texto: textoError(r) });
-    router.refresh();
-    return false;
-  }
-
-  // Rol y países se guardan al cambiarlos (el servidor revisa las reglas y, si algo no vale, se vuelve al valor guardado).
-  const guardar = (cambios: { rol?: Rol; paises?: PaisSlug[] }) => {
-    const rol = cambios.rol ?? u.rol;
-    void accion(`/api/admin/usuarios/${u.id}`, "PATCH", { rol, paises: cambios.paises ?? u.paises }, `Cambios guardados para ${u.nombre}.`);
-  };
-  const meta = [u.correo ?? `usuario ${u.usuario} (sin correo)`, u.ultimoIngreso ? `último ingreso ${fecha.format(new Date(u.ultimoIngreso))}` : "nunca ha entrado"];
-
-  return (
-    <section className={u.activo ? "caja u-caja u-fila" : "caja u-caja u-fila inactivo"} aria-label={u.nombre}>
-      <div className="u-cab">
-        <div className="u-quien">
-          <h2 className="h-caja">
-            {u.nombre}
-            {esYo ? <span className="chip mini c-no">tú</span> : null}
-            <span className={u.activo ? "chip mini c-si" : "chip mini c-no"}>{u.activo ? "Activo" : "Desactivado"}</span>
-            {u.debeCambiarClave ? <span className="chip mini c-alerta">contraseña temporal</span> : null}
-          </h2>
-          <p>{meta.join(" · ")}</p>
-        </div>
-        <div className="u-acciones">
-          {u.activo ? (
-            <>
-              <button type="button" className="btn btn-borde btn-sm" disabled={ocupado}
-                onClick={() => accion(`/api/admin/usuarios/${u.id}/clave`, "POST", undefined, `Contraseña temporal nueva para ${u.nombre}.`, `¿Restablecer la contraseña de ${u.nombre}? Se cerrarán sus sesiones.`)}>
-                Restablecer contraseña
-              </button>
-              <button type="button" className="btn btn-borde btn-sm" disabled={ocupado}
-                onClick={() => accion(`/api/admin/usuarios/${u.id}/sesiones`, "POST", undefined, "Sesiones cerradas.", `¿Cerrar todas las sesiones de ${u.nombre}?`)}>
-                Cerrar sesiones
-              </button>
-              {!esYo ? (
-                <button type="button" className="btn btn-peligro btn-sm" disabled={ocupado}
-                  onClick={() => accion(`/api/admin/usuarios/${u.id}`, "PATCH", { activo: false }, "Usuario desactivado.", `¿Desactivar a ${u.nombre}? No podrá entrar al panel.`)}>
-                  Desactivar
-                </button>
-              ) : null}
-            </>
-          ) : (
-            <button type="button" className="btn btn-peligro btn-sm" disabled={ocupado} onClick={() => accion(`/api/admin/usuarios/${u.id}`, "PATCH", { activo: true }, "Usuario reactivado.")}>
-              Reactivar
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div className="u-permisos">
-        <div className="campo u-rol">
-          <label className="lbl" htmlFor={`rol-${u.id}`}>Rol</label>
-          <select id={`rol-${u.id}`} className="input input-sm" value={u.rol} disabled={!u.activo || ocupado} onChange={(e) => guardar({ rol: e.target.value as Rol })}>
-            {ROLES.map((r) => <option key={r} value={r}>{NOMBRE_ROL[r]}</option>)}
-          </select>
-        </div>
-        {conPaises(u.rol) ? (
-          <div className="campo">
-            <span className="lbl">Países que puede ver</span>
-            <SelectorPaises nombre={u.nombre} valor={u.paises} deshabilitado={!u.activo || ocupado} onChange={(paises) => guardar({ paises })} />
-          </div>
-        ) : null}
-      </div>
-
-      {!u.correo ? (
-        <form className="u-correo" onSubmit={async (e) => { e.preventDefault(); if (await accion(`/api/admin/usuarios/${u.id}`, "PATCH", { correo }, `Correo guardado: ${u.nombre} ya puede entrar con él.`)) setCorreo(""); }}>
-          <div className="campo">
-            <label className="lbl" htmlFor={`correo-${u.id}`}>Correo para ingresar</label>
-            <input id={`correo-${u.id}`} className="input input-sm" type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} placeholder="nombre@tocaunavida.org" autoCapitalize="none" spellCheck={false} />
-          </div>
-          <button type="submit" className="btn btn-oscuro btn-sm" disabled={ocupado || !correo.trim()}>Guardar correo</button>
-        </form>
-      ) : null}
-    </section>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 // Botón "Reenviar confirmación" del detalle (solo Administración; la API lo vuelve a comprobar).
 // El resultado se anuncia en una región polite que ya existe en la página; "Enviando…" solo cambia el botón.
+import { LoaderCircle, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -29,7 +30,8 @@ export default function ReenviarCorreo({ id }: { id: string }) {
 
   return (
     <div className="d-correo-acciones">
-      <button type="button" className="btn btn-borde btn-sm" onClick={reenviar} disabled={ocupado}>
+      <button type="button" className="btn btn-borde" onClick={reenviar} disabled={ocupado}>
+        {ocupado ? <LoaderCircle className="giro" /> : <Send />}
         {ocupado ? "Enviando…" : "Reenviar confirmación"}
       </button>
       <p role="status" aria-live="polite">{mensaje}</p>

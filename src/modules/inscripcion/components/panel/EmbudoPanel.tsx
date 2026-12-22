@@ -1,11 +1,11 @@
 // Panel · Embudo del formulario (seguimiento propio, anónimo): indicadores, pasos con abandono y campos con más
-// errores. Se dibuja en el servidor; los filtros son un formulario GET (funciona sin JavaScript).
-import { NOMBRE_PAIS } from "@/shared/config/paises";
-import Icono from "@/shared/ui/Icono";
+// errores. Se dibuja en el servidor; los filtros quedan en la URL.
+import { Info } from "lucide-react";
+import FiltrosUrl from "@/shared/ui/panel/FiltrosUrl";
 import RefrescoAutomatico from "@/shared/ui/RefrescoAutomatico";
-import { CONFIG_PAISES } from "../../config/paises";
 import { embudo, type FiltrosEmbudo } from "../../panel/embudo";
 import type { AlcancePanel } from "../../panel/filtros";
+import { campoPais, campoSede, camposFecha } from "./camposFiltro";
 import { Caja } from "./Graficas";
 import "./tablero.css";
 
@@ -14,7 +14,8 @@ const porc = (n: number) => `${new Intl.NumberFormat("es", { maximumFractionDigi
 
 export default async function EmbudoPanel({ alcance, filtros }: { alcance: AlcancePanel; filtros: FiltrosEmbudo }) {
   const e = await embudo(alcance, filtros);
-  const sedes = alcance.paises.flatMap((p) => CONFIG_PAISES[p].sedes.filter((s) => !s.sede).map((s) => ({ id: s.id, nombre: `${s.nombre} (${NOMBRE_PAIS[p]})` })));
+  // La campaña elegida se ofrece siempre, aunque los demás filtros la dejen sin sesiones: así se puede quitar.
+  const campanas = [...new Set([...(filtros.campana ? [filtros.campana] : []), ...e.campanas])];
   const tope = Math.max(1, ...e.pasos.map((p) => p.llegaron));
 
   return (
@@ -27,30 +28,13 @@ export default async function EmbudoPanel({ alcance, filtros }: { alcance: Alcan
         </div>
       </div>
 
-      <form className="caja t-filtros e-filtros" method="get" action="/admin/embudo" aria-label="Filtros del embudo">
-        <label className="campo f-corto">País
-          <select name="pais" defaultValue={filtros.pais ?? ""}>
-            <option value="">Todos</option>
-            {alcance.paises.map((p) => <option key={p} value={p}>{NOMBRE_PAIS[p]}</option>)}
-          </select>
-        </label>
-        <label className="campo f-corto">Sede
-          <select name="sede" defaultValue={filtros.sede ?? ""}>
-            <option value="">Todas</option>
-            {sedes.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
-          </select>
-        </label>
-        <label className="campo f-corto">Campaña (utm_campaign)
-          <select name="campana" defaultValue={filtros.campana ?? ""}>
-            <option value="">Todas</option>
-            {e.campanas.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-        </label>
-        <label className="campo f-fecha">Desde<input type="date" name="desde" defaultValue={filtros.desde} /></label>
-        <label className="campo f-fecha">Hasta<input type="date" name="hasta" defaultValue={filtros.hasta} /></label>
-        <button className="btn btn-primario" type="submit" id="filtrar_embudo">Filtrar</button>
-        <a className="t-limpiar" href="/admin/embudo">Limpiar</a>
-      </form>
+      <FiltrosUrl accion="/admin/embudo"
+        valores={{ pais: filtros.pais, sede: filtros.sede, campana: filtros.campana, desde: filtros.desde, hasta: filtros.hasta }}
+        grupos={[
+          { titulo: "Lugar", campos: [campoPais(alcance), campoSede(alcance, true)] },
+          { titulo: "Origen", campos: [{ nombre: "campana", etiqueta: "Campaña (utm_campaign)", tipo: "lista", opciones: campanas.map((c) => ({ id: c, nombre: c })) }] },
+          { titulo: "Fecha", campos: camposFecha() },
+        ]} />
 
       <div className="t-kpis">
         <div className="kpi oscuro"><b>Abrieron el formulario</b><strong>{formato.format(e.abrieron)}</strong><small>sesiones</small></div>
@@ -61,7 +45,7 @@ export default async function EmbudoPanel({ alcance, filtros }: { alcance: Alcan
       </div>
 
       {e.abrieron === 0 ? (
-        <div className="caja estado vacio"><Icono nombre="info" /><p className="t-vacio">Todavía no hay sesiones con estos filtros.</p></div>
+        <div className="caja estado vacio"><Info /><p className="t-vacio">Todavía no hay sesiones con estos filtros.</p></div>
       ) : (
         <>
           <Caja titulo="Pasos" nota="llegaron · completaron · abandono" ancha>

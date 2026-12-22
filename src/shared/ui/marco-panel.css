@@ -1,42 +1,100 @@
-/* Marco del panel (diseño 2027): barra blanca fija arriba con la marca, las pestañas y quién está conectado. */
-.ad.marco { min-height: 100vh; min-height: 100dvh; }
-.marco-barra { background: var(--blanco); border-bottom: 1px solid var(--borde-tenue); position: sticky; top: 0; z-index: 20; }
-.marco-barra-i { min-height: 68px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; padding-top: 10px; padding-bottom: 10px; }
-.marco-izq { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
-.marco-marca, .marco-marca:hover { color: var(--azul); }
-.marco-marca { display: flex; align-items: center; gap: 10px; text-decoration: none; }
-.marco-marca img { display: block; width: 44px; height: 39px; object-fit: contain; }
-.marco-marca span, .marco-usuario > span { display: flex; flex-direction: column; line-height: 1.15; }
+/* Marco del panel (rediseño, dic. 2026): menú lateral, barra del celular y colores de los modos claro y oscuro.
+   Todo cuelga de `.ad.marco` y se carga solo en las páginas del panel: el acceso y el sitio público no cambian. */
+.ad.marco {
+  --tinta: hsl(231.9 77.1% 20.6%);            /* texto sobre naranja, igual en los dos modos salvo el negro */
+  --pista: var(--neutro);
+  --velo: rgba(12, 23, 93, .48);
+  --sombra: rgba(12, 23, 93, .16);
+  color-scheme: light;
+  display: flex; align-items: stretch; min-height: 100vh; min-height: 100dvh;
+}
+/* Modo oscuro: negro y grises neutros. Los mismos valores van dos veces a propósito: cuando la
+   persona lo eligió y cuando no ha elegido y su dispositivo está en oscuro. Si cambias uno, cambia el otro. */
+.ad.marco[data-tema="oscuro"] {
+  color-scheme: dark;
+  --naranja: #F7972B; --naranja-hover: #FFAE55; --naranja-texto: #F7972B;
+  --azul: #F5F5F5; --azul-hover: #FFFFFF; --azul-linea: #D4D4D4; --azul-enlace-hover: #FFFFFF;
+  --durazno: #6B4A22; --durazno-medio: #8A6230; --durazno-anillo: #4A3519; --durazno-tinte: #2B2013;
+  --blanco: #111111; --neutro: #000000; --neutro-claro: #1C1C1C; --gris-relleno: #292929;
+  --texto: #F5F5F5; --texto-cuerpo: #DADADA; --texto-suave: #ABABAB; --texto-inactivo: #ABABAB; --texto-placeholder: #ABABAB;
+  --borde: #767676; --borde-suave: #2E2E2E; --borde-tenue: #242424;
+  --error: #FF9D92; --error-borde: #8A3B34; --error-borde-suave: #8A3B34; --error-anillo: #4A2420; --error-fondo: #321A18;
+  --ok: #7FD6A4; --ok-fondo: #14291E; --info: #A9C7FF; --info-fondo: #232323;
+  --tinta: #000000; --pista: #292929; --velo: rgba(0, 0, 0, .72); --sombra: rgba(0, 0, 0, .7);
+}
+@media (prefers-color-scheme: dark) {
+  .ad.marco:not([data-tema]) {
+    color-scheme: dark;
+    --naranja: #F7972B; --naranja-hover: #FFAE55; --naranja-texto: #F7972B;
+    --azul: #F5F5F5; --azul-hover: #FFFFFF; --azul-linea: #D4D4D4; --azul-enlace-hover: #FFFFFF;
+    --durazno: #6B4A22; --durazno-medio: #8A6230; --durazno-anillo: #4A3519; --durazno-tinte: #2B2013;
+    --blanco: #111111; --neutro: #000000; --neutro-claro: #1C1C1C; --gris-relleno: #292929;
+    --texto: #F5F5F5; --texto-cuerpo: #DADADA; --texto-suave: #ABABAB; --texto-inactivo: #ABABAB; --texto-placeholder: #ABABAB;
+    --borde: #767676; --borde-suave: #2E2E2E; --borde-tenue: #242424;
+    --error: #FF9D92; --error-borde: #8A3B34; --error-borde-suave: #8A3B34; --error-anillo: #4A2420; --error-fondo: #321A18;
+    --ok: #7FD6A4; --ok-fondo: #14291E; --info: #A9C7FF; --info-fondo: #232323;
+    --tinta: #000000; --pista: #292929; --velo: rgba(0, 0, 0, .72); --sombra: rgba(0, 0, 0, .7);
+  }
+  body:has(> .ad.marco:not([data-tema])) { background: #000000; }
+}
+body:has(> .ad.marco) { background: hsl(240 23.1% 97.5%); }
+body:has(> .ad.marco[data-tema="oscuro"]) { background: #000000; }
+
+/* ---------- Menú lateral ---------- */
+.marco-lateral { position: sticky; top: 0; height: 100vh; height: 100dvh; flex: none; width: 264px; background: var(--blanco); border-right: 1px solid var(--borde-suave); display: flex; flex-direction: column; }
+.marco-cab { flex: none; min-height: 76px; padding: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.marco-marca { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.marco-marca img { display: block; width: 44px; height: 39px; object-fit: contain; flex: none; }
+.marco-marca > span { display: flex; flex-direction: column; line-height: 1.2; white-space: nowrap; }
 .marco-marca b { font-size: 15px; font-weight: 600; }
-.marco-marca small, .marco-usuario small { font-size: 12px; color: var(--texto-suave); }
-.marco-nav { display: flex; flex-wrap: wrap; gap: 4px; }
-.marco-usuario { display: flex; align-items: center; gap: 14px; }
-.marco-usuario > span { align-items: flex-end; line-height: 1.2; }
-.marco-usuario b { font-size: 14px; font-weight: 600; }
-.marco-contenido { padding-top: 32px; padding-bottom: 80px; display: flex; flex-direction: column; gap: 24px; }
+.marco-marca small, .marco-usuario small { font-size: 13px; font-weight: 400; color: var(--texto-suave); }
+.marco-nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding: 4px 14px; }
+.ad.marco .marco-item { width: 100%; min-height: 46px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: var(--azul); display: flex; align-items: center; gap: 12px; font: 500 16px/1.2 var(--fuente); text-align: left; text-decoration: none; cursor: pointer; }
+.ad.marco .marco-item svg { width: 22px; height: 22px; }
+.ad.marco .marco-item:hover, .ad.marco .marco-item.is-on { background: var(--gris-relleno); }
+.ad.marco .marco-item.is-on { font-weight: 600; }
+.ad.marco .marco-item:disabled { color: var(--texto-suave); cursor: default; }
+.marco-sub { display: flex; flex-direction: column; margin: 2px 0 8px 21px; }
+.ad.marco .marco-sub a { display: flex; align-items: center; min-height: 44px; padding: 0 12px 0 20px; border-left: 2px solid var(--borde-suave); border-radius: 0 10px 10px 0; font-size: 15px; font-weight: 500; color: var(--texto-suave); text-decoration: none; }
+.ad.marco .marco-sub a:hover { background: var(--gris-relleno); }
+.ad.marco .marco-sub a.is-on { border-left-color: var(--naranja); color: var(--azul); font-weight: 600; }
+.marco-pie { flex: none; border-top: 1px solid var(--borde-suave); padding: 12px 14px; }
+.marco-usuario { display: flex; flex-direction: column; padding: 4px 12px 8px; line-height: 1.3; overflow-wrap: anywhere; }
+.marco-usuario b { font-size: 15px; font-weight: 600; }
+.marco-lateral.contraido { width: 76px; }
+.marco-lateral.contraido .marco-cab { justify-content: center; }
+.marco-lateral.contraido .marco-item { justify-content: center; padding: 0; }
+.marco-lateral.contraido .marco-sub { display: none; }
+.marco-lateral.contraido .marco-texto { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* Encabezado de cada página del panel (título, subtítulo y acciones) */
+/* ---------- Contenido ---------- */
+.marco-cuerpo { flex: 1 1 auto; min-width: 0; }
+.marco-contenido { padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 24px; }
+.marco-movil { display: none; }
 .ad .t-cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
-.ad .t-cab > div { display: flex; flex-direction: column; gap: 6px; }
-.ad .t-cab h1 { margin: 0; font-size: 36px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
-.ad .t-cab p { margin: 0; font-size: 15px; color: var(--texto-suave); }
+.ad .t-cab > div:first-child { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ad .t-cab h1 { margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; overflow-wrap: anywhere; }
+.ad .t-cab p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--texto-suave); max-width: 90ch; }
 
-/* Estados del panel (loading.tsx y error.tsx; diseño AdminEstados) */
-.ad .carga .sk { display: block; }
+/* Estados del panel (loading.tsx y error.tsx) */
 .ad .carga { display: flex; flex-direction: column; gap: 16px; }
+.ad .carga .sk { display: block; }
 .ad .carga .sk.alto { height: 88px; border-radius: 16px; }
 .ad .carga .sk.grafica { height: 160px; border-radius: 16px; }
 .ad .carga-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 16px; }
-.ad .estado-icono-error { width: 56px; height: 56px; border-radius: 50%; background: var(--error-fondo); display: flex; align-items: center; justify-content: center; }
-.ad .estado-icono-error svg.i { color: var(--error); }
+.ad .estado-icono-error { width: 56px; height: 56px; border-radius: 50%; background: var(--error-fondo); color: var(--error); display: flex; align-items: center; justify-content: center; }
 .ad .estado .t-vacio { margin: 0; font-size: 15px; color: var(--texto-suave); max-width: 46ch; }
 .ad .estado h1, .ad .estado h2 { margin: 0; }
 
-@media (max-width: 760px) {
-  .marco-barra { position: static; }
-  .marco-izq { gap: 10px; }
-  .marco-usuario { width: 100%; justify-content: space-between; }
-  .marco-usuario > span { align-items: flex-start; }
-  .marco-contenido { padding-top: 20px; }
-  .ad .t-cab h1 { font-size: 30px; }
+/* ---------- Tableta y celular ---------- */
+@media (max-width: 900px) {
+  .marco-lateral { display: none; }
+  .marco-movil { position: sticky; top: 0; z-index: 15; display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 6px 8px 6px 16px; background: var(--blanco); border-bottom: 1px solid var(--borde-suave); }
+  .marco-movil img { width: 40px; height: 35px; object-fit: contain; }
+  .marco-movil > span { flex: 1 1 auto; min-width: 0; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ad.marco .marco-movil .btn-ico { width: 48px; height: 48px; }
+  .marco-contenido { padding: 20px 16px 40px; }
+  .ad .t-cab { align-items: stretch; }
+  .ad .t-cab h1 { font-size: 26px; }
+  .ad .t-cab > .btn, .ad .t-cab > .desplegable { flex: 1 1 auto; }
 }

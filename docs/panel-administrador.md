@@ -1,0 +1,20 @@
+# Panel de administración · diseño
+
+Rama `feature/rediseno-panel`. Solo cambia lo que se ve en `/admin` después de entrar: ni las páginas públicas, ni el
+formulario, ni las rutas de la API, ni los permisos por rol.
+
+- **Menú lateral** (`src/shared/ui/MarcoPanel.tsx`, `NavPanel.tsx`): Inicio; Inscritos (Todos, Incompletas, Embudo) y
+  Usuarios, según los permisos. Se contrae en escritorio y en el celular se abre con el botón de la derecha.
+- **Estilos aislados**: todo va bajo `.ad.marco`, que solo existe en el marco del panel. El acceso (`.ad.acceso`) y lo
+  público (`.jc`) no lo usan.
+- **Modo claro y oscuro**: sigue el del dispositivo hasta que la persona lo cambia en el menú. El oscuro es negro con
+  grises neutros.
+- **Dos cookies de preferencia**, solo en `/admin` y sin datos personales: `jc_panel_tema` (`claro` u `oscuro`) y
+  `jc_panel_menu` (`contraido` o `abierto`). El servidor las lee para pintar bien desde la primera carga.
+- **Filtros**: un solo botón abre el panel lateral; lo aplicado queda como etiquetas que se quitan una a una. Siguen
+  viviendo en la dirección, así que los enlaces guardados funcionan igual. Los campos salen de
+  `src/modules/inscripcion/components/panel/camposFiltro.ts`.
+- **Usuarios**: lista simple con «Editar»; crear, cambiar, restablecer contraseña y desactivar pasan en un panel lateral.
+- **Piezas comunes** en `src/shared/ui/panel/`: `Cajon` (panel lateral), `Confirmacion`, `BarraFiltros`, `FiltrosUrl` y
+  `MenuExportar`.
+- **Iconos**: `lucide-react` (licencia ISC), solo donde ayudan a entender la acción.

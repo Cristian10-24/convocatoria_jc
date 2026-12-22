@@ -85,3 +85,10 @@ export const MENSAJES_AUTH = {
   duplicado: "Ya existe un usuario con ese nombre de usuario o ese correo.",
   noEncontrado: "El usuario no existe.",
 } as const;
+
+/** Qué puede hacer cada rol, en una frase (pantalla de usuarios). La tabla real de permisos está en roles.ts. */
+export const TEXTO_ROL = {
+  admin: "Ve todos los países y los datos sensibles, y gestiona usuarios.",
+  coordinador: "Ve los inscritos de sus países. Los datos sensibles, solo sumados.",
+  lector: "Consulta los inscritos de sus países. Los datos sensibles, solo sumados.",
+} as const;

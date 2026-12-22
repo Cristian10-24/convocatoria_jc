@@ -17,6 +17,10 @@ export type Inscripcion = DatosInscripcion & {
   convocatoria: string;
   pais: PaisSlug;
   alertas: Alerta[];
+  /** Numeración y número del documento (ver claveDocumento). Las anteriores a dic. 2026 no lo traen. */
+  claveDocumento?: string;
+  /** El correo, solo si el país exigía uno por inscripción: el índice único impide dos envíos a la vez. */
+  correoReservado?: string;
   versionAutorizacion: string;
   versionAutorizacionAcudiente?: string;
   /** Consentimientos con versión y fecha. Las inscripciones anteriores al rediseño no lo traen: se deducen de versionAutorizacion. */
@@ -40,6 +44,9 @@ const db = conIndices("inscripcion", (d: Db) => {
   return Promise.all([
     // Una inscripción por persona y convocatoria (decisión 4).
     c.createIndex({ convocatoria: 1, pais: 1, tipoDocumento: 1, documento: 1 }, { unique: true, name: "unica_por_documento" }),
+    // La misma persona con otro tipo de documento (tarjeta de identidad y después cédula).
+    c.createIndex({ convocatoria: 1, pais: 1, claveDocumento: 1 }, { unique: true, name: "unica_por_numero", partialFilterExpression: { claveDocumento: { $type: "string" } } }),
+    c.createIndex({ convocatoria: 1, correoReservado: 1 }, { unique: true, name: "correo_reservado", partialFilterExpression: { correoReservado: { $type: "string" } } }),
     c.createIndex({ radicado: 1 }, { unique: true, name: "radicado_unico" }),
     c.createIndex({ idempotencia: 1 }, { unique: true, name: "idempotencia_unica", partialFilterExpression: { idempotencia: { $type: "string" } } }),
     // Panel: filtros por país/sede/ciudad y series por fecha.
@@ -61,7 +68,7 @@ export async function existeCorreo(convocatoria: string, correo: string): Promis
 
 export type ResultadoInsercion =
   | { ok: true }
-  | { ok: false; motivo: "documento" | "radicado" | "idempotencia" };
+  | { ok: false; motivo: "documento" | "radicado" | "idempotencia" | "correo" };
 
 /** Inserta; si choca con un índice único, dice cuál. */
 export async function insertar(doc: Inscripcion): Promise<ResultadoInsercion> {
@@ -73,6 +80,7 @@ export async function insertar(doc: Inscripcion): Promise<ResultadoInsercion> {
       const clave = Object.keys((e.keyPattern as Record<string, unknown> | undefined) ?? {});
       if (clave.includes("radicado")) return { ok: false, motivo: "radicado" };
       if (clave.includes("idempotencia")) return { ok: false, motivo: "idempotencia" };
+      if (clave.includes("correoReservado")) return { ok: false, motivo: "correo" };
       return { ok: false, motivo: "documento" };
     }
     throw e;
@@ -83,8 +91,14 @@ export async function buscarPorIdempotencia(idempotencia: string) {
   return (await coleccion()).findOne({ idempotencia }, { projection: { radicado: 1, nombres: 1, documento: 1, tipoDocumento: 1, pais: 1 } });
 }
 
-export async function buscarPorDocumento(convocatoria: string, pais: PaisSlug, tipoDocumento: string, documento: string) {
-  return (await coleccion()).findOne({ convocatoria, pais, tipoDocumento, documento }, { projection: { radicado: 1, idempotencia: 1, nombres: 1 } });
+export type Documento = { tipoDocumento: string; documento: string; claveDocumento: string };
+
+/** La inscripción de esa persona en el país, aunque se haya inscrito con otro tipo de documento. */
+export async function buscarPorDocumento(convocatoria: string, pais: PaisSlug, d: Documento) {
+  return (await coleccion()).findOne(
+    { convocatoria, pais, $or: [{ claveDocumento: d.claveDocumento }, { tipoDocumento: d.tipoDocumento, documento: d.documento }] },
+    { projection: { radicado: 1, idempotencia: 1, nombres: 1, fechaNacimiento: 1, correo: 1 } },
+  );
 }
 
 export function nuevoId(): ObjectId {

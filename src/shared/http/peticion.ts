@@ -18,6 +18,7 @@ export type CodigoError =
   | "mantenimiento"
   | "no_disponible"
   | "duplicado"
+  | "correo"
   | "credenciales"
   | "bloqueado"
   | "enlace"

@@ -46,6 +46,7 @@ beforeAll(async () => {
   env.MONGODB_URI = mongo.getUri();
   env.MONGODB_DB = "pruebas_paises";
   env.CONVOCATORIA_ID = "jc-2027";
+  env.SESSION_SECRET = "secreto-de-prueba-de-al-menos-treinta-y-dos-caracteres";
   configurar();
 });
 afterAll(async () => {

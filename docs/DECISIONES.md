@@ -201,3 +201,23 @@ La rama sale de `feature/meta-y-velocidad` (no estaba en main) para no perder la
     puede contar en la selección: Colombia y Panamá del 1 al 5, Ecuador del 1 al 10 y Uruguay del 1 al 12. Es obligatoria.
     La escala se cambia por país en `escalaNotas`. Para compararlas, la selección debe llevarlas a una escala común. No
     cambiarla con un país ya abierto: las notas guardadas no dicen en qué escala se escribieron.
+
+## Personas duplicadas y correos compartidos (rama feature/duplicados-y-correo)
+
+67. **La misma persona con otro tipo de documento** (Fundación, 21 dic. 2026). En Colombia la tarjeta de identidad y la cédula
+    llevan el mismo número; en Panamá, la cédula juvenil y la cédula; en Ecuador, las dos cédulas. Los tipos con la misma
+    `numeracion` cuentan como un solo documento (`claveDocumento`, con índice único). Pasaportes y permisos no se cruzan:
+    para eso está la lista de posibles duplicados. El aviso sale al completar Datos personales, no al final.
+68. **«Ya tienes una inscripción» ofrece un enlace para verla**, que llega al correo registrado y vale 30 minutos. La pantalla
+    no muestra ese correo, ni una parte. Antes de enviar el formulario, solo se avisa a quien sabe el documento y la fecha de
+    nacimiento. La página es de solo lectura y no incluye las respuestas sociodemográficas ni las de perfil. Máximo 3 enlaces
+    por hora e inscripción. Quien perdió el acceso a su correo escribe al equipo.
+69. **Un borrador por persona, no por correo.** Dos hermanos con el mismo correo compartían avance, y al terminar uno se
+    detenían los recordatorios del otro. Ahora se distinguen por el avance del dispositivo y por el nombre, con un máximo de
+    6 personas por correo. «No quiero recibir más recordatorios» vale para todo el buzón. Al arrancar, la app quita el
+    índice `uno_por_correo`.
+70. **Un solo correo por inscripción es una opción por país, apagada** («Países y fechas»). Al encenderla, el formulario rechaza
+    un correo que ya esté en cualquier inscripción de la convocatoria; las ya recibidas no cambian. Encendida, el mensaje
+    revela que ese correo ya se usó: es el costo de exigirlo.
+71. **Posibles duplicados** (`panel/duplicados.ts`): agrupa por documento, nombre con fecha de nacimiento, correo o WhatsApp.
+    Solo señala; decide una persona. La vista espera su diseño aprobado.

@@ -38,5 +38,8 @@ detecta una base llena o en solo lectura.
    **Ojo:** una versión anterior al control de países (`dcb7855`) ignora lo guardado en «Países y fechas» y vuelve a mandar
    `CONVOCATORIA_CONFIG`. Antes de volver a una de esas, comprueba que la variable tenga el estado actual de cada país. Un
    despliegue viejo conserva la variable con la que se construyó: si la cambiaste, haz *Redeploy* de ese despliegue.
+   **Correos compartidos:** desde diciembre de 2026 dos personas con el mismo correo tienen cada una su avance. Una versión
+   anterior a ese cambio (decisión 69) no puede leer esos avances: fallan los borradores y la lista de Incompletas. La
+   inscripción y sus datos no se afectan. Es mejor corregir hacia adelante que volver a una de esas versiones.
 4. Si va a tardar, pon el país en `mantenimiento`: quien está llenando el formulario conserva sus respuestas.
 5. Al terminar, haz una inscripción de prueba y anota qué pasó.

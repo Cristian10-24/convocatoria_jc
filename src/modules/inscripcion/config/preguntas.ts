@@ -141,7 +141,7 @@ export const PREGUNTAS = {
   tipoDocumentoOtro: { etiqueta: "¿Cuál?" },
   documento: { etiqueta: "Número de identificación" },
   fechaNacimiento: { etiqueta: "Fecha de nacimiento" },
-  correo: { etiqueta: "Correo electrónico", ayuda: { tu: "Verifica que esté bien escrito: por ahí te contactaremos.", vos: "Verificá que esté bien escrito: por ahí te vamos a contactar." }, placeholder: "nombre@gmail.com" },
+  correo: { etiqueta: "Correo electrónico", ayuda: { tu: "Usa uno propio y verifica que esté bien escrito: ahí te llegarán los siguientes pasos y la prueba de la segunda fase, que es individual.", vos: "Usá uno propio y verificá que esté bien escrito: ahí te van a llegar los siguientes pasos y la prueba de la segunda fase, que es individual." }, placeholder: "nombre@gmail.com" },
   whatsapp: { etiqueta: "Número de WhatsApp", ayuda: { tu: "Verifica que esté bien escrito.", vos: "Verificá que esté bien escrito." } },
   telefonoAlterno: { etiqueta: "Número alterno", ayuda: "Otro número para contactarte (distinto del WhatsApp)." },
 

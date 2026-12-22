@@ -16,6 +16,13 @@ export const CAMPOS: readonly { id: CampoFecha; nombre: string }[] = [
   { id: "prorroga", nombre: "Límite de la prórroga" },
 ];
 
+export const CORREO = {
+  nombre: "Correo por inscripción",
+  opcion: "Permitir un solo correo por inscripción",
+  ayuda: "Si alguien escribe un correo que ya está en otra inscripción, el formulario le pide uno propio. Las inscripciones ya recibidas no cambian.",
+  valor: (unico?: boolean) => (unico ? "Uno por inscripción" : "Se puede compartir"),
+};
+
 /** Qué cambia entre dos programaciones, visto en un mismo momento. Vacío = nada visible. */
 export type FilaCambio = { nombre: string; antes: string; despues: string };
 export function filasDeCambio(antes: Programacion, despues: Programacion, pais: PaisSlug, ahora: number): FilaCambio[] {
@@ -23,6 +30,7 @@ export function filasDeCambio(antes: Programacion, despues: Programacion, pais: 
   const filas: FilaCambio[] = a === d ? [] : [{ nombre: "Estado", antes: FASES[a].nombre, despues: FASES[d].nombre }];
   const texto = (v?: string) => (v ? fechaHora(v) : "Sin fecha");
   for (const { id, nombre } of CAMPOS) if (antes[id] !== despues[id]) filas.push({ nombre, antes: texto(antes[id]), despues: texto(despues[id]) });
+  if (!antes.correoUnico !== !despues.correoUnico) filas.push({ nombre: CORREO.nombre, antes: CORREO.valor(antes.correoUnico), despues: CORREO.valor(despues.correoUnico) });
   return filas;
 }
 export const textoDeCambio = (filas: FilaCambio[]): string => filas.map((f) => `${f.nombre}: ${f.antes} → ${f.despues.replace(/\.$/, "")}`).join(". ") + (filas.length ? "." : "");

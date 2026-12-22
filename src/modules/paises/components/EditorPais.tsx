@@ -9,7 +9,7 @@ import { NOMBRE_PAIS, type PaisSlug } from "@/shared/config/paises";
 import Bandera from "@/shared/ui/Bandera";
 import Cajon from "@/shared/ui/panel/Cajon";
 import type { Conflicto } from "../service";
-import { CAMPOS, FASES, filasDeCambio } from "../textos";
+import { CAMPOS, CORREO, FASES, filasDeCambio } from "../textos";
 import VistaPublica, { type Pestana } from "./VistaPublica";
 
 const ZONA: Record<PaisSlug, string> = { col: "hora de Bogotá (UTC−5)", ecu: "hora de Guayaquil (UTC−5)", pan: "hora de Panamá (UTC−5)", uy: "hora de Montevideo (UTC−3)" };
@@ -79,6 +79,11 @@ export default function EditorPais({ pais, etapa, actual, borrador, conflicto, a
         </label>
       ))}
       <p className="ayuda p-zona">Fechas en {ZONA[pais]}.</p>
+      <div className="campo">
+        <label className="p-opcion"><input type="checkbox" checked={borrador.correoUnico === true} aria-describedby={`${id}-correo`} onChange={(e) => alCambiar({ ...borrador, correoUnico: e.target.checked || undefined })} />
+          <span className="lbl">{CORREO.opcion}</span></label>
+        <span id={`${id}-correo`} className="ayuda">{CORREO.ayuda}</span>
+      </div>
       <section aria-labelledby={`${id}-previa`} className="p-publico">
         <h3 id={`${id}-previa`} className="lbl">Lo que verá el público</h3>
         <div role="group" aria-label="Elegir vista previa" className="p-pestanas">

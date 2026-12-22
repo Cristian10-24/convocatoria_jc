@@ -6,7 +6,7 @@ import {
 } from "./config/preguntas";
 import { txt } from "./config/textos";
 import type { DefinicionPais, Opcion, TextoTrato } from "./config/tipos";
-import { CIUDAD_OTRA, type Borrador } from "./schema";
+import { CIUDAD_OTRA, type Borrador, type DatosInscripcion } from "./schema";
 
 /** Opciones de una pregunta en un país, o undefined si es de texto libre. */
 export function opcionesDe(def: DefinicionPais, campo: string): Opcion[] | undefined {
@@ -50,6 +50,22 @@ export function preguntaDe(def: DefinicionPais, campo: string): { etiqueta: stri
   const etiqueta = propia?.etiqueta ?? comun?.etiqueta ?? campo;
   const ayuda = propia?.ayuda ?? comun?.ayuda;
   return { etiqueta: txt(etiqueta, tr), ayuda: ayuda ? txt(ayuda, tr) || undefined : undefined, placeholder: comun?.placeholder };
+}
+
+/** La inscripción guardada con la forma que espera `textoRespuesta` (la del borrador del formulario). */
+export function aBorrador(doc: DatosInscripcion): Borrador {
+  const plano: Record<string, unknown> = { ...doc };
+  if (doc.acudiente) {
+    plano.acudienteNombres = doc.acudiente.nombres;
+    plano.acudienteApellidos = doc.acudiente.apellidos;
+    plano.acudienteCorreo = doc.acudiente.correo;
+    plano.acudienteTelefono = doc.acudiente.telefono;
+    plano.acudienteRelacion = doc.acudiente.relacion;
+    plano.acudienteRelacionOtra = doc.acudiente.relacionOtra;
+  }
+  // Números como se escriben en español (9,5), igual que en el formulario.
+  for (const [k, v] of Object.entries(plano)) if (typeof v === "number") plano[k] = k === "anioEgreso" ? String(v) : v.toLocaleString("es");
+  return plano as Borrador;
 }
 
 /** Texto de una respuesta, o "" si está vacía. */

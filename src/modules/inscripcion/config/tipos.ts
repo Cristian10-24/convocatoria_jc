@@ -17,7 +17,8 @@ export type Opcion = { id: string; etiqueta: TextoTrato };
  */
 export type ReglaDocumento = { formato: "numerico" | "alfanumerico" | "cedula_pa"; min: number; max: number };
 
-export type TipoDocumento = { id: string; etiqueta: string; regla: ReglaDocumento; ayuda?: string; /** pide escribir cuál */ conTexto?: boolean };
+export type TipoDocumento = { id: string; etiqueta: string; regla: ReglaDocumento; ayuda?: string; /** pide escribir cuál */ conTexto?: boolean;
+  /** Tipos con el mismo valor comparten numeración: el mismo número en dos de ellos es la misma persona. */ numeracion?: string };
 
 /**
  * Sede de encuentros presenciales y sus ciudades.

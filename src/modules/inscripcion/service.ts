@@ -8,12 +8,13 @@ import type { PaisSlug } from "@/shared/config/paises";
 import { hashIp } from "@/shared/security/hash";
 import { hoyIso } from "@/shared/validation/fechas";
 import { calcularAlertas } from "./alertas";
+import { MENSAJES, txt } from "./config/textos";
 import type { DefinicionPais } from "./config/tipos";
 import { cargarDefinicion } from "./paises/cargar";
 import { pruebaDeInicio, type PruebaInicio } from "./plazo";
 import { radicadoDe } from "./radicado";
 import * as repo from "./repository";
-import { Entrada, formatoDe, revisar, type Formato } from "./schema";
+import { claveDocumento, Entrada, formatoDe, revisar, type Formato } from "./schema";
 
 export type Origen = repo.Inscripcion["origen"];
 
@@ -32,7 +33,7 @@ export type ResultadoRegistro =
   | { ok: true; id: string; radicado: string; nombres: string; yaExistia: boolean; sede?: string }
   | { ok: false; error: "cerrada" | "mantenimiento" | "no_disponible" }
   | { ok: false; error: "datos_invalidos"; errores: Record<string, string>; paso?: string }
-  | { ok: false; error: "duplicado" };
+  | { ok: false; error: "duplicado"; documento: repo.Documento };
 
 /** Consentimientos que se guardan: qué aceptó, con la versión del texto y la fecha. */
 function consentimientosDe(def: DefinicionPais, claves: string[], formato: Formato, fecha: Date): repo.Consentimiento[] {
@@ -49,7 +50,8 @@ const MAX_REINTENTOS_RADICADO = 3;
 export async function registrar(pais: PaisSlug, entrada: unknown, ctx: ContextoEnvio): Promise<ResultadoRegistro> {
   const ahora = ctx.ahora ?? new Date();
   // El estado real se lee de la base en cada envío, antes de cargar nada: un país pausado o cerrado no toca su definición.
-  const plazo = plazoConvocatoria(pais, { entorno: await configVigente(), ahora: ahora.getTime() });
+  const vigente = await configVigente();
+  const plazo = plazoConvocatoria(pais, { entorno: vigente, ahora: ahora.getTime() });
   if (plazo.fase === "mantenimiento") return { ok: false, error: "mantenimiento" };
   if (plazo.fase !== "abierta" && plazo.fase !== "prorroga") return { ok: false, error: "cerrada" };
 
@@ -92,6 +94,23 @@ export async function registrar(pais: PaisSlug, entrada: unknown, ctx: ContextoE
 
   const correoRepetido = await repo.existeCorreo(convocatoria, datos.correo);
   const alertas = calcularAlertas(cfg, datos, { hoy, correoRepetido });
+  const documento = { tipoDocumento: datos.tipoDocumento, documento: datos.documento, claveDocumento: claveDocumento(cfg.tiposDocumento, datos.tipoDocumento, datos.documento) };
+  /** Lo que se responde si la persona ya estaba inscrita, o null si no lo está. */
+  const yaInscrita = async (): Promise<ResultadoRegistro | null> => {
+    const existente = await repo.buscarPorDocumento(convocatoria, pais, documento);
+    if (!existente) return null;
+    // ¿Es el mismo envío repetido (doble clic que llegó a la vez)?
+    if (ctx.idempotencia && existente.idempotencia === ctx.idempotencia) {
+      return { ok: true, id: existente._id.toHexString(), radicado: existente.radicado, nombres: existente.nombres, yaExistia: true };
+    }
+    return { ok: false, error: "duplicado", documento };
+  };
+  const correoEnUso: ResultadoRegistro = {
+    ok: false, error: "datos_invalidos", errores: { correo: txt(MENSAJES.correoEnUso, cfg.trato) }, paso: def.pasos.find((p) => p.campos.includes("correo"))?.id,
+  };
+  // Un solo correo por inscripción: se activa por país en el panel. Quien repite su propia inscripción ve que ya la tiene.
+  const correoUnico = vigente[pais]?.programacion?.correoUnico === true;
+  if (correoUnico && correoRepetido) return (await yaInscrita()) ?? correoEnUso;
 
   for (let intento = 0; intento < MAX_REINTENTOS_RADICADO; intento++) {
     const _id = repo.nuevoId();
@@ -102,6 +121,8 @@ export async function registrar(pais: PaisSlug, entrada: unknown, ctx: ContextoE
       convocatoria,
       pais,
       alertas,
+      claveDocumento: documento.claveDocumento,
+      correoReservado: correoUnico ? datos.correo : undefined,
       // Se conservan los dos campos de siempre (los lee el panel): versión del texto de datos y del adulto responsable.
       versionAutorizacion: consentimientos.find((c) => c.clave === "datos")?.version ?? def.legal.versionAnterior,
       versionAutorizacionAcudiente: consentimientos.find((c) => c.clave === "acudiente")?.version,
@@ -123,12 +144,10 @@ export async function registrar(pais: PaisSlug, entrada: unknown, ctx: ContextoE
       return { ok: true, id: _id.toHexString(), radicado: doc.radicado, nombres: doc.nombres, yaExistia: false, sede: doc.sede };
     }
     if (res.motivo === "radicado") continue;
-    // Choque de documento o de idempotencia: ¿es el mismo envío repetido (doble clic que llegó a la vez)?
-    const existente = await repo.buscarPorDocumento(convocatoria, pais, datos.tipoDocumento, datos.documento);
-    if (existente && ctx.idempotencia && existente.idempotencia === ctx.idempotencia) {
-      return { ok: true, id: existente._id.toHexString(), radicado: existente.radicado, nombres: existente.nombres, yaExistia: true };
-    }
-    return { ok: false, error: "duplicado" };
+    const repetida = await yaInscrita();
+    if (repetida) return repetida;
+    if (res.motivo === "correo") return correoEnUso;
+    throw new Error(`Choque de ${res.motivo} sin una inscripción que lo explique`);
   }
   throw new Error("No se pudo generar un número de inscripción único");
 }

@@ -23,7 +23,11 @@ export const esLocal = (v: string): boolean => {
 };
 const Local = z.string().refine(esLocal, "Escribe una fecha y una hora válidas.");
 
-export const Programacion = z.object({ modo: z.enum(MODOS), abre: Local.optional(), cierra: Local.optional(), prorroga: Local.optional() });
+export const Programacion = z.object({
+  modo: z.enum(MODOS), abre: Local.optional(), cierra: Local.optional(), prorroga: Local.optional(),
+  /** Un solo correo por inscripción: el formulario rechaza un correo que ya esté en otra. Sin valor, se permite compartirlo. */
+  correoUnico: z.boolean().optional(),
+});
 export type Programacion = z.infer<typeof Programacion>;
 export type CampoFecha = "abre" | "cierra" | "prorroga";
 
@@ -76,6 +80,7 @@ export function proximoCambio(p: Programacion, pais: PaisSlug, ahora: number): {
 export function normalizar(nueva: Programacion, anterior: Programacion, pais: PaisSlug, ahora: number): Programacion {
   const p: Programacion = { modo: nueva.modo };
   for (const k of ["abre", "cierra", "prorroga"] as const) if (nueva[k]) p[k] = nueva[k];
+  if (nueva.correoUnico) p.correoUnico = true;
   const antes = faseDe(anterior, pais, ahora);
   const recibia = antes === "abierta" || antes === "pausada" || antes === "prorroga";
   if (p.modo === "abierta" && (!recibia || (p.abre && instante(p.abre, pais) > ahora))) p.abre = aLocal(ahora, pais);

@@ -13,6 +13,10 @@ export const MENSAJES = {
   elegirAlMenosUna: { tu: "Elige al menos una opción.", vos: "Elegí al menos una opción." },
   cual: { tu: "Escribe cuál.", vos: "Escribí cuál." },
   nombre: { tu: "Escribe solo letras (puedes usar tildes, espacios y guiones).", vos: "Escribí solo letras (podés usar tildes, espacios y guiones)." },
+  correoEnUso: {
+    tu: "Este correo ya está en otra inscripción. Escribe uno propio: la segunda fase es individual y te llega a ese correo.",
+    vos: "Este correo ya está en otra inscripción. Escribí uno propio: la segunda fase es individual y te llega a ese correo.",
+  },
   texto: { tu: "Escribe una respuesta válida.", vos: "Escribí una respuesta válida." },
   direccion: { tu: "Escribe la dirección completa (calle y número).", vos: "Escribí la dirección completa (calle y número)." },
   documento: { tu: "Escribe solo el número, sin puntos, guiones ni letras.", vos: "Escribí solo el número, sin puntos, guiones ni letras." },

@@ -16,6 +16,8 @@
 .cajon.cajon-pais { width: min(520px, 100%); }
 .ad .p-nada { margin-right: auto; font-size: 14px; color: var(--texto-suave); }
 .ad .p-zona { margin: -12px 0 0; }
+.ad .p-opcion { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.ad .p-opcion input { width: 18px; height: 18px; flex: none; accent-color: var(--azul); }
 .ad .p-conflicto { display: flex; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--durazno-tinte); font-size: 15px; line-height: 1.45; }
 .ad .p-conflicto p { margin: 0 0 8px; color: var(--texto); }
 .ad .p-conflicto b { font-weight: 600; }

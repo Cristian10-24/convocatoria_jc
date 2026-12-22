@@ -14,6 +14,7 @@ import { senalBot, CAMPO_TRAMPA } from "@/shared/security/antibots";
 import { consumir } from "@/shared/security/rateLimit";
 import { verificarTurnstile } from "@/shared/security/turnstile";
 import { SobreEnvio, type RespuestaExito } from "@/modules/inscripcion/api";
+import { firmarPermiso } from "@/modules/inscripcion/consulta";
 import { confirmarInscripcion } from "@/modules/inscripcion/correo/service";
 import { marcarFinalizada } from "@/modules/inscripcion/seguimiento/repository";
 import { completarBorrador } from "@/modules/inscripcion/borradores/completar";
@@ -61,14 +62,14 @@ export async function POST(req: Request): Promise<NextResponse> {
         res.headers.set("Retry-After", "300");
         return res;
       }
-      return errorJson(409, r.error);
+      return errorJson(409, r.error, r.error === "duplicado" ? { permiso: firmarPermiso(sobre.pais, r.documento) } : {});
     }
     // Correo de confirmación: después de responder. Si es un reintento, no se duplica (registro único).
     enSegundoPlano("correo", () => confirmarInscripcion(r.id));
     // El borrador de inscripción (si había) queda completado: no recibe recordatorios.
     if (!r.yaExistia && typeof sobre.datos.correo === "string") {
-      const correo = sobre.datos.correo;
-      enSegundoPlano("borradores", () => completarBorrador(sobre.pais, correo));
+      const { correo, nombres, apellidos } = sobre.datos as { correo: string; nombres?: string; apellidos?: string };
+      enSegundoPlano("borradores", () => completarBorrador(sobre.pais, { correo, nombres, apellidos, idLocal: sobre.borrador }));
     }
     // Seguimiento propio: la sesión del formulario queda como finalizada (aunque el navegador no alcance a avisar).
     if (sobre.sesion) {

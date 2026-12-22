@@ -123,7 +123,7 @@ export default function PaisesFechas({ vista, conteos }: { vista: VistaPaises; c
     const icono = error ? <RotateCw /> : cambia && fase === "cerrada" ? <Lock /> : cambia && fase === "pausada" ? <Pause /> : cambia && fase === "abierta" ? <Play /> : <Save />;
     const { medias } = conteos[pais];
     dialogo = (
-      <Confirmacion titulo={titulo} texto={cambia ? EFECTO[fase] : "El estado sigue igual. Solo cambian las fechas."} boton={error ? "Intentar de nuevo" : boton} icono={icono} peligro={cierra}
+      <Confirmacion titulo={titulo} texto={cambia ? EFECTO[fase] : "El estado sigue igual. Solo cambia lo siguiente."} boton={error ? "Intentar de nuevo" : boton} icono={icono} peligro={cierra}
         ocupado={ocupado} error={error} bloqueado={cierra && escrito.trim().toLowerCase() !== nombre.toLowerCase()} alConfirmar={confirmar} alCerrar={() => setPendiente(null)}>
         <dl className="p-cambios">
           {filasDeCambio(antes, nueva, pais, ahora).map((f) => (

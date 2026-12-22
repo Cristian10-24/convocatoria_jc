@@ -8,9 +8,9 @@ import { CAMPOS_SENSIBLES, TEXTOS_PANEL } from "../config/panel";
 import { CIUDAD_OTRA, CONFIG_PAISES, DEFINICIONES } from "../config/paises";
 import { PASOS, PREGUNTAS, type IdCampo } from "../config/preguntas";
 import { txt } from "../config/textos";
-import { textoRespuesta } from "../mostrar";
-import type { Inscripcion } from "../repository";
+import { aBorrador, textoRespuesta } from "../mostrar";
 import type { Borrador } from "../schema";
+import type { Inscripcion } from "../repository";
 
 const SENSIBLES = new Set<IdCampo>(CAMPOS_SENSIBLES);
 export const esSensible = (campo: IdCampo): boolean => SENSIBLES.has(campo);
@@ -30,22 +30,6 @@ export const nombreCiudad =(d: Pick<Inscripcion, "ciudad" | "ciudadOtra">): stri
 export const nombreCompleto = (d: Pick<Inscripcion, "nombres" | "apellidos">): string => `${d.nombres} ${d.apellidos}`.trim();
 
 export const textoAlerta = (codigo: string): string => ALERTAS[codigo as CodigoAlerta] ?? codigo;
-
-/** La inscripción guardada con la forma que espera `textoRespuesta` (la del borrador del formulario). */
-function aBorrador(doc: Inscripcion): Borrador {
-  const plano: Record<string, unknown> = { ...doc };
-  if (doc.acudiente) {
-    plano.acudienteNombres = doc.acudiente.nombres;
-    plano.acudienteApellidos = doc.acudiente.apellidos;
-    plano.acudienteCorreo = doc.acudiente.correo;
-    plano.acudienteTelefono = doc.acudiente.telefono;
-    plano.acudienteRelacion = doc.acudiente.relacion;
-    plano.acudienteRelacionOtra = doc.acudiente.relacionOtra;
-  }
-  // Números como se escriben en español (9,5), igual que en el formulario.
-  for (const [k, v] of Object.entries(plano)) if (typeof v === "number") plano[k] = k === "anioEgreso" ? String(v) : v.toLocaleString("es");
-  return plano as Borrador;
-}
 
 /** Texto de una respuesta guardada ("" si no respondió). */
 export function valorCampo(doc: Inscripcion, campo: IdCampo, b = aBorrador(doc)): string {

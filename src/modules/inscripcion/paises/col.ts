@@ -22,8 +22,8 @@ export const definicion: DefinicionPais = {
       { id: "medellin", nombre: "Medellín", ciudades: ["Bello", "Itagüí", "Envigado", "Sabaneta", "La Estrella", "Caldas", "Copacabana", "Girardota", "Barbosa"] },
     ],
     tiposDocumento: [
-      { id: "cc", etiqueta: "Cédula de Ciudadanía", regla: { formato: "numerico", min: 6, max: 10 } },
-      { id: "ti", etiqueta: "Tarjeta de identidad", regla: { formato: "numerico", min: 10, max: 11 } },
+      { id: "cc", etiqueta: "Cédula de Ciudadanía", regla: { formato: "numerico", min: 6, max: 10 }, numeracion: "civil" },
+      { id: "ti", etiqueta: "Tarjeta de identidad", regla: { formato: "numerico", min: 10, max: 11 }, numeracion: "civil" },
       { id: "ce", etiqueta: "Cédula de Extranjería", regla: { formato: "numerico", min: 6, max: 12 } },
       PASAPORTE,
       { id: "ppt", etiqueta: "PPT", regla: { formato: "numerico", min: 6, max: 12 } },

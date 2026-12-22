@@ -29,6 +29,22 @@ export function nombrePropio(valor: string): string {
     .join(" ");
 }
 
+/** Palabras de un nombre para compararlo: sin tildes, mayúsculas, signos ni partículas. */
+export function palabrasNombre(valor: string): string[] {
+  const palabras = valor.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(/[^a-z]+/).filter((p) => p && !PARTICULAS.has(p));
+  return [...new Set(palabras)].sort();
+}
+
+/**
+ * ¿Pueden ser la misma persona? "Juan Gómez" y "Juan Carlos Gómez Ruiz", sí; "Juan Gómez" y "Ana Gómez", no.
+ * Un nombre sin escribir no distingue a nadie: cuenta como la misma.
+ */
+export function mismoNombre(a: string, b: string): boolean {
+  const [corto, largo] = [palabrasNombre(a), palabrasNombre(b)].sort((x, y) => x.length - y.length) as [string[], string[]];
+  if (!corto.length) return true;
+  return corto.every((p) => largo.includes(p)) && (corto.length > 1 || largo.length === 1);
+}
+
 /**
  * Texto "basura": sin letras, un carácter repetido 4+ veces, una palabra de 5+ letras sin vocales o 5+ consonantes
  * seguidas ("ffddgdffg", "aaaa"). Siglas cortas (TIC, HTML) son válidas.

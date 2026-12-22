@@ -16,7 +16,7 @@ import {
   RELACION_ACUDIENTE, SERVICIOS, SI_NO, VIVIENDA,
 } from "./config/preguntas";
 import { MENSAJES, plantilla, txt } from "./config/textos";
-import type { ClaveConsentimiento, DefinicionPais, Opcion, PasoDef, ReglaDocumento, Sede } from "./config/tipos";
+import type { ClaveConsentimiento, DefinicionPais, Opcion, PasoDef, ReglaDocumento, Sede, TipoDocumento } from "./config/tipos";
 
 /** Valor de la sede (ubicación "libre") o de la ciudad (ubicación "lista") cuando no está en la lista. */
 export const CIUDAD_OTRA = "__otra__";
@@ -152,6 +152,16 @@ export function documentoNormalizado(regla: ReglaDocumento, valor: string): stri
   const d = valor.trim();
   if (regla.formato === "cedula_pa") return d.toUpperCase().replace(/\s+/g, "");
   return regla.formato === "alfanumerico" ? d.toUpperCase() : d;
+}
+
+/**
+ * Con qué se reconoce a la persona: numeración y número. La tarjeta de identidad y la cédula de Colombia comparten
+ * número, así que dan la misma clave; en la cédula panameña no cuentan los ceros a la izquierda (8-0123-456).
+ */
+export function claveDocumento(tipos: TipoDocumento[], tipo: string, documento: string): string {
+  const t = tipos.find((x) => x.id === tipo);
+  const numero = t?.regla.formato === "cedula_pa" ? documento.split("-").map((p) => p.replace(/^0+(?=\d)/, "")).join("-") : documento;
+  return `${t?.numeracion ?? tipo}:${numero}`;
 }
 
 /** Lo que el campo deja escribir: descarta al vuelo los caracteres que el formato no admite. */

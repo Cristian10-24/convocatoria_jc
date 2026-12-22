@@ -107,8 +107,14 @@ export const IU = {
   duplicado: {
     titulo: { tu: "Ya tienes una inscripción", vos: "Ya tenés una inscripción" },
     cuerpo: { tu: "Ya existe una inscripción a Jóvenes creaTIvos {anio} en {pais} con ese documento. No hace falta que te inscribas de nuevo.", vos: "Ya existe una inscripción a Jóvenes creaTIvos {anio} en {pais} con ese documento. No hace falta que te inscribas de nuevo." },
-    corregir: { tu: "¿Necesitas corregir un dato o crees que es un error? Escríbenos a", vos: "¿Necesitás corregir un dato o creés que es un error? Escribinos a" },
     conDocumento: "con tu número de documento.",
+    enlace: { tu: "Para verla, te enviamos un enlace al correo con el que te inscribiste. Vale {minutos} minutos.", vos: "Para verla, te enviamos un enlace al correo con el que te inscribiste. Vale {minutos} minutos." },
+    enviar: "Enviarme el enlace", enviando: "Enviando…",
+    enviado: { tu: "Listo. Revisa el correo con el que te inscribiste; si no lo ves, mira en correo no deseado.", vos: "Listo. Revisá el correo con el que te inscribiste; si no lo ves, mirá en correo no deseado." },
+    limite: { tu: "Ya te enviamos varios enlaces. Revisa tu correo o intenta de nuevo en una hora.", vos: "Ya te enviamos varios enlaces. Revisá tu correo o intentá de nuevo en una hora." },
+    fallo: { tu: "No pudimos enviar el correo. Intenta de nuevo en unos minutos.", vos: "No pudimos enviar el correo. Intentá de nuevo en unos minutos." },
+    sinAcceso: { tu: "¿Ya no usas ese correo, necesitas corregir un dato o crees que es un error? Escríbenos a", vos: "¿Ya no usás ese correo, necesitás corregir un dato o creés que es un error? Escribinos a" },
+    volver: { tu: "Escribí mal mi documento", vos: "Escribí mal mi documento" },
   },
   /** Prórroga del cierre. {hasta}: "16 de febrero a las 6:00 a. m.", en la hora del país. */
   prorroga: {

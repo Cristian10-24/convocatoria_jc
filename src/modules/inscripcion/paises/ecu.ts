@@ -17,8 +17,8 @@ export const definicion: DefinicionPais = {
       { id: "guayaquil", nombre: "Guayaquil", ciudades: ["Durán", "Samborondón", "Daule", "Milagro"] },
     ],
     tiposDocumento: [
-      { id: "cedula", etiqueta: "Cédula de Ciudadanía", regla: { formato: "numerico", min: 10, max: 10 } },
-      { id: "cedula_ext", etiqueta: "Cédula de Identidad para Extranjeros", regla: { formato: "numerico", min: 10, max: 10 } },
+      { id: "cedula", etiqueta: "Cédula de Ciudadanía", regla: { formato: "numerico", min: 10, max: 10 }, numeracion: "civil" },
+      { id: "cedula_ext", etiqueta: "Cédula de Identidad para Extranjeros", regla: { formato: "numerico", min: 10, max: 10 }, numeracion: "civil" },
       PASAPORTE,
       { id: "refugiado", etiqueta: "Tarjeta de Refugiado", regla: { formato: "alfanumerico", min: 5, max: 15 } },
     ],

@@ -19,9 +19,13 @@ import { CampoTelefono, CampoTexto, CasillaAcepta, GrupoOpciones, MensajeError }
 import Icono from "@/shared/ui/Icono";
 import { DURACION, curva, variantesPaso } from "@/shared/ui/movimiento";
 import { sugerenciaCorreo } from "@/shared/validation/correo";
+import { mismoNombre } from "@/shared/validation/textos";
 import { hoyIso } from "@/shared/validation/fechas";
 import { medir, type TipoErrorEnvio } from "@/shared/medicion/eventos";
-import { RUTA_API, RUTA_PLAZO, type CuerpoPlazo, type RespuestaError, type RespuestaExito, type RespuestaPlazo, type SobreEnvio } from "../api";
+import {
+  RUTA_API, RUTA_PLAZO, RUTA_YA_INSCRITA, type CuerpoPlazo, type CuerpoYaInscrita, type RespuestaError, type RespuestaExito, type RespuestaPlazo, type RespuestaYaInscrita,
+  type SobreEnvio,
+} from "../api";
 import { borrarAvance, borrarPase, enUsoEnEstaPestana, guardarAvance, guardarPase, leerAvance, leerPase, marcarEnUso, nuevoIdBorrador, type Avance } from "../borrador";
 import { borrarRetorno, marcarRetorno, PARAM_CONTINUAR } from "@/shared/navegacion/retorno";
 import PanelDocumento from "@/shared/ui/PanelDocumento";
@@ -41,6 +45,7 @@ import { RUTA_BORRADOR, RUTA_RETOMAR, type CuerpoBorrador, type DatosRetomar } f
 import type { CuerpoSeguimiento } from "../seguimiento/contrato";
 import PasoCiudad from "./PasoCiudad";
 import PasoInicio from "./PasoInicio";
+import YaInscrita from "./YaInscrita";
 import PieInicio from "./PieInicio";
 import Turnstile, { type ControlTurnstile } from "./Turnstile";
 
@@ -131,6 +136,9 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
   const [fallo, setFallo] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [pantalla, setPantalla] = useState<Pantalla>("formulario");
+  // Permiso del servidor para pedir el enlace que muestra la inscripción que ya existe.
+  const [permiso, setPermiso] = useState<string | undefined>();
+  const [comprobando, setComprobando] = useState(false);
   const [exito, setExito] = useState<RespuestaExito | null>(null);
   const [copiado, setCopiado] = useState<"" | "radicado" | "enlace">("");
   const turnstile = useRef<ControlTurnstile>(null);
@@ -253,14 +261,17 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
         seguirF({ evento: "retomada", paso: "enlace" });
         // Si este dispositivo tiene el avance de esa inscripción, se restaura completo y va al último paso alcanzado.
         const local = arranque.local;
-        if (local && (local.id === d.local || String((local.datos as { correo?: string }).correo ?? "").trim().toLowerCase() === d.correo)) {
+        // El correo solo no alcanza: dos hermanos pueden usar el mismo correo y el mismo dispositivo.
+        const l = (local?.datos ?? {}) as { correo?: string; nombres?: string; apellidos?: string };
+        const esSuyo = String(l.correo ?? "").trim().toLowerCase() === d.correo && mismoNombre(`${l.nombres ?? ""} ${l.apellidos ?? ""}`, `${d.nombres} ${d.apellidos}`);
+        if (local && (local.id === d.local || esSuyo)) {
           setIdBorrador(local.id);
           setDatos(local.datos);
           irA(pasoParaRetomar(def, local.datos, local.paso ?? d.ultimoPaso, hoy));
           return;
         }
         // Si no, se precargan los datos de contacto (el resto se vuelve a llenar) y se sigue con el mismo borrador.
-        if (d.local) setIdBorrador(d.local);
+        setIdBorrador(d.local ?? nuevoIdBorrador());
         setDatos((actual) => ({ ...actual, nombres: d.nombres, apellidos: d.apellidos, correo: d.correo, ...(d.whatsapp ? { whatsapp: d.whatsapp } : {}), ...(d.sede ? { sede: d.sede } : {}) }) as Borrador);
         setRetomada("ok");
       } catch {
@@ -393,9 +404,34 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
     irA(pasos[indice - 1]!.id);
   };
 
-  const siguiente = () => {
+  /** ¿Ya está inscrita? Se avisa al completar sus datos y no después de llenar todo. Si la consulta falla, sigue: al enviar se revisa otra vez. */
+  const yaInscrita = async (): Promise<boolean> => {
+    const d = datos as { tipoDocumento?: string; documento?: string; fechaNacimiento?: string };
+    try {
+      const cuerpo: CuerpoYaInscrita = { pais, tipoDocumento: d.tipoDocumento ?? "", documento: d.documento ?? "", fechaNacimiento: d.fechaNacimiento ?? "" };
+      const r = await fetch(RUTA_YA_INSCRITA, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo), signal: AbortSignal.timeout(5_000) });
+      const { permiso: p } = r.ok ? ((await r.json()) as RespuestaYaInscrita) : {};
+      if (!p) return false;
+      setPermiso(p);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const siguiente = async () => {
+    if (comprobando) return;
     const e = erroresDelPaso(revisarBorrador(def, datos, hoy, 2).errores, paso);
     if (Object.keys(e).length) return mostrarErrores(e, null);
+    if (paso.id === "personales") {
+      setComprobando(true);
+      const ya = await yaInscrita();
+      setComprobando(false);
+      if (ya) {
+        errorEnvio("duplicado");
+        return setPantalla("duplicado");
+      }
+    }
     medir("paso_completado", pasoMedido);
     seguirF({ evento: "paso_completado", paso: paso.id, numero: indice + 1, sede: sedeMedida });
     irA(pasos[indice + 1]!.id);
@@ -427,7 +463,7 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
     }
     // La decisión del banner de cookies viaja con el envío: sin "aceptado", el servidor no avisa a Meta.
     const consentimiento = (window as { __jcConsentimiento?: { analitica: boolean; publicidad: boolean } | null }).__jcConsentimiento ?? undefined;
-    const sobre: SobreEnvio = { pais, datos, [CAMPO_TRAMPA]: trampa, iniciadoEn, turnstile: token ?? undefined, idempotencia, origen, consentimiento, sesion, pase: leerPase(pais) };
+    const sobre: SobreEnvio = { pais, datos, [CAMPO_TRAMPA]: trampa, iniciadoEn, turnstile: token ?? undefined, idempotencia, origen, consentimiento, sesion, borrador: idBorrador, pase: leerPase(pais) };
     try {
       const res = await fetch(RUTA_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sobre), signal: AbortSignal.timeout(25_000) });
       const cuerpo = (await res.json().catch(() => ({ error: "interno" }))) as RespuestaExito & RespuestaError;
@@ -452,6 +488,7 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
       }
       if (cuerpo.error === "duplicado") {
         errorEnvio("duplicado");
+        setPermiso(cuerpo.permiso);
         return setPantalla("duplicado");
       }
       if (cuerpo.error === "cerrada") {
@@ -611,8 +648,12 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
               <span style={{ width: 64, height: 64, borderRadius: "50%", background: "hsl(218.8 68% 95.1%)", color: "hsl(221.2 71.2% 42.2%)", display: "flex", alignItems: "center", justifyContent: "center" }}><Icono nombre="documento" tam={30} /></span>
               <h1 id="t-dup" className="ft" ref={titulo} tabIndex={-1}>{t(IU.duplicado.titulo)}</h1>
               <p className="fs" style={{ margin: 0 }}>{plantilla(t(IU.duplicado.cuerpo), { anio, pais: cfg.nombre })}</p>
-              <p style={{ fontSize: 16, lineHeight: 1.5 }}>{t(IU.duplicado.corregir)} <a href={`mailto:${CONTACTO.correo}`}>{CONTACTO.correo}</a> {IU.duplicado.conDocumento}</p>
-              <a className="btn btn-sec btn-lg" href={rutaLanding}>{IU.volver}</a>
+              {permiso ? <YaInscrita permiso={permiso} t={t} /> : null}
+              <p style={{ fontSize: 16, lineHeight: 1.5 }}>{t(IU.duplicado.sinAcceso)} <a href={`mailto:${CONTACTO.correo}`}>{CONTACTO.correo}</a> {IU.duplicado.conDocumento}</p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+                <a className="btn btn-sec btn-lg" href={rutaLanding}>{IU.volver}</a>
+                <button className="btn btn-ter btn-lg" type="button" onClick={() => { setPermiso(undefined); irA("personales"); setPantalla("formulario"); }}>{t(IU.duplicado.volver)}</button>
+              </div>
             </section>
           ) : (
             <Cerradas def={def} anio={anio} rutaLanding={rutaLanding} etapa={etapa} />
@@ -662,7 +703,7 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
               <DialogoConfirmar abierto={confirmando} textos={IU.avance.confirmar} alConfirmar={empezarDeNuevo} alCerrar={() => setConfirmando(false)} />
             </section>
           ) : (
-          <form noValidate onSubmit={(e: FormEvent) => { e.preventDefault(); if (ultimo) void enviar(); else siguiente(); }}>
+          <form noValidate onSubmit={(e: FormEvent) => { e.preventDefault(); if (ultimo) void enviar(); else void siguiente(); }}>
             <AnimatePresence mode="wait" initial={false}>
               <m.section key={paso.id} aria-labelledby="f-titulo" variants={variantesPaso(reducir)} initial="entra" animate="esta" exit="sale">
                 {p1 && inicio ? (
@@ -770,7 +811,7 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
               {ultimo ? (
                 <button id="enviar_inscripcion" className="btn btn-pri btn-lg" type="submit" aria-busy={enviando || undefined} aria-disabled={enviando || undefined} data-pais={paisMed}>{enviando ? IU.enviando : IU.enviar}</button>
               ) : (
-                <button id={`siguiente_${paso.id}`} className="btn btn-pri btn-lg" type="submit">{p1 && inicio ? inicio.boton : IU.siguiente}<Icono nombre="flecha" clase="fl" /></button>
+                <button id={`siguiente_${paso.id}`} className="btn btn-pri btn-lg" type="submit" aria-busy={comprobando || undefined}>{p1 && inicio ? inicio.boton : IU.siguiente}<Icono nombre="flecha" clase="fl" /></button>
               )}
               {p1 && inicio ? (
                 <p className="p1-conf"><span><Icono nombre="candado" tam={18} />{inicio.confianza[0]}</span><span><Icono nombre="escudo" tam={18} />{inicio.confianza[1]}</span></p>

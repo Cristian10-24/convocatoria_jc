@@ -7,6 +7,8 @@ import type { PaisSlug } from "@/shared/config/paises";
 import { normalizarCorreo } from "@/shared/validation/correo";
 import { marcarCompletado } from "./repository";
 
-export async function completarBorrador(pais: PaisSlug, correo: string, ahora = new Date()): Promise<void> {
-  await marcarCompletado({ convocatoria: entorno().CONVOCATORIA_ID, pais, correo: normalizarCorreo(correo) }, ahora);
+type Persona = { correo: string; nombres?: string; apellidos?: string; idLocal?: string };
+
+export async function completarBorrador(pais: PaisSlug, p: Persona, ahora = new Date()): Promise<void> {
+  await marcarCompletado({ convocatoria: entorno().CONVOCATORIA_ID, pais, correo: normalizarCorreo(p.correo) }, p, ahora);
 }

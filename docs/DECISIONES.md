@@ -235,3 +235,40 @@ La rama sale de `feature/meta-y-velocidad` (no estaba en main) para no perder la
 74. **Si entra otra inscripción al grupo, vuelve a «Por revisar»**, y lo decidido sigue valiendo hasta la nueva decisión. En un grupo
     grande se puede marcar más de una persona repetida («Marcar otra persona»). No se guarda una decisión sobre un grupo que
     cambió mientras se revisaba.
+
+## Accesos a la prueba de la fase 2 (rama feature/fase-2-accesos)
+
+75. **Usuario, contraseña y enlace se guardan cifrados** (AES-256-GCM con `ACCESOS_CLAVE`, una variable propia para que cambiar
+    `SESSION_SECRET` no los deje ilegibles). Cada texto queda atado a su inscripción. Solo Administración los ve, de una persona
+    a la vez, y se registra quién fue antes de mostrarlos. No van en la página, las exportaciones ni los registros. Las copias
+    de seguridad los llevan cifrados, sin la clave: hay que guardarla aparte.
+76. **El acceso vigente sale de la importación aplicada más reciente** que incluye a la persona. Los accesos se guardan primero y se
+    activan con un solo cambio de estado: no hay importaciones a medias, y deshacer devuelve el acceso anterior. Deshacer borra
+    las credenciales de ese archivo.
+77. **Ante la duda, la fila no entra**: persona repetida, usuario en dos personas, número que no está en la fase 2, «Repetida», dato
+    vacío, enlace que no es https o celda que Excel cambió. El archivo se queda en el navegador entre pasos y el servidor lo revisa
+    completo otra vez al importar; si algo cambió desde la revisión, no importa nada.
+78. **El archivo puede pesar hasta 4 MB**, no los 10 MB del diseño: Vercel no recibe más de 4,5 MB por petición. Una lista de 15.000
+    personas pesa cerca de 1 MB.
+79. **`sel_participantes` dice quién llegó a cada fase.** Lo escribe la confirmación de la fase 1. El módulo `seleccion` no importa del de
+    inscripción: `src/app/_datos/personas.ts` los conecta.
+
+## Fase 1 de la selección (rama feature/fase-1)
+
+80. **Los criterios salen de las preguntas del formulario, y la app empieza sin ninguno** (`fase1/criterios.ts`). No se ofrecen los datos
+    sociodemográficos (sus puntos van en la selección final), «conocimiento» (el formulario promete que no descarta) ni las preguntas
+    que solo ve una parte de la gente. Quien no respondió, o es de un país que no hace la pregunta, no cumple, y el motivo lo dice.
+    La nota se lleva a una escala de 0 a 100 con `escalaNotas`. La edad se cuenta al 16 de febrero de 2027 (`INICIO_FASE1`) hasta que
+    exista la pantalla de fechas de las fases.
+81. **Simular no cambia a nadie de fase.** Guarda el resultado por persona, el resumen y los criterios con que se calculó; de la
+    simulación anterior queda solo el resumen. No evalúa las «Repetidas». Si cambian los criterios, entra una inscripción o se decide un
+    duplicado, queda desactualizada y hay que repetirla. El número por ciudad es un estimado: no deja a nadie por fuera.
+82. **El cambio a mano pide un motivo y no se borra.** Cada uno es un documento nuevo y vale el último; se conserva al simular otra vez.
+    El motivo es texto libre y no va a la auditoría.
+83. **Confirmar es definitivo** y exige una simulación al día, las inscripciones cerradas en todos los países (también la prórroga) y tener
+    los cuatro países a cargo, porque decide sobre todos. Primero bloquea la fase y luego escribe `sel_participantes`: si se corta, «Terminar
+    de confirmar» la completa sin duplicar. `revision` impide confirmar algo distinto de lo que se veía. No envía correos.
+84. **Administración y Coordinación arman criterios, simulan y cambian decisiones; Consulta solo mira.** Coordinación ve cifras y personas de
+    sus países, pero los criterios son los mismos para todos. Solo Administración ve género y poblaciones en el detalle, y exporta.
+85. **Cada color tiene un significado** (Fundación, 22 dic. 2026): verde, cumple o listo; rojo, no cumple, falló o elimina; amarillo
+    (`--aviso`), falta algo o hay que revisar; azul, informa; gris, inactivo. El texto siempre lo dice también.

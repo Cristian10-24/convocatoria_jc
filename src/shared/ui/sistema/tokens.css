@@ -41,6 +41,8 @@
   --error-fondo-claro: hsl(7.5 100% 98.4%);
   --ok: hsl(146.1 60.5% 29.8%);
   --ok-fondo: hsl(145 33.3% 92.9%);
+  --aviso: #7A4A00;                           /* amarillo: algo por hacer o por revisar */
+  --aviso-fondo: #FFF1C9;
   --info: hsl(221.2 71.2% 42.2%);
   --info-fondo: hsl(218.8 68% 95.1%);
 

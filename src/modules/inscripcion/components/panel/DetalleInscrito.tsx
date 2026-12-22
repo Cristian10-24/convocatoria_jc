@@ -14,7 +14,7 @@ import "./inscritos.css";
 
 const ESTADO: Record<EstadoConsentimiento, { texto: string; clase: string }> = {
   acepto: { texto: "Aceptó", clase: "chip mini c-si" },
-  no_acepto: { texto: "No aceptó", clase: "chip mini c-no" },
+  no_acepto: { texto: "No aceptó", clase: "chip mini c-mal" },
   no_aplica: { texto: "No aplica (mayor de edad)", clase: "chip mini c-no" },
   no_pedido: { texto: "No se pedía (formulario anterior)", clase: "chip mini c-no" },
 };
@@ -23,7 +23,7 @@ const ESTADO_CORREO: Record<EstadoCorreo, { texto: string; clase: string }> = {
   enviado: { texto: "Enviado", clase: "chip mini c-si" },
   pendiente: { texto: "Pendiente", clase: "chip mini c-info" },
   enviando: { texto: "Enviando", clase: "chip mini c-info" },
-  fallido: { texto: "Fallido", clase: "chip mini c-alerta" },
+  fallido: { texto: "Fallido", clase: "chip mini c-mal" },
 };
 const TIPO_CORREO: Record<RegistroCorreo["tipo"], string> = { confirmacion: "Confirmación a la persona", confirmacion_adulto: "Confirmación al adulto responsable" };
 
@@ -58,7 +58,7 @@ export default function DetalleInscrito({ doc, verSensibles, correos, puedeReenv
           </p>
         </div>
         <span className="d-chips">
-          {repetida ? <Link className="chip c-no" href={`/admin/duplicados/${doc._id.toHexString()}`} title="Ver con cuál se repite">Repetida</Link> : null}
+          {repetida ? <Link className="chip c-alerta" href={`/admin/duplicados/${doc._id.toHexString()}`} title="Ver con cuál se repite">Repetida</Link> : null}
           {n ? <span className="chip c-alerta">{n === 1 ? "1 alerta" : `${n} alertas`}</span> : null}
           <span className={enSede ? "chip t-sede" : "chip t-otra"}>{enSede ? "Vive en ciudad sede" : "Vive en otra ciudad"}</span>
           {doc.acudiente ? <span className="chip c-info">Menor de edad</span> : null}

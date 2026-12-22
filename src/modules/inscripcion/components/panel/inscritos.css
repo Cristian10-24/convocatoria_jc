@@ -9,8 +9,6 @@
 /* Detalle */
 .ad .d-volver { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; font-weight: 600; text-decoration: none; min-height: 44px; }
 .ad .d-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.ad .d-alerta { display: flex; gap: 12px; align-items: flex-start; padding: 18px 24px; border-radius: 16px; background: var(--durazno-tinte); border: 1px solid var(--durazno); font-size: 15px; line-height: 1.5; }
-.ad .d-alerta ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
 .ad .d-rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 16px; align-items: start; }
 .ad .d-datos { margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .ad .d-datos .fila-res dd { overflow-wrap: anywhere; }

@@ -90,7 +90,7 @@ export default async function ListaInscritos({ alcance, filtros, puedeExportar }
                   <tr key={f.id}>
                     <td className="tb-pri">
                       <Link className="enlace-fila" href={`/admin/inscritos/${f.id}`}>{f.apellidos}, {f.nombres}</Link>
-                      <span className="sub-celda">{f.radicado}{f.repetida ? <span className="chip mini c-no i-repetida">Repetida</span> : null}</span>
+                      <span className="sub-celda">{f.radicado}{f.repetida ? <span className="chip mini c-alerta i-repetida">Repetida</span> : null}</span>
                     </td>
                     <td className="i-num">
                       {f.documento}

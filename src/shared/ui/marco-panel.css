@@ -19,7 +19,7 @@
   --texto: #F5F5F5; --texto-cuerpo: #DADADA; --texto-suave: #ABABAB; --texto-inactivo: #ABABAB; --texto-placeholder: #ABABAB;
   --borde: #767676; --borde-suave: #2E2E2E; --borde-tenue: #242424;
   --error: #FF9D92; --error-borde: #8A3B34; --error-borde-suave: #8A3B34; --error-anillo: #4A2420; --error-fondo: #321A18;
-  --ok: #7FD6A4; --ok-fondo: #14291E; --info: #A9C7FF; --info-fondo: #232323;
+  --ok: #7FD6A4; --ok-fondo: #14291E; --info: #A9C7FF; --info-fondo: #14233D; --aviso: #FFD071; --aviso-fondo: #33270A;
   --tinta: #000000; --pista: #292929; --velo: rgba(0, 0, 0, .72); --sombra: rgba(0, 0, 0, .7);
 }
 @media (prefers-color-scheme: dark) {
@@ -32,7 +32,7 @@
     --texto: #F5F5F5; --texto-cuerpo: #DADADA; --texto-suave: #ABABAB; --texto-inactivo: #ABABAB; --texto-placeholder: #ABABAB;
     --borde: #767676; --borde-suave: #2E2E2E; --borde-tenue: #242424;
     --error: #FF9D92; --error-borde: #8A3B34; --error-borde-suave: #8A3B34; --error-anillo: #4A2420; --error-fondo: #321A18;
-    --ok: #7FD6A4; --ok-fondo: #14291E; --info: #A9C7FF; --info-fondo: #232323;
+    --ok: #7FD6A4; --ok-fondo: #14291E; --info: #A9C7FF; --info-fondo: #14233D; --aviso: #FFD071; --aviso-fondo: #33270A;
     --tinta: #000000; --pista: #292929; --velo: rgba(0, 0, 0, .72); --sombra: rgba(0, 0, 0, .7);
   }
   body:has(> .ad.marco:not([data-tema])) { background: #000000; }

@@ -67,7 +67,7 @@ export default function CompararDuplicados({ grupo, query, puedeDecidir }: Props
                     <span className="du-persona"><Bandera pais={r.pais} /><span>
                       <b>{r.reservada ? "Inscripción de otro país" : r.nombre}</b>
                       <span className="sub-celda">{r.reservada ? "No tienes acceso a sus datos" : r.radicado}</span>
-                      {r.marca === "conserva" ? <span className="chip mini c-si">Se conserva</span> : r.marca ? <span className="chip mini c-no">Repetida</span> : null}
+                      {r.marca === "conserva" ? <span className="chip mini c-si">Se conserva</span> : r.marca ? <span className="chip mini c-alerta">Repetida</span> : null}
                     </span></span>
                   </td>
                   <Dato r={r} motivo="documento" etiqueta="Documento" valor={r.reservada ? "Reservado" : r.documento} detalle={r.reservada ? undefined : r.tipoDocumento} entero />

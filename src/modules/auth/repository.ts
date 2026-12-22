@@ -50,7 +50,16 @@ export type AccionAuditoria =
   | "pais_cambiado"
   | "pais_denegado"
   | "duplicado_decidido"
-  | "duplicado_denegado";
+  | "duplicado_denegado"
+  | "accesos_importados"
+  | "accesos_deshechos"
+  | "acceso_visto"
+  | "accesos_denegado"
+  | "fase1_criterios"
+  | "fase1_simulada"
+  | "fase1_decision"
+  | "fase1_confirmada"
+  | "fase1_denegado";
 
 /**
  * Intentos fallidos de una clave ("u:<correo o usuario>" o "ip:<hash>"). Al llegar al máximo se bloquea un tiempo y

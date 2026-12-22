@@ -41,6 +41,8 @@ const Esquema = z.object({
   ALERTAS_CORREO: opcional,
   // Secreto de las tareas programadas (Vercel lo manda en Authorization). Sin él, ninguna corre.
   CRON_SECRET: opcional,
+  // Clave que cifra los accesos a la prueba de la fase 2 (32 bytes en base64). Sin ella no se pueden cargar ni ver.
+  ACCESOS_CLAVE: opcional,
   // Copias de seguridad: destino en Amazon S3 y clave PÚBLICA de cifrado (npm run respaldo:claves). Sin las cinco no hay copias.
   RESPALDO_S3_REGION: opcional,
   RESPALDO_S3_BUCKET: opcional,

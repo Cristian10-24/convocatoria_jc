@@ -13,7 +13,7 @@
 .ad .du-aviso:focus { outline: none; }
 .ad .du-decision { display: flex; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--ok-fondo); font-size: 15px; line-height: 1.45; }
 .ad .du-decision > svg { color: var(--ok); }
-.ad .du-decision b, .ad .d-alerta b { font-weight: 600; }
+.ad .du-decision b { font-weight: 600; }
 .ad .du-decision p, .ad .du-previa { margin: 0; }
 .ad .du-decision p.sub-celda { margin-top: 4px; }
 .ad .du-nota { white-space: pre-line; overflow-wrap: anywhere; }

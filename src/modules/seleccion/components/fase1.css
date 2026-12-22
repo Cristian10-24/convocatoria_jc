@@ -1,0 +1,58 @@
+/* Selección, fase 1: pasos, simulación, resultado y paneles laterales. */
+.ad .f1-ancho { flex: 1 0 100%; margin: 0; }
+.ad .f1-linea { margin: 0; line-height: 1.5; }
+.ad .f1-pasos a { color: inherit; text-decoration: none; }
+.ad .f1-pasos a::after { content: ""; position: absolute; inset: 0; }
+.ad .f1-pasos li:hover { color: var(--azul); }
+.ad .f1-pasos li:focus-within { outline: 3px solid var(--azul); outline-offset: 2px; border-radius: 6px; }
+.ad .f1-pasos a:focus-visible { outline: none; }
+.ad.marco .tb .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ad .se-cifra b small { font-size: 15px; font-weight: 500; }
+.ad .f1-lugar, .ad .f1-chips, .ad .f1-fin { display: inline-flex; align-items: center; gap: 10px; }
+.ad .f1-chips { gap: 6px; }
+.ad .f1-fin { gap: 0; }
+.ad.marco .tb tr.f1-pais > td { background: var(--neutro-claro); }
+.ad.marco .tb td.f1-ciudad { padding-left: 64px; }
+.ad.marco .tb tr.f1-apagado > td:not(.tb-fin) { color: var(--texto-suave); }
+.ad .f1-barra { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.ad .f1-riel { flex: 1 1 60px; min-width: 60px; max-width: 160px; height: 8px; border-radius: 8px; background: var(--gris-relleno); overflow: hidden; }
+.ad .f1-riel > span { display: block; height: 100%; background: var(--ok); }
+.ad .f1-motivo { max-width: 380px; }
+.ad .f1-falta { display: flex; gap: 8px; margin-top: 6px; font-size: 14px; line-height: 1.45; color: var(--aviso); }
+.ad.marco .f1-falta > svg.lucide { width: 18px; height: 18px; flex: none; }
+.ad .f1-corte { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.ad .f1-corte p { margin-top: 6px; }
+.ad .f1-numero { max-width: 160px; }
+.ad .f1-texto { height: auto; min-height: 96px; padding: 12px 16px; line-height: 1.5; resize: vertical; }
+.ad .f1-estimado { margin-top: 16px; }
+.ad .f1-estimado h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+.ad .f1-estimado label { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 4px 0; font-size: 15px; }
+.ad .f1-estimado .input { width: 120px; height: 44px; text-align: right; accent-color: auto; }
+.ad .f1-lista, .ad .f1-criterios { list-style: none; margin: 0; padding: 0; }
+.ad .f1-lista li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--borde-tenue); font-size: 15px; }
+.ad .f1-lista li > span { flex: 1 1 auto; }
+.ad .f1-criterios li { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--borde-tenue); font-size: 15px; line-height: 1.45; }
+.ad .f1-criterios li > div { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.ad .f1-si, .ad .f1-no, .ad .f1-pts { display: inline-flex; align-items: center; gap: 6px; flex: none; font-weight: 600; white-space: nowrap; }
+.ad .f1-pts { font-weight: 400; font-variant-numeric: tabular-nums; gap: 4px; }
+.ad .f1-si { color: var(--ok); }
+.ad .f1-no { color: var(--error); }
+.ad .f1-decision { display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 1.45; }
+.ad .f1-decision .chip { flex: none; }
+.ad .se-persona > span { display: block; font-size: 15px; }
+.ad .f1-reservado { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; color: var(--texto-suave); }
+
+.ad .cajon-cuerpo > .ayuda, .ad .cajon-cuerpo > .se-suave { margin: 0; }
+.ad .cajon-cuerpo .se-h3 { margin-top: 0; }
+
+/* En el celular solo se consulta (diseño aprobado). El permiso lo revisa siempre el servidor. */
+.ad.marco .f1-solo-celular { display: none; }
+@media (max-width: 900px) {
+  .ad.marco .f1-solo-celular { display: flex; }
+  .ad.marco .f1-edita, .ad.marco .se-acciones:not(:has(> :not(.f1-edita, .solo-lector, dialog))), .ad .cajon-pie:has(> .f1-edita:only-child) { display: none; }
+  .ad.marco .tb .num { text-align: left; }
+  .ad.marco .tb tr.f1-pais { background: var(--neutro-claro); }
+  .ad.marco .tb tr.f1-pais > td { background: transparent; }
+  .ad.marco .tb td.f1-ciudad { padding-left: 0; }
+  .ad .f1-motivo { max-width: none; }
+}

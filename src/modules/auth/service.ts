@@ -32,6 +32,7 @@ import {
   marcarIngreso,
   registrarAuditoria,
   subirVersion,
+  type AccionAuditoria,
   type UsuarioPublico,
 } from "./repository";
 import { CambioClave, ClavePorEnlace, CorreoUsuario, EdicionUsuario, NuevoUsuario, SolicitudEnlace, USUARIO_REGEX, type Credenciales } from "./schema";
@@ -244,8 +245,9 @@ export async function registrarExportacion(actor: UsuarioSesion, detalle: string
   await registrarAuditoria({ accion: "exportacion", usuario: actor.usuario, usuarioId: new ObjectId(actor.id), detalle: detalle.slice(0, 500), ipHash: hashIp(ip) });
 }
 
-/** Deja constancia de quién hizo (o intentó sin permiso) un cambio desde el panel: un país o un posible duplicado. */
-export async function registrarCambio(actor: UsuarioSesion, accion: "pais_cambiado" | "pais_denegado" | "duplicado_decidido" | "duplicado_denegado", detalle: string, ip: string): Promise<void> {
+type CambioDelPanel = Extract<AccionAuditoria, `pais_${string}` | `duplicado_${string}` | `acceso${string}` | `fase1_${string}`>;
+/** Deja constancia de quién hizo (o intentó sin permiso) una acción delicada desde el panel. El detalle nunca lleva datos personales ni contraseñas. */
+export async function registrarCambio(actor: UsuarioSesion, accion: CambioDelPanel, detalle: string, ip: string): Promise<void> {
   await registrarAuditoria({ accion, usuario: actor.usuario, usuarioId: new ObjectId(actor.id), detalle: detalle.slice(0, 500), ipHash: hashIp(ip) });
 }
 

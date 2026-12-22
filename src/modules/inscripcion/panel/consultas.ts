@@ -4,11 +4,12 @@
 import "server-only";
 import { ObjectId, type Filter } from "mongodb";
 import { entorno } from "@/shared/config/env";
-import { esPais, type PaisSlug } from "@/shared/config/paises";
+import { esPais, PAISES, type PaisSlug } from "@/shared/config/paises";
 import { MAX_EXPORTACION, TAM_PAGINA, ZONA_VARIOS_PAISES, ZONAS } from "../config/panel";
 import { DEFINICIONES } from "../config/paises";
 import { ciudadSede, sedesReales } from "../schema";
 import { coleccion, type Inscripcion } from "../repository";
+import { coleccionBorradores } from "../borradores/repository";
 import type { AlcancePanel, Filtros } from "./filtros";
 
 /** Países que de verdad se consultan: los pedidos ∩ los permitidos. Vacío = no ve nada. */
@@ -163,6 +164,19 @@ export async function inscripcionesParaExportar(alcance: AlcancePanel, f: Filtro
     .sort({ creadoEn: 1, _id: 1 })
     .limit(MAX_EXPORTACION)
     .toArray();
+}
+
+/** Inscritos y formularios a medias de cada país, para «Países y fechas». */
+export async function conteosPorPais(alcance: AlcancePanel): Promise<Record<PaisSlug, { inscritos: number; medias: number }>> {
+  const [inscritos, borradores] = [await coleccion(), await coleccionBorradores()];
+  const base = { convocatoria: entorno().CONVOCATORIA_ID };
+  const contarPais = async (pais: PaisSlug) => {
+    if (!alcance.paises.includes(pais)) return { inscritos: 0, medias: 0 };
+    const [a, b] = await Promise.all([inscritos.countDocuments({ ...base, pais }), borradores.countDocuments({ ...base, pais, estado: "incompleto" })]);
+    return { inscritos: a, medias: b };
+  };
+  const pares = await Promise.all(PAISES.map(async (p) => [p, await contarPais(p)] as const));
+  return Object.fromEntries(pares) as Record<PaisSlug, { inscritos: number; medias: number }>;
 }
 
 // ---------- Estadísticas del tablero ----------

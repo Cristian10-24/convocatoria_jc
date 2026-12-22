@@ -130,9 +130,10 @@ export type Diapositiva = { foto: Foto; a: string; b: string; c: string; sub: st
 /**
  * Diapositivas del hero. `etapa`: nombre de la etapa del país ("inscripciones" o "preinscripciones").
  * `abiertas` (solo la principal): texto de qué está abierto, armado con la configuración (p. ej. "Preinscripciones
- * abiertas en Uruguay."), para no dar a entender que hay países abiertos que no lo están.
+ * abiertas en Uruguay."), para no dar a entender que hay países abiertos que no lo están. `apertura`: día de una apertura
+ * programada en el panel ("15 de enero").
  */
-export function diapositivas(pais: PaisLanding | null, estado: EstadoLanding, etapa = "inscripciones", abiertas = "Inscripciones 2027 muy pronto."): Diapositiva[] {
+export function diapositivas(pais: PaisLanding | null, estado: EstadoLanding, etapa = "inscripciones", abiertas = "Inscripciones 2027 muy pronto.", apertura?: string): Diapositiva[] {
   if (!pais) {
     return [
       { foto: foto("ecu-hero", "", "center 30%"), a: "Formando talento en ", b: "las TIC", c: "", sub: abiertas },
@@ -142,7 +143,8 @@ export function diapositivas(pais: PaisLanding | null, estado: EstadoLanding, et
     ];
   }
   const sub =
-    estado === "pronto" ? `Muy pronto abrimos las ${etapa} en ${pais.nombre}.`
+    estado === "pronto" && apertura ? `Abrimos las ${etapa} en ${pais.nombre} el ${apertura}.`
+    : estado === "pronto" ? `Muy pronto abrimos las ${etapa} en ${pais.nombre}.`
     : estado === "cerrada" ? `Las ${etapa} en ${pais.nombre} ya cerraron.`
     : "Formando talento en las TIC, con beca del 100 %.";
   return [

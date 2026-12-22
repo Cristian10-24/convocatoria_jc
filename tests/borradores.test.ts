@@ -69,7 +69,7 @@ describe("guardar borrador", () => {
     const b = await borrador("Ana.Gomez@Gmail.com", { genero: "femenino", ingresos: "1a2", documento: "12345672" });
     expect(b).toMatchObject({ pais: "uy", correo: "ana.gomez@gmail.com", nombres: "María José", apellidos: "Pérez", whatsapp: "+59891234567", sede: "paysandu", ultimoPaso: "estudios", estado: "incompleto", recordatoriosEnviados: 0, utm: { campaign: "uy-dic" } });
     for (const k of ["genero", "ingresos", "documento"]) expect(b).not.toHaveProperty(k);
-    expect((b.expiraEn as Date).toISOString()).toBe(new Date(Date.parse("2099-12-18T23:59:59-03:00") + 60 * 86_400_000).toISOString());
+    expect((b.expiraEn as Date).toISOString()).toBe(new Date(Date.parse("2099-12-19T00:00:00-05:00") + 60 * 86_400_000).toISOString());
   });
 
   it("uno por correo: al avanzar se actualiza el último paso", async () => {

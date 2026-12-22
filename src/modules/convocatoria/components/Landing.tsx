@@ -1,14 +1,16 @@
 // Landing 2027: una sola plantilla para la principal (sin país) y para los 4 países, en sus estados abierta,
 // muy pronto y cerrada (mantenimiento muestra la pantalla de sistema). Componente de servidor: la página sale
-// estática (○) y no lee Mongo ni cookies. El estado se lee de CONVOCATORIA_CONFIG al construir.
+// estática (○) y se rehace cada 20 segundos con el estado de los países que le pasa la página (`config`).
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { DESFASE_PAIS, estadoConvocatoria, etapaDe, etapaMayuscula, leerConfigEntorno } from "@/shared/config/convocatoria";
+import { aLocal, diaDe } from "@/shared/config/calendario";
+import { DESFASE_PAIS, estadoConvocatoria, etapaDe, etapaMayuscula, huellaDe, leerConfigEntorno, plazoConvocatoria, type Configuracion } from "@/shared/config/convocatoria";
 import { CODIGO_MEDICION, NOMBRE_PAIS, type PaisSlug } from "@/shared/config/paises";
 import { CONTACTO } from "@/shared/config/sitio";
 import BotonPreferencias from "@/shared/medicion/BotonPreferencias";
 import { hayMedicion } from "@/shared/medicion/Medicion";
 import Bandera from "@/shared/ui/Bandera";
+import EstadoAlDia from "@/shared/ui/EstadoAlDia";
 import Icono from "@/shared/ui/Icono";
 import ProveedorMovimiento from "@/shared/ui/ProveedorMovimiento";
 import PantallaSistema from "@/shared/ui/PantallaSistema";
@@ -62,20 +64,24 @@ export function metadataLanding(pais: PaisSlug | null): Metadata {
   };
 }
 
-export default function Landing({ pais: slug }: { pais: PaisSlug | null }) {
+export default function Landing({ pais: slug, config: configEntorno = leerConfigEntorno() }: { pais: PaisSlug | null; config?: Configuracion }) {
   const pais = slug ? PAISES[slug] : null;
-  const entorno = slug ? leerConfigEntorno()[slug] : undefined;
-  const config = slug ? estadoConvocatoria(slug) : { estado: "abierta" as const, cierra: undefined };
+  const entorno = slug ? configEntorno[slug] : undefined;
+  const config = slug ? estadoConvocatoria(slug, { entorno: configEntorno }) : { estado: "abierta" as const, cierra: undefined };
+
+  // Apertura programada en el panel; sin nada guardado, la fecha general de apertura (Uruguay no la lleva).
+  const programado = Boolean(entorno?.programacion);
+  const abreEn = slug ? plazoConvocatoria(slug, { entorno: configEntorno }).abreEn : undefined;
+  const alDia = <EstadoAlDia huellas={Object.fromEntries((slug ? [slug] : ORDEN_PAISES).map((p) => [p, huellaDe(p, configEntorno)]))} abreEn={abreEn} />;
 
   if (pais && config.estado === "mantenimiento") {
-    return <PantallaSistema tipo="mantenimiento" pais={pais.nombre} inicio={pais.ruta} />;
+    return <>{alDia}<PantallaSistema tipo="mantenimiento" pais={pais.nombre} inicio={pais.ruta} /></>;
   }
   // La principal no depende de ningún país: siempre invita a inscribirse (el paso 0 muestra qué país está abierto).
   const estado: EstadoLanding = config.estado === "abierta" ? "abierta" : config.estado === "cerrada" ? "cerrada" : "pronto";
   const abierta = estado === "abierta";
   const voz = pais?.voz ?? PAISES.col.voz;
   const paisMed = slug ? CODIGO_MEDICION[slug] : "sin_definir";
-  const configEntorno = leerConfigEntorno();
   const etapa = slug ? etapaDe(slug, configEntorno) : "inscripciones";
   // Landing principal: solo nombra los países abiertos de verdad (con su etapa y su fecha).
   const abiertos = slug ? [] : ORDEN_PAISES.filter((p) => estadoConvocatoria(p, { entorno: configEntorno }).estado === "abierta");
@@ -84,7 +90,8 @@ export default function Landing({ pais: slug }: { pais: PaisSlug | null }) {
   const listaNombres = (ps: PaisSlug[]) => ps.map((p) => PAISES[p].nombre).join(", ").replace(/, ([^,]*)$/, " y $1");
   const textoAbiertas = abiertos.length ? `${etapaMayuscula(etapaPrincipal)} abiertas en ${listaNombres(abiertos)}.` : "Inscripciones 2027 muy pronto.";
   // Las landings no muestran fechas de cierre; un país que aún no abre lleva la cuenta regresiva hasta su apertura.
-  const apertura = slug && slug !== "uy" && estado === "pronto" ? fechaLarga(APERTURA_INSCRIPCIONES).replace(/ de \d{4}$/, "") : undefined;
+  const porDefecto = !programado && slug && slug !== "uy" && estado === "pronto";
+  const apertura = slug && abreEn ? diaDe(aLocal(abreEn, slug)) : porDefecto ? fechaLarga(APERTURA_INSCRIPCIONES).replace(/ de \d{4}$/, "") : undefined;
 
   /** Botón principal según el estado: inscribirse, dejar el correo o ir a las redes. */
   const cta = (ubicacion: string): Enlace & { texto: string; track: string } =>
@@ -97,7 +104,7 @@ export default function Landing({ pais: slug }: { pais: PaisSlug | null }) {
     return <a id={idBoton(c.track, ubicacion)} className={clase} {...attrs(c)} data-track={c.track} data-ubicacion={ubicacion} data-pais={paisMed}>{c.texto}{flecha ? <Icono nombre="flecha" clase="fl" /> : null}</a>;
   };
 
-  const slides = diapositivas(pais, estado, etapa, textoAbiertas);
+  const slides = diapositivas(pais, estado, etapa, textoAbiertas, abreEn ? apertura : undefined);
   const pieHero = estado === "pronto" && slug ? <AvisoApertura pais={slug} paisMed={paisMed} avisame={voz.avisame} />
     : estado === "cerrada" ? <div><a id="redes_hero" className="btn btn-ter-b btn-lg" href="#redes" data-track="cta_redes" data-ubicacion="hero" data-pais={paisMed}>Entérate en redes de la próxima etapa</a></div>
     : undefined;
@@ -112,6 +119,7 @@ export default function Landing({ pais: slug }: { pais: PaisSlug | null }) {
       {/* Sin JavaScript no hay animación de entrada: todo queda visible. */}
       <noscript><style>{".jcm .rv{opacity:1!important;transform:none!important}"}</style></noscript>
       <ConservarUtm />
+      {alDia}
       <div className="jc jcm">
         <Nav subtitulo={pais?.nombre} cta={cta("nav")} paisMed={paisMed} />
 
@@ -140,7 +148,7 @@ export default function Landing({ pais: slug }: { pais: PaisSlug | null }) {
           ) : null}
 
           {slug && apertura ? (
-            <CuentaApertura inicioMs={new Date(`${APERTURA_INSCRIPCIONES}T00:00:00${DESFASE_PAIS[slug]}`).getTime()} rotulo={`Las ${etapa} abren el ${apertura}`} />
+            <CuentaApertura inicioMs={abreEn ?? new Date(`${APERTURA_INSCRIPCIONES}T00:00:00${DESFASE_PAIS[slug]}`).getTime()} rotulo={`Las ${etapa} abren el ${apertura}`} />
           ) : null}
 
           <section id="impacto" className="sec">

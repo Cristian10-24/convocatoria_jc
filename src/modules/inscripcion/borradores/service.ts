@@ -4,7 +4,8 @@
 // - Máximo 2 recordatorios por persona, nunca a quien ya completó ni a quien pidió no recibirlos.
 import "server-only";
 import { ObjectId, type Filter } from "mongodb";
-import { estadoConvocatoria, etapaDe, finDelCierre, DESFASE_PAIS } from "@/shared/config/convocatoria";
+import { etapaDe, plazoConvocatoria, type Configuracion } from "@/shared/config/convocatoria";
+import { configVigente } from "@/shared/convocatoria/almacen";
 import { entorno } from "@/shared/config/env";
 import { esPais, NOMBRE_PAIS, SEGMENTO_URL, TELEFONO_DE_PAIS, type PaisSlug } from "@/shared/config/paises";
 import { urlSitio } from "@/shared/config/sitio";
@@ -26,9 +27,9 @@ import * as repo from "./repository";
 const anio = () => /(\d{4})/.exec(entorno().CONVOCATORIA_ID)?.[1] ?? "";
 
 /** Fecha de borrado: 60 días después del cierre del país; sin fecha de cierre, 180 días desde hoy. */
-export function expiracionBorrador(pais: PaisSlug, ahora = new Date()): Date {
-  const { cierra } = estadoConvocatoria(pais, { ahora: ahora.getTime() });
-  const base = cierra ? finDelCierre(cierra, DESFASE_PAIS[pais]) : ahora.getTime() + 120 * 86_400_000;
+export function expiracionBorrador(pais: PaisSlug, config: Configuracion, ahora = new Date()): Date {
+  const { cierraEn } = plazoConvocatoria(pais, { entorno: config, ahora: ahora.getTime() });
+  const base = cierraEn ?? ahora.getTime() + 120 * 86_400_000;
   return new Date(base + DIAS_TRAS_CIERRE * 86_400_000);
 }
 
@@ -55,7 +56,7 @@ export async function guardarBorrador(c: CuerpoBorrador, ahora = new Date()): Pr
       utm,
       idLocal: c.local,
     },
-    { ahora, expiraEn: expiracionBorrador(c.pais, ahora) },
+    { ahora, expiraEn: expiracionBorrador(c.pais, await configVigente(), ahora) },
   );
   return { ok: true };
 }

@@ -1,10 +1,14 @@
-// Configuración de la convocatoria por país que se cambia SIN tocar código: variable CONVOCATORIA_CONFIG (JSON).
+// Configuración de la convocatoria por país que se cambia SIN tocar código. Manda lo guardado desde el panel («Países y
+// fechas», ver shared/convocatoria/almacen.ts); un país sin nada guardado usa la variable CONVOCATORIA_CONFIG (JSON).
 // La usan dos módulos: las landings (estado, fecha de cierre y botones) y la inscripción (¿se aceptan envíos?).
 // Por eso vive en shared/. Se valida PAÍS POR PAÍS: si la entrada de un país está mal, solo ese país queda en
 // "próxima" (muy pronto) y se registra en el log; los demás siguen con su configuración. Así un error de tipeo en
 // un país no publica un botón roto, no abre ese país por accidente y no apaga a los otros.
 import { z } from "zod";
+import { aLocal, DESFASE_PAIS, faseDe, instantes, limiteALocal, type FasePais, type Modo, type Programacion } from "./calendario";
 import { PAISES, esPais, type PaisSlug } from "./paises";
+
+export { DESFASE_PAIS };
 
 /** Lo que pasa al tocar un botón de la landing. */
 export const Accion = z.discriminatedUnion("tipo", [
@@ -56,12 +60,15 @@ export const ConfigPais = z.object({
 export type ConfigPais = z.infer<typeof ConfigPais>;
 export const ConfigEntorno = z.partialRecord(z.enum(PAISES), ConfigPais);
 
+/** Configuración de todos los países. `programacion` (lo guardado en el panel) manda sobre estado, cierra y prorrogaHoras. */
+export type Configuracion = Partial<Record<PaisSlug, ConfigPais & { programacion?: Programacion }>>;
+
 /**
  * Lee CONVOCATORIA_CONFIG y valida cada país por separado. Un país con la entrada inválida queda en "proxima";
  * una clave que no es un país se ignora. Si el texto ni siquiera es JSON no hay forma de separar países: se
  * ignora entero y cada país usa su configuración por defecto. Todo queda en el log, nunca lanza.
  */
-export function leerConfigEntorno(texto = process.env.CONVOCATORIA_CONFIG): Partial<Record<PaisSlug, ConfigPais>> {
+export function leerConfigEntorno(texto = process.env.CONVOCATORIA_CONFIG): Configuracion {
   if (!texto?.trim()) return {};
   let crudo: unknown;
   try {
@@ -74,7 +81,7 @@ export function leerConfigEntorno(texto = process.env.CONVOCATORIA_CONFIG): Part
     console.error("[convocatoria] CONVOCATORIA_CONFIG debe ser un objeto con los países como claves; se ignora.");
     return {};
   }
-  const config: Partial<Record<PaisSlug, ConfigPais>> = {};
+  const config: Configuracion = {};
   for (const [clave, valor] of Object.entries(crudo)) {
     if (!esPais(clave)) {
       console.error(`[convocatoria] CONVOCATORIA_CONFIG: "${clave}" no es un país (${PAISES.join(", ")}); se ignora.`);
@@ -99,33 +106,40 @@ export function finDelCierre(cierra: string, desfase = "-05:00"): number {
   return new Date(`${cierra}T23:59:59${desfase}`).getTime();
 }
 
-/** Desfase horario de cada país (ninguno tiene horario de verano). Para mostrar el cierre a las 23:59 de su hora. */
-export const DESFASE_PAIS: Record<PaisSlug, string> = { col: "-05:00", ecu: "-05:00", pan: "-05:00", uy: "-03:00" };
+const ESTADO_DE_FASE: Record<FasePais, EstadoConvocatoria> = { pronto: "proxima", programada: "proxima", abierta: "abierta", pausada: "mantenimiento", prorroga: "cerrada", cerrada: "cerrada" };
 
 /**
- * Estado efectivo de un país: entorno → configuración del país → "proxima".
+ * Estado efectivo de un país: panel → entorno → configuración del país → "proxima".
  * "abierta" con fecha de cierre ya pasada se trata como "cerrada".
  */
 export function estadoConvocatoria(
   pais: PaisSlug,
-  opciones: { delPais?: ConfigPais; entorno?: Partial<Record<PaisSlug, ConfigPais>>; ahora?: number } = {},
+  opciones: { delPais?: ConfigPais; entorno?: Configuracion; ahora?: number } = {},
 ): { estado: EstadoConvocatoria; cierra?: string } {
   const entorno = (opciones.entorno ?? leerConfigEntorno())[pais];
+  if (entorno?.programacion) return { estado: ESTADO_DE_FASE[faseDe(entorno.programacion, pais, opciones.ahora ?? Date.now())], cierra: entorno.programacion.cierra?.slice(0, 10) };
   const estado = entorno?.estado ?? opciones.delPais?.estado ?? "proxima";
   const cierra = entorno?.cierra ?? opciones.delPais?.cierra;
   if (estado === "abierta" && cierra && (opciones.ahora ?? Date.now()) > finDelCierre(cierra)) return { estado: "cerrada", cierra };
   return { estado, cierra };
 }
 
-export type Plazo = { fase: EstadoConvocatoria | "prorroga"; cierraEn?: number; prorrogaHasta?: number };
+/** `abreEn` solo viene con una apertura programada que todavía no llega. */
+export type Plazo = { fase: EstadoConvocatoria | "prorroga"; abreEn?: number; cierraEn?: number; prorrogaHasta?: number };
 
 /**
  * Como `estadoConvocatoria`, pero distingue la prórroga: pasado el cierre y hasta `prorrogaHasta` solo se aceptan
  * inscripciones de quien ya había empezado (lo comprueba el servidor, ver inscripcion/plazo.ts).
  */
-export function plazoConvocatoria(pais: PaisSlug, opciones: { entorno?: Partial<Record<PaisSlug, ConfigPais>>; ahora?: number } = {}): Plazo {
+export function plazoConvocatoria(pais: PaisSlug, opciones: { entorno?: Configuracion; ahora?: number } = {}): Plazo {
   const entorno = opciones.entorno ?? leerConfigEntorno();
   const ahora = opciones.ahora ?? Date.now();
+  const programacion = entorno[pais]?.programacion;
+  if (programacion) {
+    const fase = faseDe(programacion, pais, ahora);
+    const { abreEn, cierraEn, prorrogaHasta } = instantes(programacion, pais);
+    return { fase: fase === "prorroga" ? fase : ESTADO_DE_FASE[fase], abreEn: fase === "programada" ? abreEn : undefined, cierraEn, prorrogaHasta };
+  }
   const { estado, cierra } = estadoConvocatoria(pais, { entorno, ahora });
   // finDelCierre es 23:59:59: el cierre es el segundo siguiente, la medianoche.
   const cierraEn = cierra ? finDelCierre(cierra) + 1000 : undefined;
@@ -137,9 +151,32 @@ export function plazoConvocatoria(pais: PaisSlug, opciones: { entorno?: Partial<
 }
 
 /** Nombre de la etapa de inscripción del país: CONVOCATORIA_CONFIG → valor por defecto del país. */
-export function etapaDe(pais: PaisSlug, entorno: Partial<Record<PaisSlug, ConfigPais>> = leerConfigEntorno()): Etapa {
+export function etapaDe(pais: PaisSlug, entorno: Configuracion = leerConfigEntorno()): Etapa {
   return entorno[pais]?.etapa ?? ETAPA_POR_DEFECTO[pais];
 }
 
 /** "preinscripciones" → "Preinscripciones" (para rótulos al inicio de frase). */
 export const etapaMayuscula = (etapa: Etapa): string => etapa.charAt(0).toUpperCase() + etapa.slice(1);
+
+const MODO_DE_ESTADO: Record<EstadoConvocatoria, Modo> = { proxima: "pronto", abierta: "abierta", cerrada: "cerrada", mantenimiento: "pausada" };
+
+/** Programación vigente de un país. Si nunca se guardó desde el panel, la equivalente a CONVOCATORIA_CONFIG. */
+export function programacionDe(pais: PaisSlug, config: Configuracion): Programacion {
+  const c = config[pais];
+  if (c?.programacion) return c.programacion;
+  const { cierraEn, prorrogaHasta } = plazoConvocatoria(pais, { entorno: config });
+  return {
+    modo: MODO_DE_ESTADO[c?.estado ?? "proxima"],
+    ...(cierraEn ? { cierra: limiteALocal(cierraEn, pais) } : {}),
+    ...(prorrogaHasta ? { prorroga: aLocal(prorrogaHasta, pais) } : {}),
+  };
+}
+
+/**
+ * Resumen corto de lo que el público ve de un país. La página lleva el suyo y lo compara con el del servidor: si no
+ * coinciden, esa página quedó vieja (ver shared/ui/EstadoAlDia.tsx).
+ */
+export function huellaDe(pais: PaisSlug, config: Configuracion, ahora = Date.now()): string {
+  const { fase, abreEn } = plazoConvocatoria(pais, { entorno: config, ahora });
+  return abreEn ? `${fase}:${abreEn}` : fase;
+}

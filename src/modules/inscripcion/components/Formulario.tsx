@@ -9,7 +9,8 @@
 import { AnimatePresence, m } from "framer-motion";
 import { useMovimientoReducido } from "@/shared/ui/usarMovimientoReducido";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { TELEFONOS } from "@/shared/config/paises";
+import { ZONA_PAIS } from "@/shared/config/calendario";
+import { TELEFONOS, type PaisSlug } from "@/shared/config/paises";
 import { CONTACTO } from "@/shared/config/sitio";
 import { CAMPO_TRAMPA } from "@/shared/security/antibots";
 import { POLITICA_OFICIAL } from "@/shared/config/legal";
@@ -87,9 +88,9 @@ const ESPERA_GUARDADO_MS = 500;
 /** Cada cuánto se vuelve a preguntar por el plazo mientras avanza (una pestaña puede quedar abierta al cierre). */
 const REVISAR_PLAZO_MS = 10 * 60_000;
 
-/** "16 de febrero a las 6:00 a. m." en hora de Bogotá (la del cierre en los cuatro países). */
-const fechaPlazo = (iso: string) =>
-  new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "America/Bogota" }).format(new Date(iso));
+/** "16 de febrero a las 6:00 a. m." en la hora del país. */
+const fechaPlazo = (iso: string, pais: PaisSlug) =>
+  new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit", hour12: true, timeZone: ZONA_PAIS[pais] }).format(new Date(iso));
 
 export default function Formulario({ def, anio, claveTurnstile, rutaLanding, paisMed, etapa }: Props) {
   const { config: cfg, pais } = def;
@@ -642,7 +643,7 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
       {prorrogaHasta ? (
         <div className="wrap fw" style={{ marginTop: 16 }}>
           <div className="aviso info" role="status"><Icono nombre="reloj" />
-            <span><strong>{IU.prorroga.titulo}</strong> {plantilla(t(IU.prorroga.cuerpo), { hasta: fechaPlazo(prorrogaHasta) })}</span>
+            <span><strong>{IU.prorroga.titulo}</strong> {plantilla(t(IU.prorroga.cuerpo), { hasta: fechaPlazo(prorrogaHasta, pais), pais: cfg.nombre })}</span>
           </div>
         </div>
       ) : null}

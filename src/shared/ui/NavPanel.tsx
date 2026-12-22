@@ -1,11 +1,11 @@
 "use client";
 // Navegación del panel: secciones con icono y, en la sección abierta, sus páginas. Se usa en el menú lateral y en el
 // del celular. Con el menú contraído (CSS) queda solo el icono; el texto sigue disponible para lectores de pantalla.
-import { House, UserCog, Users, type LucideIcon } from "lucide-react";
+import { CalendarRange, House, UserCog, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const ICONOS = { inicio: House, inscritos: Users, usuarios: UserCog } satisfies Record<string, LucideIcon>;
+const ICONOS = { inicio: House, inscritos: Users, convocatoria: CalendarRange, usuarios: UserCog } satisfies Record<string, LucideIcon>;
 export type EnlacePanel = { href: string; texto: string };
 export type SeccionPanel = EnlacePanel & { icono: keyof typeof ICONOS; paginas?: EnlacePanel[] };
 

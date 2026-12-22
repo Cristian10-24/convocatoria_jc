@@ -41,6 +41,8 @@
 .ad.marco .desplegable > .btn { width: 100%; }
 .desplegable-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 12; min-width: 232px; padding: 6px; background: var(--blanco); border: 1px solid var(--borde-suave); border-radius: 14px; box-shadow: 0 12px 32px var(--sombra); display: flex; flex-direction: column; }
 .ad.marco .fila-menu { min-height: 44px; padding: 0 12px; border-radius: 10px; color: var(--azul); display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.ad.marco button.fila-menu { width: 100%; border: 0; background: transparent; font-family: var(--fuente); text-align: left; cursor: pointer; }
+.ad.marco .fila-menu.peligro { color: var(--error); }
 .ad.marco .fila-menu:hover { background: var(--gris-relleno); }
 
 /* ---------- Filtros ---------- */
@@ -77,6 +79,7 @@
 .cajon-menu .cajon-cab { padding: 12px 8px 12px 14px; border-bottom: 0; }
 .cajon-menu .cajon-cuerpo { padding: 0; gap: 0; }
 .confirmacion { width: 480px; max-width: calc(100vw - 32px); padding: 28px; border: 1px solid var(--borde-suave); border-radius: 16px; background: var(--blanco); color: var(--texto); }
+.confirmacion.con-detalle { width: 560px; max-height: calc(100dvh - 32px); overflow-y: auto; }
 .confirmacion h2 { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .confirmacion p { margin: 12px 0 0; font-size: 15px; line-height: 1.5; color: var(--texto-cuerpo); }
 .ad.marco .confirmacion p.err { color: var(--error); }
@@ -96,6 +99,8 @@ html:has(dialog.cajon[open]) { overflow: hidden; }
 .aviso-panel.mal > svg { color: var(--error); }
 
 /* ---------- Tablas ---------- */
+/* Ancla lo que solo leen los lectores de pantalla, para que no ensanche la página. */
+.ad.marco .tbl-marco { position: relative; }
 .ad.marco .tbl th { position: static; font-size: 13px; letter-spacing: 0; text-transform: none; background: transparent; padding: 12px; white-space: nowrap; }
 .ad.marco .tbl td { padding: 12px; vertical-align: middle; }
 .ad.marco .tbl tbody th { font-size: 15px; font-weight: 500; color: var(--azul); border-bottom-color: var(--borde-tenue); }

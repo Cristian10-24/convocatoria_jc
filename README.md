@@ -75,6 +75,9 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 
 ### Abrir y cerrar la convocatoria
 
+**Lo normal es cambiarlo en el panel, en Convocatoria › Países y fechas**, sin volver a publicar: el público lo ve en menos de
+un minuto. Lo guardado ahí manda. La variable solo vale para un país que nunca se haya guardado desde el panel.
+
 `CONVOCATORIA_CONFIG` define, por país, `estado` (`proxima`, `abierta`, `cerrada`, `mantenimiento`) y, opcionales,
 `cierra` (AAAA-MM-DD), `prorrogaHoras` (0 a 72), `etapa` (`inscripciones` o `preinscripciones`) y `acciones` (destino de los botones).
 

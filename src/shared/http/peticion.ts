@@ -25,6 +25,7 @@ export type CodigoError =
   | "sesion"
   | "sin_permiso"
   | "no_encontrado"
+  | "conflicto"
   | "interno";
 
 export type ErroresCampo = Record<string, string>;

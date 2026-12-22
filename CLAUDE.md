@@ -49,15 +49,16 @@ Las landings vienen del diseño entregado (`_design-ref/front/`, solo como refer
   (dejaban la página a 6 fps).
 - En componentes animados usa `m.` dentro de `LazyMotion strict`, nunca `motion.` (lanza un error).
 - El contenido vive en `src/modules/convocatoria/content/contenido.ts`. El trato tú / vos sale de `voz` (Uruguay va en voseo).
-- Landings, selector y formulario son estáticos (`○`). No leas Mongo ni cookies en esas páginas.
+- Landings, selector y formulario son estáticos (`○`) y se rehacen cada 20 segundos. Lo único que leen de Mongo es el estado
+  de los países, con `configDePaginas()`; nunca cookies ni otra consulta (decisión 61).
 - Respeta `prefers-reduced-motion`. Diseña primero para celular (390 px, sin desborde horizontal).
 
 ## Seguridad y datos
 
 - Formularios públicos (de lo más barato a lo más caro): `mismoOrigen` → tamaño y forma (`leerCuerpo`) → antibots →
   `consumir` (rate limit) → Turnstile → reglas del servicio (zod + negocio). Ver `src/app/api/inscripciones/route.ts`.
-- El estado por país (abierta, próxima, cerrada) sale de `src/shared/config/convocatoria.ts` (`CONVOCATORIA_CONFIG`); la API
-  lo vuelve a leer en cada envío.
+- El estado por país se guarda desde /admin/paises (`src/shared/convocatoria/almacen.ts`); sin nada guardado sale de
+  `CONVOCATORIA_CONFIG`. La API lo lee de la base en cada envío (`configVigente()`).
 - Nunca subas PII ni secretos. Las semillas de demo usan datos falsos.
 - Exportaciones: siempre `celdaSegura` / `celdaCsv` (`src/shared/security/exportacion.ts`).
 - El panel aplica el alcance por país **en el servidor**, en cada consulta.

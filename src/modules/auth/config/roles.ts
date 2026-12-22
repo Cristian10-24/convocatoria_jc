@@ -18,11 +18,13 @@ export const PERMISOS = [
   "reenviar_correos",
   /** Enviar recordatorios a inscripciones incompletas. */
   "enviar_recordatorios",
+  /** Abrir, pausar, cerrar y programar el formulario de cada país. */
+  "configurar_convocatoria",
 ] as const;
 export type Permiso = (typeof PERMISOS)[number];
 
 export const PERMISOS_POR_ROL: Record<Rol, readonly Permiso[]> = {
-  admin: ["ver_panel", "ver_inscritos", "ver_detalle_sensible", "exportar", "gestionar_usuarios", "reenviar_correos", "enviar_recordatorios"],
+  admin: ["ver_panel", "ver_inscritos", "ver_detalle_sensible", "exportar", "gestionar_usuarios", "reenviar_correos", "enviar_recordatorios", "configurar_convocatoria"],
   coordinador: ["ver_panel", "ver_inscritos"],
   lector: ["ver_panel", "ver_inscritos"],
 };

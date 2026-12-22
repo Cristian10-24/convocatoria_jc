@@ -1,0 +1,57 @@
+/* «Países y fechas»: lista, historial, editor de un país y vista previa pública. */
+.ad .p-pais { display: flex; align-items: center; gap: 12px; }
+.ad .p-pais > img { width: 36px; height: 24px; flex: none; }
+.ad .p-num { text-align: right; font-variant-numeric: tabular-nums; }
+.ad.marco td.p-ultimo { font-size: 14px; color: var(--texto-suave); }
+.ad .p-acciones { display: inline-flex; }
+.ad .p-que { white-space: normal; min-width: 280px; }
+.ad.marco .p-tabla td.tb-pri { min-width: 170px; }
+.ad.marco .p-tabla :is(th, td).p-ultimo { min-width: 140px; padding-left: 24px; }
+.ad .p-botones { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.ad.marco .p-filtro { width: auto; }
+.p-proximo { display: flex; align-items: flex-start; gap: 10px; padding: 12px 16px; border-radius: 14px; background: var(--info-fondo); font-size: 15px; line-height: 1.45; }
+.p-proximo svg { color: var(--info); }
+.p-proximo b { font-weight: 600; }
+
+.cajon.cajon-pais { width: min(520px, 100%); }
+.ad .p-nada { margin-right: auto; font-size: 14px; color: var(--texto-suave); }
+.ad .p-zona { margin: -12px 0 0; }
+.ad .p-conflicto { display: flex; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--durazno-tinte); font-size: 15px; line-height: 1.45; }
+.ad .p-conflicto p { margin: 0 0 8px; color: var(--texto); }
+.ad .p-conflicto b { font-weight: 600; }
+.ad .p-publico { display: flex; flex-direction: column; gap: 12px; }
+.ad .p-pestanas { display: flex; padding: 3px; border-radius: 12px; background: var(--gris-relleno); }
+.ad .p-pestanas button { flex: 1 1 0; min-height: 44px; padding: 0 8px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--azul); font: 500 14px/1.2 var(--fuente); cursor: pointer; }
+.ad .p-pestanas button[aria-pressed="true"] { background: var(--blanco); border-color: var(--borde); font-weight: 600; }
+
+/* La vista previa se queda en claro también en el modo oscuro: el sitio público es claro. */
+.ad .p-previa { border: 1px solid var(--borde); border-radius: 16px; overflow: hidden; background: hsl(240 23.1% 97.5%); color: hsl(231.9 77.1% 20.6%); }
+.ad .p-previa-marca { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: #fff; border-bottom: 1px solid hsl(231.9 22.4% 90.4%); font-size: 14px; font-weight: 600; }
+.ad .p-previa-marca img { width: 32px; height: 28px; object-fit: contain; }
+.ad .p-previa-cuerpo { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 24px; }
+.ad .p-previa-cuerpo.oscuro { background: hsl(231.9 77.1% 20.6%); color: #fff; }
+.ad .p-previa-cuerpo strong { font-size: 22px; line-height: 1.2; font-weight: 600; letter-spacing: -.01em; }
+.ad .p-previa-cuerpo p { margin: 0; font-size: 15px; line-height: 1.5; color: inherit; }
+.ad .p-previa-chip { padding: 6px 12px; border-radius: 999px; background: hsl(218.8 68% 95.1%); color: hsl(221.2 71.2% 42.2%); font-size: 14px; font-weight: 600; }
+.ad .p-previa-boton { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; background: hsl(31.8 92.7% 56.9%); color: hsl(231.9 77.1% 20.6%); font-size: 15px; font-weight: 600; }
+.ad .p-previa-boton.apagado { background: hsl(231.9 22.4% 90.4%); }
+
+.ad .confirmacion .p-cambios { margin: 20px 0 0; border: 1px solid var(--borde-suave); border-radius: 14px; }
+.ad .p-cambios > div { padding: 12px 16px; border-bottom: 1px solid var(--borde-tenue); }
+.ad .p-cambios > div:last-child { border-bottom: 0; }
+.ad .p-cambios dt { font-size: 14px; color: var(--texto-suave); }
+.ad .p-cambios dd { margin: 6px 0 0; display: grid; grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr); gap: 12px; align-items: center; font-size: 15px; line-height: 1.4; }
+.ad .p-cambios dd > span { color: var(--texto-suave); }
+.ad .p-cambios b { font-weight: 600; }
+.ad .confirmacion .p-conflicto, .ad .confirmacion .campo { margin-top: 20px; }
+.ad .confirmacion .p-conflicto p { margin: 0; }
+
+@media (max-width: 900px) {
+  .ad .p-num { text-align: left; }
+  .ad.marco .p-tabla td.p-ultimo { padding-left: 0; }
+  .ad.marco .p-tabla td.tb-pri { padding-right: 104px; }
+  .ad .p-que { min-width: 0; }
+}
+@media (max-width: 480px) {
+  .ad .p-nada { display: none; }
+}

@@ -6,6 +6,7 @@
 // Un pase no da ningún otro derecho: el envío pasa por las mismas validaciones, Turnstile y control de duplicados.
 import "server-only";
 import { plazoConvocatoria } from "@/shared/config/convocatoria";
+import { configVigente } from "@/shared/convocatoria/almacen";
 import { entorno } from "@/shared/config/env";
 import type { PaisSlug } from "@/shared/config/paises";
 import { firmarEnlace, verificarEnlace } from "@/shared/security/firma";
@@ -55,7 +56,7 @@ export async function pruebaDeInicio(pais: PaisSlug, s: Senales, cierraEn: numbe
  * en la prórroga dice si esta persona todavía puede enviar y hasta cuándo.
  */
 export async function consultarPlazo(pais: PaisSlug, s: Pick<Senales, "pase" | "sesion">, ahora = Date.now()): Promise<RespuestaPlazo> {
-  const { fase, cierraEn, prorrogaHasta } = plazoConvocatoria(pais, { ahora });
+  const { fase, cierraEn, prorrogaHasta } = plazoConvocatoria(pais, { entorno: await configVigente(), ahora });
   if (fase === "abierta") return { fase, pase: inicioDePase(s.pase, pais, ahora) !== null ? s.pase! : firmarPase(pais, ahora, ahora) };
   if (fase === "prorroga" && cierraEn && prorrogaHasta && (await pruebaDeInicio(pais, s, cierraEn, ahora))) {
     return { fase, hasta: new Date(prorrogaHasta).toISOString() };

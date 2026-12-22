@@ -171,3 +171,25 @@ La rama sale de `feature/meta-y-velocidad` (no estaba en main) para no perder la
 58. **Paquetes con avisos de seguridad** (21 dic. 2026). `npm audit` pasa de 14 avisos a 0. `mongodb` sube a 7.10 y
     `mongodb-memory-server` (solo pruebas) a 12. ExcelJS no publica una versión que corrija sus dependencias, así que
     `overrides` en `package.json` fuerza `unzipper` y `uuid`. Al actualizar ExcelJS, revisar si aún hacen falta.
+
+## Control de países desde el panel (rama feature/control-paises)
+
+59. **El estado de cada país se guarda en la base** (`conv_paises`, `shared/convocatoria/almacen.ts`) y se cambia en
+    /admin/paises, solo Administración. Un país sin nada guardado sigue con `CONVOCATORIA_CONFIG`: publicar esta versión no
+    cambia nada por sí solo. Desde el primer cambio en el panel, la variable deja de mandar para ese país (`etapa` y
+    `acciones` siguen saliendo de ella). Si se volviera a una versión anterior de la app, mandaría otra vez la variable.
+60. **Fechas en la hora de cada país**, escritas como fecha y hora. Las 11:59 p. m. incluyen ese minuto: el cierre es la
+    medianoche. La prórroga pasa a ser una fecha y hora límite; `prorrogaHoras` solo queda en la variable. La variable
+    conserva su regla anterior (cierre a la medianoche de Bogotá en los cuatro países).
+61. **Páginas públicas: siguen estáticas, pero se rehacen cada 20 segundos** con el estado de la base. Cambia la regla «no
+    leer Mongo en esas páginas»: la visita nunca espera a la base. Como la primera visita tras un cambio recibe la página
+    anterior, `EstadoAlDia` lo detecta y recarga una vez cuando sale la nueva. No se invalida la página al guardar: si la
+    base fallara justo después, la página quedaría sin nada que mostrar.
+62. **Si la base no responde**, las páginas conservan la última versión buena y los envíos responden que se intente más
+    tarde. Al construir la app sin base se usa `CONVOCATORIA_CONFIG`.
+63. **El servidor lee el estado real en cada envío**, sin caché. «Pausada» detiene todo, también a quien iba a la mitad.
+    «Cerrada» a mano no deja prórroga; el panel avisa cuántas personas tienen el formulario a medias y ofrece programar el
+    cierre con prórroga.
+64. **Historial dentro del mismo documento**: el cambio y quién lo hizo se guardan en una sola operación, con un número de
+    versión que impide que dos personas se pisen. Los cambios automáticos no se guardan: se deducen de las fechas. Los
+    intentos sin permiso quedan en `auth_auditoria` (`pais_denegado`).

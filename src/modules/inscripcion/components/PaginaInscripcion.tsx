@@ -1,12 +1,14 @@
 // Página del formulario de un país (componente de servidor, estática). Carga SOLO la definición de ese país y se
-// la pasa al formulario, que es único. Según CONVOCATORIA_CONFIG (leída al construir) muestra el formulario, "muy
-// pronto", "cerradas" o mantenimiento. La API vuelve a revisar el estado en cada envío, así que un HTML viejo en
+// la pasa al formulario, que es único. Según el estado del país (`config`, se rehace cada 20 segundos) muestra el
+// formulario, "muy pronto", "cerradas" o mantenimiento. La API vuelve a revisar el estado en cada envío, así que un HTML viejo en
 // caché no permite inscribirse fuera de plazo.
 import type { Metadata } from "next";
-import { estadoConvocatoria, etapaDe, plazoConvocatoria } from "@/shared/config/convocatoria";
+import { aLocal, diaDe } from "@/shared/config/calendario";
+import { estadoConvocatoria, etapaDe, huellaDe, leerConfigEntorno, plazoConvocatoria, type Configuracion } from "@/shared/config/convocatoria";
 import { entorno } from "@/shared/config/env";
 import { CODIGO_MEDICION, NOMBRE_PAIS, PAISES, SEGMENTO_URL, type PaisSlug } from "@/shared/config/paises";
 import Bandera from "@/shared/ui/Bandera";
+import EstadoAlDia from "@/shared/ui/EstadoAlDia";
 import Icono from "@/shared/ui/Icono";
 import PantallaSistema from "@/shared/ui/PantallaSistema";
 import ProveedorMovimiento from "@/shared/ui/ProveedorMovimiento";
@@ -51,27 +53,30 @@ function Cabecera({ anio, pais, volver, sobre }: { anio: string; pais?: PaisSlug
   );
 }
 
-export default async function PaginaInscripcion({ pais }: { pais: PaisSlug }) {
+export default async function PaginaInscripcion({ pais, config = leerConfigEntorno() }: { pais: PaisSlug; config?: Configuracion }) {
   const env = entorno();
   const anio = anioDe(env.CONVOCATORIA_ID);
   const rutaLanding = `/${SEGMENTO_URL[pais]}`;
-  const { estado } = estadoConvocatoria(pais);
-  const etapa = etapaDe(pais);
+  const { estado } = estadoConvocatoria(pais, { entorno: config });
+  const { fase, abreEn } = plazoConvocatoria(pais, { entorno: config });
+  const etapa = etapaDe(pais, config);
+  const alDia = <EstadoAlDia huellas={{ [pais]: huellaDe(pais, config) }} abreEn={abreEn} />;
 
-  if (estado === "mantenimiento") return <PantallaSistema tipo="mantenimiento" pais={NOMBRE_PAIS[pais]} inicio={rutaLanding} />;
+  if (estado === "mantenimiento") return <>{alDia}<PantallaSistema tipo="mantenimiento" pais={NOMBRE_PAIS[pais]} inicio={rutaLanding} /></>;
 
   // Si la definición de este país no carga, solo este país muestra el aviso (ya quedó en el log).
   const def = await cargarDefinicion(pais);
   if (!def) return <PantallaSistema tipo="error" pais={NOMBRE_PAIS[pais]} inicio={rutaLanding} />;
 
   // En la prórroga del cierre también va el formulario: el servidor le dice a cada persona si todavía puede enviar.
-  const recibe = estado === "abierta" || plazoConvocatoria(pais).fase === "prorroga";
+  const recibe = estado === "abierta" || fase === "prorroga";
   if (recibe && def.config.habilitado) {
     // Mientras llega el JavaScript del formulario se ve, ya en el HTML, el encabezado con el país y el título del
     // primer paso (antes era un esqueleto vacío): la página muestra contenido real desde el primer pintado.
     // El formulario lo oculta al montarse (clase f-listo en <html>).
     return (
       <>
+        {alDia}
         <div id="f-espera" className={def.inicio ? "jc fpg p1" : "jc fpg"} data-pais={CODIGO_MEDICION[pais]}>
           <Cabecera anio={anio} pais={pais} volver={rutaLanding} sobre={def.inicio?.sobrePrograma} />
           {def.inicio ? (
@@ -108,6 +113,7 @@ export default async function PaginaInscripcion({ pais }: { pais: PaisSlug }) {
 
   return (
     <div className="jc fpg" data-pais={CODIGO_MEDICION[pais]}>
+      {alDia}
       <Cabecera anio={anio} pais={pais} volver={rutaLanding} />
       <main className="wrap fw fcol" style={{ justifyContent: "center" }}>
         {estado === "cerrada" ? (
@@ -115,7 +121,7 @@ export default async function PaginaInscripcion({ pais }: { pais: PaisSlug }) {
         ) : (
           <section className="fcard centro" style={{ alignItems: "flex-start", textAlign: "left" }} aria-labelledby="t-pronto">
             <span style={{ width: 64, height: 64, borderRadius: "50%", background: "hsl(218.8 68% 95.1%)", color: "hsl(221.2 71.2% 42.2%)", display: "flex", alignItems: "center", justifyContent: "center" }}><Icono nombre="reloj" tam={30} /></span>
-            <h1 id="t-pronto" className="ft">{plantilla(IU.pronto.titulo, { pais: def.config.nombre, etapa })}</h1>
+            <h1 id="t-pronto" className="ft">{abreEn ? plantilla(IU.pronto.tituloFecha, { pais: def.config.nombre, etapa, fecha: diaDe(aLocal(abreEn, pais)) }) : plantilla(IU.pronto.titulo, { pais: def.config.nombre, etapa })}</h1>
             <p className="fs" style={{ margin: 0 }}>{plantilla(txt(IU.pronto.cuerpo, def.config.trato), { pais: def.config.nombre })}</p>
             <a className="btn btn-sec btn-lg" href={rutaLanding}>{IU.volver}</a>
           </section>
@@ -130,11 +136,12 @@ export default async function PaginaInscripcion({ pais }: { pais: PaisSlug }) {
  * Paso 0 (/inscripcion): elegir país. Solo enlaza a la página de cada país; no carga ninguna definición, así que
  * no depende de ningún país en particular. Un país que no está abierto se muestra con su estado y lleva a su landing.
  */
-export function PaginaPaises() {
+export function PaginaPaises({ config = leerConfigEntorno() }: { config?: Configuracion }) {
   const anio = anioDe(entorno().CONVOCATORIA_ID);
   const orden: PaisSlug[] = ["col", "ecu", "pan", "uy"];
   return (
     <div className="jc fpg" data-pais="sin_definir">
+      <EstadoAlDia huellas={Object.fromEntries(orden.map((p) => [p, huellaDe(p, config)]))} />
       <Cabecera anio={anio} volver="/" />
       <div className="wrap fw fprog">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, fontSize: 14 }}>
@@ -148,12 +155,13 @@ export function PaginaPaises() {
           <p className="fs">{IU.paso0.descripcion}</p>
           <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 28 }}>
             {orden.filter((p) => PAISES.includes(p)).map((p) => {
-              const { estado } = estadoConvocatoria(p);
+              const { estado } = estadoConvocatoria(p, { entorno: config });
+              const { abreEn } = plazoConvocatoria(p, { entorno: config });
               const abierta = estado === "abierta";
               return (
                 <EnlacePais key={p} href={abierta ? `/inscripcion/${SEGMENTO_URL[p]}` : `/${SEGMENTO_URL[p]}`} conOrigen={abierta} paisMed={CODIGO_MEDICION[p]}>
                   <span className="bd"><Bandera pais={p} /></span>
-                  <span>{NOMBRE_PAIS[p]}{abierta ? null : <small>{IU.paso0.estado[estado]}</small>}</span>
+                  <span>{NOMBRE_PAIS[p]}{abierta ? null : <small>{abreEn ? plantilla(IU.paso0.abreEl, { fecha: diaDe(aLocal(abreEn, p)) }) : IU.paso0.estado[estado]}</small>}</span>
                   <Icono nombre="flecha" clase="fl" />
                 </EnlacePais>
               );

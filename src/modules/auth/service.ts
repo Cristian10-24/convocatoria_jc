@@ -244,6 +244,11 @@ export async function registrarExportacion(actor: UsuarioSesion, detalle: string
   await registrarAuditoria({ accion: "exportacion", usuario: actor.usuario, usuarioId: new ObjectId(actor.id), detalle: detalle.slice(0, 500), ipHash: hashIp(ip) });
 }
 
+/** Deja constancia de quién cambió (o intentó cambiar sin permiso) el estado o las fechas de un país. */
+export async function registrarCambioPais(actor: UsuarioSesion, accion: "pais_cambiado" | "pais_denegado", detalle: string, ip: string): Promise<void> {
+  await registrarAuditoria({ accion, usuario: actor.usuario, usuarioId: new ObjectId(actor.id), detalle: detalle.slice(0, 500), ipHash: hashIp(ip) });
+}
+
 /** Si llega el correo sin usuario, el usuario (identificador interno) sale de la parte antes de la "@". */
 function conUsuarioDelCorreo(entrada: unknown): unknown {
   if (!entrada || typeof entrada !== "object") return entrada;

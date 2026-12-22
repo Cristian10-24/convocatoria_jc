@@ -1,14 +1,16 @@
 // Landing de Uruguay 2027 (diseño entregado en HTML, portado a Next). Fuente: landing-uy-2027/ (no se versiona).
-// - Componente de servidor: la página sale estática (○). El estado y la etapa salen de CONVOCATORIA_CONFIG
-//   al construir (no del CONFIG de app.js). Sin cuenta regresiva ni fecha de cierre (pedido de la Fundación, dic. 2026).
+// - Componente de servidor: la página sale estática (○) y se rehace cada 20 segundos. El estado y la etapa salen de la
+//   configuración que le pasa la página (no del CONFIG de app.js). Sin cuenta regresiva ni fecha de cierre (pedido de la Fundación, dic. 2026).
 // - CSS aislado en uy2027.css (todo cuelga de .uy27 y las clases llevan prefijo uy-).
 // - Menú y pie son los del sitio; el comportamiento (tarjetas, cuenta regresiva, galería, requisitos, preguntas,
 //   videos, partículas y el botón fijo de abajo) está en ComportamientoUy2027.
 // - Volver a la landing anterior: LANDING_URUGUAY_2027 = false en content/contenido.ts.
 import type { CSSProperties, ReactNode } from "react";
-import { estadoConvocatoria, etapaDe, etapaMayuscula, leerConfigEntorno } from "@/shared/config/convocatoria";
+import { aLocal, diaDe } from "@/shared/config/calendario";
+import { estadoConvocatoria, etapaDe, etapaMayuscula, huellaDe, leerConfigEntorno, plazoConvocatoria, type Configuracion } from "@/shared/config/convocatoria";
 import { CODIGO_MEDICION } from "@/shared/config/paises";
 import Bandera from "@/shared/ui/Bandera";
+import EstadoAlDia from "@/shared/ui/EstadoAlDia";
 import PantallaSistema from "@/shared/ui/PantallaSistema";
 import { destinoInscripcion, idBoton } from "../content/acciones";
 import { PAISES } from "../content/contenido";
@@ -70,14 +72,17 @@ function Miniatura({ id, nombre }: { id: string; nombre: string }) {
   );
 }
 
-export default function LandingUy2027() {
-  const entorno = leerConfigEntorno();
+export default function LandingUy2027({ config: entorno = leerConfigEntorno() }: { config?: Configuracion }) {
   const config = estadoConvocatoria("uy", { entorno });
-  if (config.estado === "mantenimiento") return <PantallaSistema tipo="mantenimiento" pais="Uruguay" inicio={PAISES.uy.ruta} />;
+  const { abreEn } = plazoConvocatoria("uy", { entorno });
+  const apertura = abreEn ? diaDe(aLocal(abreEn, "uy")) : undefined;
+  const alDia = <EstadoAlDia huellas={{ uy: huellaDe("uy", entorno) }} abreEn={abreEn} />;
+  if (config.estado === "mantenimiento") return <>{alDia}<PantallaSistema tipo="mantenimiento" pais="Uruguay" inicio={PAISES.uy.ruta} /></>;
   const abierta = config.estado === "abierta";
   const etapaM = etapaMayuscula(etapaDe("uy", entorno));
   const textos = abierta ? { chip: `${etapaM} abiertas`, franja: `${etapaM} abiertas` }
     : config.estado === "cerrada" ? { chip: `${etapaM} cerradas`, franja: `Las ${etapaM.toLowerCase()} de esta convocatoria ya cerraron` }
+    : apertura ? { chip: `${etapaM} desde el ${apertura}`, franja: `Las ${etapaM.toLowerCase()} abren el ${apertura}` }
     : { chip: `${etapaM} muy pronto`, franja: `Las ${etapaM.toLowerCase()} abren muy pronto` };
   const paisMed = CODIGO_MEDICION.uy;
   // Menú del sitio: "Inscribirme" al formulario si está abierta; si no, a los requisitos de la misma página.
@@ -98,6 +103,7 @@ export default function LandingUy2027() {
       {/* Sin JavaScript no hay animación de entrada: todo queda visible. */}
       <noscript><style>{".uy27 .uy-revelar,.uy27 .uy-escalonado>*,.uy27 .uy-h1 .uy-palabra,.uy27 .uy-tramo,.uy27 .uy-comoPie{opacity:1!important;transform:none!important}.uy27 .uy-comoMarco{clip-path:none!important}.uy27 *,.uy27 *::before,.uy27 *::after{animation-play-state:running!important}"}</style></noscript>
       <ConservarUtm />
+      {alDia}
       <Nav subtitulo="Uruguay" cta={ctaNav} paisMed={paisMed} />
       <div className="uy27" data-uy27="">
       {/* Íconos reutilizables (se usan con <svg><use href="#i-..."/></svg>) */}
@@ -176,7 +182,7 @@ export default function LandingUy2027() {
           </div>
 
           <ol className="uy-fechas uy-revelar" aria-label="Fechas clave">
-            <li className="uy-fechaDestacada"><span className="uy-fechaEtapa">{etapaM}</span><strong className="uy-fechaValor">{abierta ? "Abiertas" : config.estado === "cerrada" ? "Cerradas" : "Muy pronto"}</strong></li>
+            <li className="uy-fechaDestacada"><span className="uy-fechaEtapa">{etapaM}</span><strong className="uy-fechaValor">{abierta ? "Abiertas" : config.estado === "cerrada" ? "Cerradas" : apertura ? `Abren el ${apertura}` : "Muy pronto"}</strong></li>
             <li><span className="uy-fechaEtapa">Cierre y graduación</span><strong className="uy-fechaValor">Octubre de 2027</strong></li>
           </ol>
 

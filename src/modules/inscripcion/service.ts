@@ -2,7 +2,8 @@
 // duplicados e idempotencia. No sabe nada de HTTP: la ruta /api/inscripciones traduce sus resultados.
 import "server-only";
 import { entorno } from "@/shared/config/env";
-import { estadoConvocatoria, plazoConvocatoria } from "@/shared/config/convocatoria";
+import { plazoConvocatoria } from "@/shared/config/convocatoria";
+import { configVigente } from "@/shared/convocatoria/almacen";
 import type { PaisSlug } from "@/shared/config/paises";
 import { hashIp } from "@/shared/security/hash";
 import { hoyIso } from "@/shared/validation/fechas";
@@ -33,11 +34,6 @@ export type ResultadoRegistro =
   | { ok: false; error: "datos_invalidos"; errores: Record<string, string>; paso?: string }
   | { ok: false; error: "duplicado" };
 
-/** ¿Acepta inscripciones este país ahora? (formulario habilitado + CONVOCATORIA_CONFIG en "abierta"). */
-export function aceptaInscripciones(def: DefinicionPais, ahora = Date.now()): boolean {
-  return def.config.habilitado && estadoConvocatoria(def.pais, { ahora }).estado === "abierta";
-}
-
 /** Consentimientos que se guardan: qué aceptó, con la versión del texto y la fecha. */
 function consentimientosDe(def: DefinicionPais, claves: string[], formato: Formato, fecha: Date): repo.Consentimiento[] {
   return claves.map((clave) => {
@@ -52,8 +48,8 @@ const MAX_REINTENTOS_RADICADO = 3;
 
 export async function registrar(pais: PaisSlug, entrada: unknown, ctx: ContextoEnvio): Promise<ResultadoRegistro> {
   const ahora = ctx.ahora ?? new Date();
-  // El estado se revisa antes de cargar nada: un país en mantenimiento o cerrado no toca su definición ni la base.
-  const plazo = plazoConvocatoria(pais, { ahora: ahora.getTime() });
+  // El estado real se lee de la base en cada envío, antes de cargar nada: un país pausado o cerrado no toca su definición.
+  const plazo = plazoConvocatoria(pais, { entorno: await configVigente(), ahora: ahora.getTime() });
   if (plazo.fase === "mantenimiento") return { ok: false, error: "mantenimiento" };
   if (plazo.fase !== "abierta" && plazo.fase !== "prorroga") return { ok: false, error: "cerrada" };
 

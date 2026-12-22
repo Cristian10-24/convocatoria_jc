@@ -25,6 +25,9 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
         { href: "/admin/embudo", texto: "Embudo" },
       ],
     },
+    ...(puede(u.rol, "configurar_convocatoria")
+      ? [{ href: "/admin/paises", texto: "Convocatoria", icono: "convocatoria" as const, paginas: [{ href: "/admin/paises", texto: "Países y fechas" }] }]
+      : []),
     ...(puede(u.rol, "gestionar_usuarios") ? [{ href: "/admin/usuarios", texto: "Usuarios", icono: "usuarios" as const }] : []),
   ];
   return (

@@ -110,10 +110,10 @@ export const IU = {
     corregir: { tu: "¿Necesitas corregir un dato o crees que es un error? Escríbenos a", vos: "¿Necesitás corregir un dato o creés que es un error? Escribinos a" },
     conDocumento: "con tu número de documento.",
   },
-  /** Prórroga del cierre. {hasta}: "16 de febrero a las 6:00 a. m.". */
+  /** Prórroga del cierre. {hasta}: "16 de febrero a las 6:00 a. m.", en la hora del país. */
   prorroga: {
     titulo: "El plazo ya cerró.",
-    cuerpo: { tu: "Como ya habías empezado, puedes enviar tu inscripción hasta el {hasta} (hora de Colombia).", vos: "Como ya habías empezado, podés enviar tu inscripción hasta el {hasta} (hora de Colombia)." },
+    cuerpo: { tu: "Como ya habías empezado, puedes enviar tu inscripción hasta el {hasta} (hora de {pais}).", vos: "Como ya habías empezado, podés enviar tu inscripción hasta el {hasta} (hora de {pais})." },
   },
   cerradas: {
     // {etapa}: "inscripciones" o "preinscripciones", según el país (ver etapaDe en shared/config/convocatoria.ts).
@@ -124,6 +124,8 @@ export const IU = {
   },
   pronto: {
     titulo: "Las {etapa} en {pais} abren muy pronto",
+    /** Con apertura programada en el panel. {fecha}: "15 de enero". */
+    tituloFecha: "Las {etapa} en {pais} abren el {fecha}",
     cuerpo: { tu: "El formulario de {pais} todavía no está abierto. En la página de la convocatoria puedes dejar tu correo para que te avisemos.", vos: "El formulario de {pais} todavía no está abierto. En la página de la convocatoria podés dejar tu correo para que te avisemos." },
   },
   paso0: {
@@ -131,6 +133,7 @@ export const IU = {
     titulo: "¿En qué país vives?",
     descripcion: "Así cargamos el formulario de tu país.",
     ayuda: "Cada país tiene su propio formulario. Al elegir, seguimos con tu ciudad.",
+    abreEl: "Abre el {fecha}",
     estado: { proxima: "Abre muy pronto", cerrada: "Inscripciones cerradas", mantenimiento: "En mantenimiento" },
   },
   cargando: "Cargando el formulario…",

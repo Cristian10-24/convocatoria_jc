@@ -168,3 +168,6 @@ La rama sale de `feature/meta-y-velocidad` (no estaba en main) para no perder la
     hora con el mismo cifrado (`npm run respaldo:instalar`) y Drive para escritorio sube el archivo. Se eligió porque no
     exige publicar, ni plan de pago, ni credenciales de Google. Usa un usuario de Mongo de solo lectura. Depende de que
     ese equipo esté encendido: no reemplaza la copia automática.
+58. **Paquetes con avisos de seguridad** (21 dic. 2026). `npm audit` pasa de 14 avisos a 0. `mongodb` sube a 7.10 y
+    `mongodb-memory-server` (solo pruebas) a 12. ExcelJS no publica una versión que corrija sus dependencias, así que
+    `overrides` en `package.json` fuerza `unzipper` y `uuid`. Al actualizar ExcelJS, revisar si aún hacen falta.

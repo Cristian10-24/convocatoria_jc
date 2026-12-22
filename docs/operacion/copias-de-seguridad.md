@@ -44,8 +44,8 @@ Un equipo de confianza con Windows lee la base cada hora, cifra la copia y la de
 escritorio sube solo. No depende de Vercel ni de publicar cambios, y no necesita credenciales de Google.
 
 1. **Unidad compartida de Drive** con acceso solo para dos personas, y Drive para escritorio instalado en el equipo.
-2. **Usuario de MongoDB Atlas exclusivo y de solo lectura** (rol `read` sobre la base de la convocatoria). La instalación
-   rechaza un usuario que pueda escribir.
+2. **Usuario de MongoDB Atlas exclusivo y de solo lectura** (rol `read` sobre la base de la convocatoria: el nombre es
+   el de `MONGODB_DB` en Vercel). La instalación rechaza un usuario que pueda escribir.
 3. En PowerShell, desde la carpeta del proyecto. La carpeta aparte evita que las copias dependan de la rama abierta:
 
    ```powershell

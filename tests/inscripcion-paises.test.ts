@@ -78,12 +78,12 @@ describe("un envío válido y completo por cada país", () => {
   it("cada país guarda sus propias preguntas y no las de otro", async () => {
     const col = await (await coleccion()).findOne({ radicado: (await enviar("col", persona("col"))).cuerpo.radicado as string });
     expect(col).toMatchObject({ estrato: "2", vivienda: "familiar", nucleo: "4", laboral: "parcial_sin", conocimiento: "ninguno", ingles: "principiante", embajador: "Embajador de prueba 123", aplicoAntes: false });
-    expect(col).toMatchObject({ promedio: 8.4 });
+    expect(col).toMatchObject({ promedio: 4.2 });
     const ecu = await (await coleccion()).findOne({ radicado: (await enviar("ecu", persona("ecu"))).cuerpo.radicado as string });
     expect(ecu).toMatchObject({ vivienda: "arrendada", canal: "flom_becario", lenguajes: "Python", promedio: 9.25 });
     expect(ecu).not.toHaveProperty("estrato");
     const pan = await (await coleccion()).findOne({ radicado: (await enviar("pan", persona("pan"))).cuerpo.radicado as string });
-    expect(pan).toMatchObject({ ingresos: "usd_650", documento: expect.stringMatching(/^8-\d+-\d+$/), ingles: "intermedio", promedio: 7 });
+    expect(pan).toMatchObject({ ingresos: "usd_650", documento: expect.stringMatching(/^8-\d+-\d+$/), ingles: "intermedio", promedio: 3.75 });
     for (const k of ["vivienda", "estrato", "conocimiento", "aplicoAntes"]) expect(pan).not.toHaveProperty(k);
     const uy = await (await coleccion()).findOne({ radicado: (await enviar("uy", persona("uy"))).cuerpo.radicado as string });
     expect(uy).toMatchObject({ promedio: 9.5, sede: "paysandu", ciudad: "Salto", viveEnSede: false, talla: "m" });

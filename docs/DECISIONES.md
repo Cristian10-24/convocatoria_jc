@@ -197,7 +197,7 @@ La rama sale de `feature/meta-y-velocidad` (no estaba en main) para no perder la
     escrita: no se abría solo y la página perdía la cuenta regresiva, sin ningún aviso. Ahora escribir la apertura pasa el
     país a «Programada», y el servidor rechaza la combinación. Un país que ya quedó guardado así no se abre por su cuenta:
     hay que editarlo.
-66. **La nota promedio se pregunta en los cuatro países** (Fundación, 21 dic. 2026), porque puede contar en la selección.
-    Uruguay sigue del 1 al 12; Colombia, Ecuador y Panamá, del 1 al 10, obligatoria. En Colombia y Panamá la ayuda explica
-    cómo convertir una nota sobre 5. La escala y su ayuda se cambian por país en `escalaNotas`. No cambiarla con un país ya
-    abierto: las notas guardadas no dicen en qué escala se escribieron.
+66. **La nota promedio se pregunta en los cuatro países, con la escala de cada uno** (Fundación, 21 dic. 2026), porque
+    puede contar en la selección: Colombia y Panamá del 1 al 5, Ecuador del 1 al 10 y Uruguay del 1 al 12. Es obligatoria.
+    La escala se cambia por país en `escalaNotas`. Para compararlas, la selección debe llevarlas a una escala común. No
+    cambiarla con un país ya abierto: las notas guardadas no dicen en qué escala se escribieron.

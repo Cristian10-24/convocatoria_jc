@@ -2,7 +2,7 @@
 // una sola sede, ingresos en dólares y sin las preguntas del hogar ni las de participación anterior.
 // La cédula panameña conserva sus guiones y prefijos (8-123-4567, PE-1-234, E-8-12345): regla "cedula_pa".
 import type { DefinicionPais } from "../config/tipos";
-import { EDAD_MINIMA, MAYORIA_DE_EDAD, OTRO_DOCUMENTO, ETIQUETAS_DISENO, NOTAS_1_A_10, PASAPORTE, conPrefieroNo, legalDe, opciones, opcionesComputadora, pasosLibre } from "./comunes";
+import { EDAD_MINIMA, MAYORIA_DE_EDAD, OTRO_DOCUMENTO, ETIQUETAS_DISENO, PASAPORTE, conPrefieroNo, legalDe, opciones, opcionesComputadora, pasosLibre } from "./comunes";
 
 export const definicion: DefinicionPais = {
   pais: "pan",
@@ -27,7 +27,7 @@ export const definicion: DefinicionPais = {
       { id: "egresado", etiqueta: "Ya soy bachiller (egresado reciente)" },
     ],
     institucion: "Colegio",
-    escalaNotas: NOTAS_1_A_10,
+    escalaNotas: { min: 1, max: 5 },
     edad: { minima: EDAD_MINIMA, alertaMayorDe: 30, mayoriaDeEdad: MAYORIA_DE_EDAD },
     maxAniosEgreso: 3,
   },

@@ -126,6 +126,16 @@ describe("validación del formulario de Uruguay", () => {
     expect(revisarUy(inscripcionUy({ promedio: "abc" })).errores.promedio).toBeDefined();
   });
 
+  it("cada país usa la escala de sus colegios", () => {
+    const max = { col: 5, pan: 5, ecu: 10, uy: 12 } as const;
+    for (const p of PAISES) {
+      expect(CONFIG_PAISES[p].escalaNotas).toEqual({ min: 1, max: max[p] });
+      const error = (promedio: string) => revisarBorrador(DEFINICIONES[p], { promedio }, "2027-01-15").errores.promedio;
+      for (const nota of ["1", "4,2", String(max[p])]) expect(error(nota), `${p} ${nota}`).toBeUndefined();
+      for (const nota of ["", "0,9", `${max[p]},1`]) expect(error(nota), `${p} ${nota}`).toBeDefined();
+    }
+  });
+
   it("condicionales: año de egreso, seleccionado antes, embajador y los «Otro»", () => {
     expect(revisarUy(inscripcionUy({ grado: "egresado" })).errores.anioEgreso).toBeDefined();
     expect(revisarUy(inscripcionUy({ aplicoAntes: "si" })).errores.seleccionadoAntes).toBeDefined();

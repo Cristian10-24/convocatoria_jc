@@ -40,8 +40,8 @@ export type ConfigPaisInscripcion = {
   grados: Opcion[];
   /** Cómo se llama el colegio en el país (Liceo, Colegio...). */
   institucion: string;
-  /** Escala de la nota promedio. `ayuda` se suma a "Del {min} al {max}", para quien tiene notas en otra escala. */
-  escalaNotas: { min: number; max: number; ayuda?: string };
+  /** Escala de la nota promedio: la que usan los colegios del país. */
+  escalaNotas: { min: number; max: number };
   edad: { minima: number; alertaMayorDe: number; mayoriaDeEdad: number };
   /** Años máximos desde que terminó la secundaria (requisito de la convocatoria). */
   maxAniosEgreso: number;

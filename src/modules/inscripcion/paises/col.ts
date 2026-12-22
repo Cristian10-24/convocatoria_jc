@@ -2,7 +2,7 @@
 // Tiene lo que no tiene Uruguay: condiciones laborales, vivienda, estrato, núcleo familiar, elementos y servicios del
 // hogar, nivel de software, lenguajes e inglés. Pendiente de confirmar con el equipo del país: rango de edad 2027.
 import type { DefinicionPais } from "../config/tipos";
-import { EDAD_MINIMA, MAYORIA_DE_EDAD, ETIQUETAS_DISENO, NOTAS_1_A_10, PASAPORTE, conPrefieroNo, legalDe, opciones, opcionesComputadora, pasosLibre } from "./comunes";
+import { EDAD_MINIMA, MAYORIA_DE_EDAD, ETIQUETAS_DISENO, PASAPORTE, conPrefieroNo, legalDe, opciones, opcionesComputadora, pasosLibre } from "./comunes";
 
 export const definicion: DefinicionPais = {
   pais: "col",
@@ -34,7 +34,7 @@ export const definicion: DefinicionPais = {
       { id: "egresado", etiqueta: "Ya soy bachiller" },
     ],
     institucion: "Institución educativa",
-    escalaNotas: NOTAS_1_A_10,
+    escalaNotas: { min: 1, max: 5 },
     edad: { minima: EDAD_MINIMA, alertaMayorDe: 25, mayoriaDeEdad: MAYORIA_DE_EDAD },
     maxAniosEgreso: 3,
   },

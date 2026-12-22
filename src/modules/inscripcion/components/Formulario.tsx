@@ -522,7 +522,7 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
       return texto({ ayuda: tipo?.ayuda ?? p.ayuda, inputMode: tipo && tipo.regla.formato !== "numerico" ? "text" : "numeric", maxLength: tipo?.regla.max ?? 20, onChange: (e) => cambiar(c, documentoAlEscribir(tipo?.regla, e.target.value)) });
     }
     if (c === "anioEgreso") return texto({ inputMode: "numeric", placeholder: `Por ejemplo: ${Number(hoy.slice(0, 4)) - 1}` });
-    if (c === "promedio") return texto({ inputMode: "decimal", ayuda: plantilla(IU.escala, cfg.escalaNotas) });
+    if (c === "promedio") return texto({ inputMode: "decimal", ayuda: [plantilla(IU.escala, { min: cfg.escalaNotas.min, max: cfg.escalaNotas.max }), cfg.escalaNotas.ayuda].filter(Boolean).join(" ") });
 
     const opciones = opcionesDe(def, c);
     if (opciones && FORMA[c]) {

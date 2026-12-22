@@ -289,6 +289,18 @@ describe("lo que ve el público", () => {
     expect(erroresDe({ modo: "pronto" }, "col", ahora)).toEqual({});
   });
 
+  it("se puede ampliar el cierre de un país abierto, en prórroga o ya cerrado", () => {
+    const abierta: Programacion = { ...FECHAS, modo: "abierta" };
+    const mas = { cierra: "2027-02-20T23:59", prorroga: "2027-02-21T06:00" };
+    for (const ahora of [UY("2027-02-10T12:00:00"), CIERRE + HORA, FIN + HORA]) {
+      const nueva = normalizar({ ...abierta, ...mas }, abierta, "uy", ahora);
+      expect(erroresDe(nueva, "uy", ahora)).toEqual({});
+      expect(nueva).toMatchObject({ modo: "abierta", ...mas });
+      expect(faseDe(nueva, "uy", ahora)).toBe("abierta");
+      expect(faseDe(nueva, "uy", UY("2027-02-20T23:59:59"))).toBe("abierta");
+    }
+  });
+
   it("pausada muestra el aviso; cerrada, que ya cerró; «muy pronto» guardado en el panel no anuncia fecha", async () => {
     const ver = async (p: Programacion) => { await dejar("col", p); return textoDe(createElement(Landing, { pais: "col", config: await configVigente() })); };
     expect(await ver({ modo: "pausada" })).toContain("Estamos haciendo mejoras en Colombia.");

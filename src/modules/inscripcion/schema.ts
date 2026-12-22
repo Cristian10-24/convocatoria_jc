@@ -320,7 +320,7 @@ export function revisar(def: DefinicionPais, d: EntradaInscripcion, hoy: string,
     if (!p) error("promedio", m("obligatorio"));
     else {
       const n = /^\d{1,2}(\.\d{1,2})?$/.test(p) ? Number(p) : NaN;
-      if (!(n >= cfg.escalaNotas.min && n <= cfg.escalaNotas.max)) error("promedio", m("promedio", cfg.escalaNotas));
+      if (!(n >= cfg.escalaNotas.min && n <= cfg.escalaNotas.max)) error("promedio", m("promedio", { min: cfg.escalaNotas.min, max: cfg.escalaNotas.max }));
       else promedio = n;
     }
   }

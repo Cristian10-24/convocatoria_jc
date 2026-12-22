@@ -18,6 +18,9 @@ export const opciones = (pares: Array<[string, string]>): Opcion[] => pares.map(
 /** Los datos sensibles siempre se pueden dejar sin responder. */
 export const conPrefieroNo = (lista: Opcion[]): Opcion[] => (lista.some((o) => o.id === PREFIERO_NO.id) ? lista : [...lista, PREFIERO_NO]);
 
+/** Colombia y Panamá: se pide del 1 al 10, pero muchos colegios califican del 1 al 5. Sin esto, un 4,2 sobre 5 parecería una nota mala. */
+export const NOTAS_1_A_10 = { min: 1, max: 10, ayuda: "Si tu colegio califica del 1 al 5, multiplica tu nota por 2: un 4,2 se escribe 8,4." };
+
 /** Acceso a un equipo: mismas claves en todos los países; cambia la palabra (computador / computadora). */
 export function opcionesComputadora(equipo: "computador" | "computadora"): Opcion[] {
   const una = equipo === "computador" ? "uno" : "una";
@@ -40,7 +43,7 @@ export function pasosLibre(extras: { perfil?: string[]; sociodemograficos?: stri
       id: "acudiente", titulo: "Padre, madre, acudiente o tutor", corto: "Adulto responsable", descripcion: "Como eres menor de edad, necesitamos los datos de un adulto responsable.",
       campos: ["acudienteNombres", "acudienteApellidos", "acudienteCorreo", "acudienteTelefono", "acudienteRelacion", "acudienteRelacionOtra"],
     },
-    { id: "estudios", titulo: "Estudios y conectividad", corto: "Estudios y conectividad", campos: ["grado", "anioEgreso", "institucion", "internet", "computadora", "autonomia", "horas"] },
+    { id: "estudios", titulo: "Estudios y conectividad", corto: "Estudios y conectividad", campos: ["grado", "anioEgreso", "promedio", "institucion", "internet", "computadora", "autonomia", "horas"] },
     { id: "perfil", titulo: "Sobre ti", corto: "Sobre ti", campos: ["ocupacion", "ocupacionOtra", "emprendimiento", ...(extras.perfil ?? []), "otrasPostulaciones"] },
     {
       id: "sociodemograficos", titulo: "Datos sociodemográficos", corto: "Datos sociodemográficos",

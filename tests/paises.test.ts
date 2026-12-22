@@ -278,6 +278,17 @@ describe("lo que ve el público", () => {
     expect(textoDe(PaginaPaises({ config }))).toMatch(/Colombia\s*Abre el 15 de enero/);
   });
 
+  it("programada muestra la cuenta regresiva; «muy pronto» no acepta una apertura escrita", async () => {
+    for (const p of ["col", "ecu", "pan"] as const) {
+      const html = renderToStaticMarkup(createElement(Landing, { pais: p, config: { [p]: { programacion: { modo: "programada", abre: "2027-01-15T00:00", cierra: "2027-02-15T23:59", prorroga: "2027-02-16T06:00" } } } }));
+      expect(html, p).toContain('role="timer" aria-label="Las inscripciones abren el 15 de enero"');
+    }
+    const ahora = Date.parse("2026-12-22T03:00:00Z");
+    expect(erroresDe({ modo: "programada", abre: "2027-01-15T00:00", cierra: "2027-02-15T23:59", prorroga: "2027-02-16T06:00" }, "col", ahora)).toEqual({});
+    expect(erroresDe({ modo: "pronto", abre: "2027-01-15T00:00" }, "col", ahora).abre).toContain("Programada");
+    expect(erroresDe({ modo: "pronto" }, "col", ahora)).toEqual({});
+  });
+
   it("pausada muestra el aviso; cerrada, que ya cerró; «muy pronto» guardado en el panel no anuncia fecha", async () => {
     const ver = async (p: Programacion) => { await dejar("col", p); return textoDe(createElement(Landing, { pais: "col", config: await configVigente() })); };
     expect(await ver({ modo: "pausada" })).toContain("Estamos haciendo mejoras en Colombia.");

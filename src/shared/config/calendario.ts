@@ -93,6 +93,8 @@ export function erroresDe(p: Programacion, pais: PaisSlug, ahora: number): Parti
   const prorrogaEn = p.prorroga ? limite(p.prorroga, pais) : undefined;
   if (p.modo === "programada" && abreEn === undefined) r.abre = "Elige cuándo abre el país.";
   else if (p.modo === "programada" && abreEn! <= ahora) r.abre = "La apertura debe ser una fecha futura. Para abrir ya, elige «Abierta».";
+  // «Muy pronto» no abre solo ni muestra cuenta regresiva: guardar ahí una apertura haría creer que quedó programada.
+  else if (p.modo === "pronto" && abreEn !== undefined) r.abre = "Con «Muy pronto» el país no se abre en esta fecha ni muestra la cuenta regresiva. Elige «Programada» o deja el campo vacío.";
   const conOrden = p.modo === "programada" || p.modo === "abierta" || p.modo === "pausada";
   if (conOrden && cierraEn !== undefined && abreEn !== undefined && cierraEn <= abreEn) r.cierra = `El cierre debe ser después de la apertura (${fechaHora(p.abre!)}).`;
   // Un cierre que ya pasó solo tiene sentido si queda prórroga por delante.

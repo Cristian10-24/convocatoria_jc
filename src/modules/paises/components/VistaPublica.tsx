@@ -23,7 +23,7 @@ function contenido(pais: PaisSlug, p: Programacion, etapa: Etapa, ver: Pestana, 
   const cerrada = fase === "cerrada" || fase === "prorroga";
   if (ver === "pagina") {
     const texto = fase === "abierta" ? (uy ? `Las ${etapa} están abiertas.` : "Formando talento en las TIC, con beca del 100 %.")
-      : cerrada ? `Las ${etapa} en ${n} ya cerraron.` : dia ? `Las ${etapa} en ${n} abren el ${dia}.` : `Muy pronto abrimos las ${etapa} en ${n}.`;
+      : cerrada ? `Las ${etapa} en ${n} ya cerraron.` : dia ? `Las ${etapa} en ${n} abren el ${dia}.${uy ? "" : " Con cuenta regresiva."}` : `Muy pronto abrimos las ${etapa} en ${n}.`;
     const boton = fase === "abierta" ? "Inscribirme" : uy ? "Ver requisitos" : cerrada ? "Entérate en redes de la próxima etapa" : "Avísame cuando abran";
     return { marca: `Página de ${n}`, oscuro: true, titulo: uy ? "¡Convertite en desarrollador de software desde cero y gratis!" : `Inscripciones 2027 · ${n}`, texto, boton, apagado: fase !== "abierta" };
   }

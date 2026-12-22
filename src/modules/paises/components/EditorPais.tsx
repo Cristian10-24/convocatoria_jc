@@ -18,6 +18,10 @@ const AYUDA: Partial<Record<CampoFecha, string>> = {
   prorroga: "Hasta esa hora solo envía quien ya había empezado. El estado «En prórroga» se activa solo.",
 };
 
+/** Poner apertura a un país en «Muy pronto» es programarlo: el estado pasa a «Programada» a la vista de quien edita. */
+const conFecha = (p: Programacion, campo: CampoFecha, valor: string): Programacion =>
+  ({ ...p, [campo]: valor || undefined, ...(campo === "abre" && valor && p.modo === "pronto" ? { modo: "programada" as const } : {}) });
+
 type Props = {
   pais: PaisSlug;
   etapa: Etapa;
@@ -69,7 +73,7 @@ export default function EditorPais({ pais, etapa, actual, borrador, conflicto, a
       {CAMPOS.map(({ id: k, nombre }) => (
         <label key={k} className="campo"><span className="lbl">{nombre}</span>
           <input className="input input-sm" type="datetime-local" value={borrador[k] ?? ""} min="2026-01-01T00:00" max="2035-12-31T23:59"
-            aria-invalid={errores[k] ? true : undefined} aria-describedby={`${id}-${k}`} onChange={(e) => alCambiar({ ...borrador, [k]: e.target.value || undefined })} />
+            aria-invalid={errores[k] ? true : undefined} aria-describedby={`${id}-${k}`} onChange={(e) => alCambiar(conFecha(borrador, k, e.target.value))} />
           {errores[k] ? <span id={`${id}-${k}`} className="err" role="alert">{errores[k]}</span>
             : AYUDA[k] && !(k === "cierra" && borrador.cierra) ? <span id={`${id}-${k}`} className="ayuda">{AYUDA[k]}</span> : null}
         </label>

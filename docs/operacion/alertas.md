@@ -35,5 +35,8 @@ detecta una base llena o en solo lectura.
 1. Abre el sitio y `/api/salud` desde el celular, con datos móviles.
 2. Mira el estado de Vercel, MongoDB Atlas y Cloudflare.
 3. Si empezó después de publicar, vuelve a la versión anterior en Vercel (*Deployments → Promote to Production*).
+   **Ojo:** una versión anterior al control de países (`dcb7855`) ignora lo guardado en «Países y fechas» y vuelve a mandar
+   `CONVOCATORIA_CONFIG`. Antes de volver a una de esas, comprueba que la variable tenga el estado actual de cada país. Un
+   despliegue viejo conserva la variable con la que se construyó: si la cambiaste, haz *Redeploy* de ese despliegue.
 4. Si va a tardar, pon el país en `mantenimiento`: quien está llenando el formulario conserva sus respuestas.
 5. Al terminar, haz una inscripción de prueba y anota qué pasó.

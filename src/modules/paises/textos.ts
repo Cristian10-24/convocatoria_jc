@@ -3,8 +3,8 @@ import { faseDe, fechaHora, type CampoFecha, type FasePais, type Modo, type Prog
 import type { PaisSlug } from "@/shared/config/paises";
 
 export const FASES: Record<FasePais, { nombre: string; clase: string; ayuda: string }> = {
-  pronto: { nombre: "Muy pronto", clase: "c-no", ayuda: "Se anuncia el país, sin fecha de apertura." },
-  programada: { nombre: "Programada", clase: "c-info", ayuda: "Se abre sola en la fecha de apertura." },
+  pronto: { nombre: "Muy pronto", clase: "c-no", ayuda: "Se anuncia el país, sin fecha de apertura ni cuenta regresiva. No se abre solo." },
+  programada: { nombre: "Programada", clase: "c-info", ayuda: "Se abre sola en la fecha de apertura. Mientras tanto, la página del país anuncia esa fecha." },
   abierta: { nombre: "Abierta", clase: "c-si", ayuda: "Cualquiera puede inscribirse ya." },
   pausada: { nombre: "Pausada", clase: "c-alerta", ayuda: "Se detiene un rato y muestra un aviso. Nadie pierde su avance." },
   prorroga: { nombre: "En prórroga", clase: "c-alerta", ayuda: "" },
@@ -33,7 +33,7 @@ export const EFECTO: Record<FasePais, string> = {
   pausada: "El público verá un aviso de mejoras. Nadie pierde su avance.",
   abierta: "Cualquier persona del país podrá inscribirse desde ya.",
   programada: "El formulario se abrirá solo en la fecha indicada.",
-  pronto: "El país vuelve a anunciarse sin fecha de apertura.",
+  pronto: "El país se anunciará sin fecha de apertura ni cuenta regresiva, y no se abrirá solo.",
   prorroga: "Solo podrá enviar quien ya había empezado su formulario.",
 };
 

@@ -193,3 +193,7 @@ La rama sale de `feature/meta-y-velocidad` (no estaba en main) para no perder la
 64. **Historial dentro del mismo documento**: el cambio y quién lo hizo se guardan en una sola operación, con un número de
     versión que impide que dos personas se pisen. Los cambios automáticos no se guardan: se deducen de las fechas. Los
     intentos sin permiso quedan en `auth_auditoria` (`pais_denegado`).
+65. **«Muy pronto» no admite fecha de apertura** (22 dic. 2026). Se podía guardar un país en «Muy pronto» con la apertura
+    escrita: no se abría solo y la página perdía la cuenta regresiva, sin ningún aviso. Ahora escribir la apertura pasa el
+    país a «Programada», y el servidor rechaza la combinación. Un país que ya quedó guardado así no se abre por su cuenta:
+    hay que editarlo.

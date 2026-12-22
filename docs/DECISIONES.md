@@ -220,4 +220,18 @@ La rama sale de `feature/meta-y-velocidad` (no estaba en main) para no perder la
     un correo que ya esté en cualquier inscripción de la convocatoria; las ya recibidas no cambian. Encendida, el mensaje
     revela que ese correo ya se usó: es el costo de exigirlo.
 71. **Posibles duplicados** (`panel/duplicados.ts`): agrupa por documento, nombre con fecha de nacimiento, correo o WhatsApp.
-    Solo señala; decide una persona. La vista espera su diseño aprobado.
+    Solo señala; decide una persona, en Inscritos › Posibles duplicados.
+
+## Revisión de posibles duplicados (rama feature/vista-duplicados)
+
+72. **Solo Administración decide; los demás roles consultan** (Fundación, 21 dic. 2026). Los grupos se arman con todos los países.
+    Quien solo ve algunos recibe, de una inscripción ajena, el país, la fecha y qué coincide: el servidor no envía su nombre, sus
+    datos, su número ni su id, y tampoco la nota de la decisión, que es texto libre. Un intento sin permiso queda en
+    `auth_auditoria` (`duplicado_denegado`).
+73. **Decidir no toca las inscripciones.** Cada decisión es un documento nuevo en `insc_duplicados` (quién, cuándo, nota y qué
+    se eligió) que no se modifica, y vale la más reciente. «Volver a revisar» también es una decisión. La marca «Repetida» se
+    deduce de ahí: `repetidasEntre()` es lo que la selección debe usar para dejarlas por fuera. Si la inscripción que se
+    conservaba se borra, la marca deja de valer: nadie queda sin inscripción. La exportación todavía no incluye la marca.
+74. **Si entra otra inscripción al grupo, vuelve a «Por revisar»**, y lo decidido sigue valiendo hasta la nueva decisión. En un grupo
+    grande se puede marcar más de una persona repetida («Marcar otra persona»). No se guarda una decisión sobre un grupo que
+    cambió mientras se revisaba.

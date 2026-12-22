@@ -32,9 +32,9 @@ const ORIGEN: [keyof Inscripcion["origen"], string][] = [
   ["utm_source", "utm_source"], ["utm_medium", "utm_medium"], ["utm_campaign", "utm_campaign"], ["origen", "Página de origen"], ["ubicacion", "Botón o enlace"],
 ];
 
-type Props = { doc: Inscripcion; verSensibles: boolean; correos: RegistroCorreo[]; puedeReenviar: boolean };
+type Props = { doc: Inscripcion; verSensibles: boolean; correos: RegistroCorreo[]; puedeReenviar: boolean; repetida: boolean };
 
-export default function DetalleInscrito({ doc, verSensibles, correos, puedeReenviar }: Props) {
+export default function DetalleInscrito({ doc, verSensibles, correos, puedeReenviar, repetida }: Props) {
   const secciones = seccionesDetalle(doc, verSensibles);
   const zona = ZONAS[doc.pais].iana;
   const fecha = new Intl.DateTimeFormat("es", { dateStyle: "long", timeStyle: "short", timeZone: zona });
@@ -58,6 +58,7 @@ export default function DetalleInscrito({ doc, verSensibles, correos, puedeReenv
           </p>
         </div>
         <span className="d-chips">
+          {repetida ? <Link className="chip c-no" href={`/admin/duplicados/${doc._id.toHexString()}`} title="Ver con cuál se repite">Repetida</Link> : null}
           {n ? <span className="chip c-alerta">{n === 1 ? "1 alerta" : `${n} alertas`}</span> : null}
           <span className={enSede ? "chip t-sede" : "chip t-otra"}>{enSede ? "Vive en ciudad sede" : "Vive en otra ciudad"}</span>
           {doc.acudiente ? <span className="chip c-info">Menor de edad</span> : null}

@@ -3,7 +3,7 @@
 Rama `feature/rediseno-panel`. Solo cambia lo que se ve en `/admin` después de entrar: ni las páginas públicas, ni el
 formulario, ni las rutas de la API, ni los permisos por rol.
 
-- **Menú lateral** (`src/shared/ui/MarcoPanel.tsx`, `NavPanel.tsx`): Inicio; Inscritos (Todos, Incompletas, Embudo) y
+- **Menú lateral** (`src/shared/ui/MarcoPanel.tsx`, `NavPanel.tsx`): Inicio; Inscritos (Todos, Incompletas, Posibles duplicados, Embudo) y
   Usuarios, según los permisos. Se contrae en escritorio y en el celular se abre con el botón de la derecha.
 - **Estilos aislados**: todo va bajo `.ad.marco`, que solo existe en el marco del panel. El acceso (`.ad.acceso`) y lo
   público (`.jc`) no lo usan.
@@ -17,6 +17,8 @@ formulario, ni las rutas de la API, ni los permisos por rol.
 - **Usuarios**: lista simple con «Editar»; crear, cambiar, restablecer contraseña y desactivar pasan en un panel lateral.
 - **Convocatoria › Países y fechas** (`src/modules/paises`, solo Administración): abrir, pausar, cerrar o programar cada país,
   con vista previa, confirmación e historial. Cerrar pide escribir el nombre del país. Reglas en DECISIONES 59 a 64.
+- **Inscritos › Posibles duplicados** (`panel/revision.ts`, `panel/decisiones.ts`): grupos de inscripciones que comparten datos, comparación y
+  decisión. Todos los roles consultan; solo Administración decide. Reglas en DECISIONES 71 a 74.
 - **Piezas comunes** en `src/shared/ui/panel/`: `Cajon` (panel lateral), `Confirmacion`, `BarraFiltros`, `FiltrosUrl`,
   `MenuExportar` y `MenuAcciones` (tres puntos).
 - **Iconos**: `lucide-react` (licencia ISC), solo donde ayudan a entender la acción.

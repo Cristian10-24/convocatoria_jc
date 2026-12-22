@@ -2,16 +2,17 @@
 // Solo señala: hermanos y familias comparten datos, así que decide una persona y nada se borra ni se bloquea solo.
 import "server-only";
 import { entorno } from "@/shared/config/env";
-import { esPais, type PaisSlug } from "@/shared/config/paises";
+import type { PaisSlug } from "@/shared/config/paises";
 import { mismoNombre, palabrasNombre } from "@/shared/validation/textos";
 import { coleccion, type Inscripcion } from "../repository";
-import type { AlcancePanel } from "./filtros";
+import { MOTIVOS, type Motivo } from "./filtrosDuplicados";
 
-export const MOTIVOS = ["documento", "nombre", "correo", "whatsapp"] as const;
-export type Motivo = (typeof MOTIVOS)[number];
 export type Candidata = Pick<Inscripcion, "nombres" | "apellidos" | "fechaNacimiento" | "correo" | "whatsapp" | "tipoDocumento" | "documento" | "radicado" | "creadoEn"> & { id: string; pais: PaisSlug };
-/** `motivos` va del más fuerte al más débil; las inscripciones, de la más antigua a la más reciente. */
-export type GrupoDuplicado = { motivos: Motivo[]; inscripciones: Candidata[] };
+/**
+ * `motivos` va del más fuerte al más débil; las inscripciones, de la más antigua a la más reciente. `coincide`: qué
+ * inscripciones (id) comparten cada dato.
+ */
+export type GrupoDuplicado = { motivos: Motivo[]; coincide: Record<Motivo, ReadonlySet<string>>; inscripciones: Candidata[] };
 
 const nombre = (c: Candidata) => `${c.nombres} ${c.apellidos}`;
 
@@ -22,10 +23,10 @@ export function agruparDuplicados(todas: Candidata[]): GrupoDuplicado[] {
     while (padre[i] !== i) i = padre[i] = padre[padre[i]!]!;
     return i;
   };
-  const uniones: [number, Motivo][] = [];
+  const uniones: [number, number, Motivo][] = [];
   const unir = (a: number, b: number, motivo: Motivo) => {
     padre[raiz(b)] = raiz(a);
-    uniones.push([a, motivo]);
+    uniones.push([a, b, motivo]);
   };
   const porClave = (clave: (c: Candidata) => string) => {
     const m = new Map<string, number[]>();
@@ -47,23 +48,26 @@ export function agruparDuplicados(todas: Candidata[]): GrupoDuplicado[] {
       if (palabrasNombre(nombre(todas[a]!)).length && palabrasNombre(nombre(todas[b]!)).length && mismoNombre(nombre(todas[a]!), nombre(todas[b]!))) unir(a, b, "nombre");
     }));
   }
-  const grupos = new Map<number, { motivos: Set<Motivo>; indices: number[] }>();
-  for (const [i, motivo] of uniones) {
-    const r = raiz(i);
-    const g = grupos.get(r) ?? { motivos: new Set<Motivo>(), indices: [] };
-    g.motivos.add(motivo);
+  const grupos = new Map<number, { coincide: Record<Motivo, Set<string>>; indices: number[] }>();
+  for (const [a, b, motivo] of uniones) {
+    const r = raiz(a);
+    const g = grupos.get(r) ?? { coincide: { documento: new Set<string>(), nombre: new Set<string>(), correo: new Set<string>(), whatsapp: new Set<string>() }, indices: [] };
+    g.coincide[motivo].add(todas[a]!.id).add(todas[b]!.id);
     grupos.set(r, g);
   }
   todas.forEach((_, i) => grupos.get(raiz(i))?.indices.push(i));
   return [...grupos.values()]
-    .map((g) => ({ motivos: MOTIVOS.filter((m) => g.motivos.has(m)), inscripciones: g.indices.map((i) => todas[i]!).sort((a, b) => a.creadoEn.getTime() - b.creadoEn.getTime()) }))
+    .map((g) => ({ motivos: MOTIVOS.filter((m) => g.coincide[m].size), coincide: g.coincide, inscripciones: g.indices.map((i) => todas[i]!).sort((a, b) => a.creadoEn.getTime() - b.creadoEn.getTime()) }))
     .sort((a, b) => MOTIVOS.indexOf(a.motivos[0]!) - MOTIVOS.indexOf(b.motivos[0]!) || b.inscripciones.at(-1)!.creadoEn.getTime() - a.inscripciones.at(-1)!.creadoEn.getTime());
 }
 
-/** Posibles duplicados de los países que ve la persona. */
-export async function posiblesDuplicados(alcance: AlcancePanel): Promise<GrupoDuplicado[]> {
+/**
+ * Todos los grupos de la convocatoria, de todos los países. Es para el servidor: lo que ve cada persona del panel sale de
+ * `revision.ts`, que aplica su alcance.
+ */
+export async function posiblesDuplicados(): Promise<GrupoDuplicado[]> {
   const docs = await (await coleccion())
-    .find({ convocatoria: entorno().CONVOCATORIA_ID, pais: { $in: alcance.paises.filter(esPais) } })
+    .find({ convocatoria: entorno().CONVOCATORIA_ID })
     .project<Omit<Candidata, "id"> & Pick<Inscripcion, "_id">>({ nombres: 1, apellidos: 1, fechaNacimiento: 1, correo: 1, whatsapp: 1, tipoDocumento: 1, documento: 1, radicado: 1, creadoEn: 1, pais: 1 })
     .toArray();
   return agruparDuplicados(docs.map(({ _id, ...d }) => ({ ...d, id: _id.toHexString() })));

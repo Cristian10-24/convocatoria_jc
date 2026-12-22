@@ -249,11 +249,10 @@ describe("posibles duplicados", () => {
     ]);
   });
 
-  it("solo compara los países que ve la persona, y aguanta 20.000 inscripciones", async () => {
+  it("compara también entre países, y aguanta 20.000 inscripciones", async () => {
     await enviar("uy", nuevaUy({ documento: cedulaUy(4_400_001), correo: "x@gmail.com" }));
     await enviar("col", nuevaCol({ documento: "1040506070", correo: "x@gmail.com" }));
-    expect(await posiblesDuplicados({ paises: ["uy"], verSensibles: false })).toEqual([]);
-    expect(await posiblesDuplicados({ paises: ["uy", "col"], verSensibles: false })).toMatchObject([{ motivos: ["correo"], inscripciones: [{}, {}] }]);
+    expect(await posiblesDuplicados()).toMatchObject([{ motivos: ["correo"], inscripciones: [{}, {}] }]);
     const muchas = Array.from({ length: 20_000 }, (_, k) => c({ id: `m${k}`, correo: `m${k}@x.test`, whatsapp: `+5${k}`, documento: `D${k}`, fechaNacimiento: `200${k % 8}-0${1 + (k % 9)}-${10 + (k % 19)}`, nombres: `N${(k * 7919).toString(36).replace(/\d/g, "q")}`, apellidos: "Zz" }));
     const t = performance.now();
     agruparDuplicados(muchas);

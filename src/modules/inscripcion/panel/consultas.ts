@@ -10,6 +10,7 @@ import { DEFINICIONES } from "../config/paises";
 import { ciudadSede, sedesReales } from "../schema";
 import { coleccion, type Inscripcion } from "../repository";
 import { coleccionBorradores } from "../borradores/repository";
+import { repetidasEntre } from "./decisiones";
 import type { AlcancePanel, Filtros } from "./filtros";
 
 /** Países que de verdad se consultan: los pedidos ∩ los permitidos. Vacío = no ve nada. */
@@ -101,6 +102,8 @@ export type FilaInscrito = {
   menor: boolean;
   enSede: boolean;
   alertas: string[];
+  /** Se decidió que es la misma persona de otra inscripción, y se conserva la otra. */
+  repetida: boolean;
 };
 
 const ORDEN = {
@@ -127,6 +130,7 @@ export async function listarInscritos(
     .skip((pagina - 1) * tam)
     .limit(tam)
     .toArray();
+  const repetidas = await repetidasEntre(docs.map((d) => d._id.toHexString()));
   const filas = docs.map((d) => ({
     id: d._id.toHexString(),
     radicado: d.radicado,
@@ -143,6 +147,7 @@ export async function listarInscritos(
     menor: !!d.acudiente,
     enSede: viveEnSede(d),
     alertas: (d.alertas ?? []).map((a) => a.codigo),
+    repetida: repetidas.has(d._id.toHexString()),
   }));
   return { filas, total, pagina, paginas };
 }

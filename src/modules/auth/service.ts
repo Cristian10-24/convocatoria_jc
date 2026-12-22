@@ -244,8 +244,8 @@ export async function registrarExportacion(actor: UsuarioSesion, detalle: string
   await registrarAuditoria({ accion: "exportacion", usuario: actor.usuario, usuarioId: new ObjectId(actor.id), detalle: detalle.slice(0, 500), ipHash: hashIp(ip) });
 }
 
-/** Deja constancia de quién cambió (o intentó cambiar sin permiso) el estado o las fechas de un país. */
-export async function registrarCambioPais(actor: UsuarioSesion, accion: "pais_cambiado" | "pais_denegado", detalle: string, ip: string): Promise<void> {
+/** Deja constancia de quién hizo (o intentó sin permiso) un cambio desde el panel: un país o un posible duplicado. */
+export async function registrarCambio(actor: UsuarioSesion, accion: "pais_cambiado" | "pais_denegado" | "duplicado_decidido" | "duplicado_denegado", detalle: string, ip: string): Promise<void> {
   await registrarAuditoria({ accion, usuario: actor.usuario, usuarioId: new ObjectId(actor.id), detalle: detalle.slice(0, 500), ipHash: hashIp(ip) });
 }
 

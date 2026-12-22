@@ -1,0 +1,62 @@
+/* «Posibles duplicados»: lista de grupos, comparación y panel para decidir. */
+.ad .du-lee { display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--gris-relleno); font-size: 15px; line-height: 1.45; }
+.ad .du-suave { color: var(--texto-cuerpo); }
+.ad.marco .du-nada > svg.lucide { color: var(--ok); }
+.ad .du-num { text-align: right; font-variant-numeric: tabular-nums; }
+.ad.marco .tb :is(th, td).du-pais { padding-left: 32px; }
+.ad .du-motivo { min-width: 200px; max-width: 340px; }
+.ad .du-correo { min-width: 124px; }
+@media (min-width: 901px) { .ad.marco .du-tabla td.tb-pri { min-width: 180px; } }
+
+.ad .t-cab > .du-cab:first-child { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; }
+.ad .du-acciones { display: flex; flex-wrap: wrap; gap: 12px; }
+.ad .du-aviso:focus { outline: none; }
+.ad .du-decision { display: flex; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--ok-fondo); font-size: 15px; line-height: 1.45; }
+.ad .du-decision > svg { color: var(--ok); }
+.ad .du-decision b, .ad .d-alerta b { font-weight: 600; }
+.ad .du-decision p, .ad .du-previa { margin: 0; }
+.ad .du-decision p.sub-celda { margin-top: 4px; }
+.ad .du-nota { white-space: pre-line; overflow-wrap: anywhere; }
+
+.ad .du-titulo { padding: 16px 24px 8px; }
+.ad .du-motivos { list-style: none; margin: 0; padding: 0 24px 8px; }
+.ad .du-motivos li { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 12px 0; border-top: 1px solid var(--borde-tenue); font-size: 15px; line-height: 1.45; }
+.ad .du-motivos b { font-weight: 600; }
+.ad .du-cuantas { flex: none; white-space: nowrap; }
+.ad .du-leyenda { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--texto-suave); }
+.ad .du-persona { display: flex; align-items: flex-start; gap: 12px; }
+.ad .du-persona .bandera { flex: none; margin-top: 2px; }
+.ad .du-persona .chip { margin-top: 6px; }
+.ad .du-dato { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; margin-left: -8px; border-radius: 8px; overflow-wrap: anywhere; }
+.ad .du-dato.igual { background: var(--durazno-tinte); color: var(--azul); font-weight: 600; }
+.ad .du-dato.entero { white-space: nowrap; }
+.ad .du-leyenda .du-dato { margin: 0; }
+.ad.marco .du-dato svg.lucide { width: 14px; height: 14px; }
+
+.cajon.cajon-duplicado { width: min(520px, 100%); }
+.ad .du-campo { border: 0; margin: 0; padding: 0; min-width: 0; }
+.ad .du-campo legend { padding: 0; margin-bottom: 10px; font-size: 16px; font-weight: 600; }
+.ad .du-campo .ayuda { margin: -6px 0 8px; }
+.ad .du-campo b { font-weight: 600; }
+.ad .du-campo input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--azul); }
+.ad .du-marcar { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 10px 0; border-bottom: 1px solid var(--borde-tenue); font-size: 15px; line-height: 1.4; cursor: pointer; }
+.ad .du-opciones { display: flex; flex-direction: column; gap: 8px; }
+.ad .du-opcion { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 16px; border: 1px solid var(--borde); border-radius: 14px; font-size: 15px; line-height: 1.4; cursor: pointer; }
+.ad .du-opcion.elegida { border-color: var(--azul); background: var(--durazno-tinte); }
+.ad .du-opcion:focus-within { outline: 3px solid var(--azul); outline-offset: 2px; }
+.ad .du-opcion > span:nth-of-type(1) { flex: 1 1 auto; min-width: 0; }
+.ad .du-reciente { flex: none; font-size: 13px; color: var(--texto-suave); }
+.ad.marco .input.du-texto { height: auto; min-height: 72px; padding: 12px 14px; font-size: 15px; line-height: 1.45; resize: vertical; }
+
+@media (max-width: 900px) {
+  .ad .du-num { text-align: left; }
+  .ad .du-motivo { max-width: none; }
+  .ad :is(.du-motivo, .du-correo) { min-width: 0; }
+  .ad.marco .tb td.du-pais { padding-left: 0; }
+  .ad .du-acciones { width: 100%; }
+  .ad .du-acciones .btn { flex: 1 1 auto; }
+  .ad .du-dato { margin-left: 0; }
+  .ad .du-dato:not(.igual) { padding: 4px 0; }
+  .ad .du-titulo { padding: 16px 16px 8px; }
+  .ad .du-motivos { padding: 0 16px 8px; }
+}

@@ -48,7 +48,9 @@ export type AccionAuditoria =
   | "clave_por_enlace"
   | "exportacion"
   | "pais_cambiado"
-  | "pais_denegado";
+  | "pais_denegado"
+  | "duplicado_decidido"
+  | "duplicado_denegado";
 
 /**
  * Intentos fallidos de una clave ("u:<correo o usuario>" o "ip:<hash>"). Al llegar al máximo se bloquea un tiempo y

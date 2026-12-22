@@ -1,5 +1,6 @@
 /* Lista y detalle de inscritos. Las tablas y los filtros usan shared/ui/panel/componentes.css. */
 .ad .i-num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ad .i-repetida { margin-left: 8px; }
 .ad .i-menor { color: var(--info); font-weight: 500; }
 .ad .i-alertas { display: inline-flex; align-items: center; gap: 8px; line-height: 1.35; }
 .ad.marco .i-alertas svg.lucide { width: 18px; height: 18px; color: var(--texto-suave); }

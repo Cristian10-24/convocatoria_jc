@@ -22,6 +22,7 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
       paginas: [
         { href: "/admin/inscritos", texto: "Todos" },
         { href: "/admin/incompletas", texto: "Incompletas" },
+        { href: "/admin/duplicados", texto: "Posibles duplicados" },
         { href: "/admin/embudo", texto: "Embudo" },
       ],
     },

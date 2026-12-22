@@ -20,11 +20,13 @@ export const PERMISOS = [
   "enviar_recordatorios",
   /** Abrir, pausar, cerrar y programar el formulario de cada país. */
   "configurar_convocatoria",
+  /** Decidir si un grupo de posibles duplicados es la misma persona. Verlos solo pide `ver_inscritos`. */
+  "decidir_duplicados",
 ] as const;
 export type Permiso = (typeof PERMISOS)[number];
 
 export const PERMISOS_POR_ROL: Record<Rol, readonly Permiso[]> = {
-  admin: ["ver_panel", "ver_inscritos", "ver_detalle_sensible", "exportar", "gestionar_usuarios", "reenviar_correos", "enviar_recordatorios", "configurar_convocatoria"],
+  admin: ["ver_panel", "ver_inscritos", "ver_detalle_sensible", "exportar", "gestionar_usuarios", "reenviar_correos", "enviar_recordatorios", "configurar_convocatoria", "decidir_duplicados"],
   coordinador: ["ver_panel", "ver_inscritos"],
   lector: ["ver_panel", "ver_inscritos"],
 };

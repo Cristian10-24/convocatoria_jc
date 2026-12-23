@@ -1,7 +1,8 @@
 "use client";
 // Una persona de la fase 2: sus dos tareas, lo que respondió, si cumple y, en Resultado, su decisión. Los datos se piden al
 // abrir. Al revisar una por una, guardar lleva a la siguiente persona sin revisar.
-import { ArrowRight, BookOpenText, Check, CircleDashed, Eye, Hand, LoaderCircle, Mail, Pencil, Save, TriangleAlert, Undo2, X } from "lucide-react";
+import { ArrowRight, BookOpenText, Check, CircleDashed, Eye, Hand, LoaderCircle, Mail, Pencil, Save, TriangleAlert, Undo2, UserRound, X } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { aLocal, fechaHora } from "@/shared/config/calendario";
@@ -101,6 +102,7 @@ export default function PersonaFase2({ id: inicial, nombre, puede, decide, boton
         {error ? <div className="aviso-err" role="alert"><TriangleAlert /><span>{error}</span></div> : null}
         {!d ? (error ? null : <p className="se-suave" role="status">Cargando…</p>) : (
           <>
+            <div><Link className="btn btn-borde" href={`/admin/inscritos/${d.id}?de=f2`}><UserRound />Abrir la ficha completa</Link></div>
             <div className="se-persona"><span className="sub-celda">{d.radicado}</span><span>{d.ciudad}, {NOMBRE_PAIS[d.pais]}{d.menor ? ". Menor de edad" : ""}</span></div>
             <div className="f2-puntos">
               <div>{r ? <span className={r.pasa ? "chip c-si" : "chip c-mal"}>{r.pasa ? "Pasa" : "No pasa"}</span> : <span className={ESTADO_AVANCE[d.estado].clase}>{ESTADO_AVANCE[d.estado].nombre}</span>}

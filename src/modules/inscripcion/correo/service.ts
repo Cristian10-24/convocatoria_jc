@@ -46,27 +46,39 @@ export async function confirmarInscripcion(inscripcionId: string | ObjectId, op:
   }
 }
 
-/** Reenvío manual (panel, solo Administración): vuelve a enviar aunque ya se hubiera enviado. */
-export async function reenviarConfirmacion(inscripcionId: ObjectId, op: OpcionesEnvio = {}): Promise<repo.RegistroCorreo[]> {
+/**
+ * Reenvío manual (panel, solo Administración) de una de las confirmaciones, a la dirección que hoy tiene la inscripción.
+ * null: ese correo no aplica (no hay acudiente, o usa el mismo buzón que la persona).
+ */
+export async function reenviarConfirmacion(inscripcionId: ObjectId, tipo: repo.TipoCorreo, op: OpcionesEnvio = {}): Promise<repo.RegistroCorreo | null> {
   const ahora = (op.ahora ?? (() => new Date()))();
-  const registros = await prepararRegistros(inscripcionId, op);
-  for (const r of registros) await repo.reiniciar(r._id!, ahora);
-  return confirmarInscripcion(inscripcionId, op);
+  const { destinatarios } = await destinatariosDe(inscripcionId);
+  const r = (await prepararRegistros(inscripcionId, op)).find((x) => x.tipo === tipo);
+  if (!r) return null;
+  await repo.reiniciar(r._id!, destinatarios[tipo]!, ahora);
+  return enviarRegistro({ ...r, estado: "pendiente", destinatario: destinatarios[tipo]! }, op);
 }
 
 export const correosDeInscripcion = (inscripcionId: ObjectId) => repo.deInscripcion(inscripcionId);
 export const contarCorreosSinEnviar = repo.contarSinEnviar;
 
-async function prepararRegistros(id: ObjectId, op: OpcionesEnvio): Promise<repo.RegistroCorreo[]> {
+async function destinatariosDe(id: ObjectId): Promise<{ base: Pick<repo.RegistroCorreo, "inscripcionId" | "radicado" | "convocatoria" | "pais"> | null; destinatarios: Partial<Record<repo.TipoCorreo, string>> }> {
   const doc = await (await coleccion()).findOne({ _id: id }, { projection: { radicado: 1, convocatoria: 1, pais: 1, correo: 1, acudiente: 1 } });
-  if (!doc) return [];
-  const ahora = (op.ahora ?? (() => new Date()))();
-  const base = { inscripcionId: id, radicado: doc.radicado, convocatoria: doc.convocatoria, pais: doc.pais };
-  const registros = [await repo.asegurarRegistro({ ...base, tipo: "confirmacion", destinatario: doc.correo }, ahora)];
+  if (!doc) return { base: null, destinatarios: {} };
   const adulto = doc.acudiente?.correo;
-  // Mismo buzón que la persona: un solo correo basta.
-  if (adulto && adulto.toLowerCase() !== doc.correo.toLowerCase()) {
-    registros.push(await repo.asegurarRegistro({ ...base, tipo: "confirmacion_adulto", destinatario: adulto }, ahora));
+  return {
+    base: { inscripcionId: id, radicado: doc.radicado, convocatoria: doc.convocatoria, pais: doc.pais },
+    // Mismo buzón que la persona: un solo correo basta.
+    destinatarios: { confirmacion: doc.correo, ...(adulto && adulto.toLowerCase() !== doc.correo.toLowerCase() ? { confirmacion_adulto: adulto } : {}) },
+  };
+}
+
+async function prepararRegistros(id: ObjectId, op: OpcionesEnvio): Promise<repo.RegistroCorreo[]> {
+  const { base, destinatarios } = await destinatariosDe(id);
+  const ahora = (op.ahora ?? (() => new Date()))(), registros: repo.RegistroCorreo[] = [];
+  for (const tipo of repo.TIPOS_CORREO) {
+    const destinatario = destinatarios[tipo];
+    if (base && destinatario) registros.push(await repo.asegurarRegistro({ ...base, tipo, destinatario }, ahora));
   }
   return registros;
 }

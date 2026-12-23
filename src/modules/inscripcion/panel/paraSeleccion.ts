@@ -72,7 +72,7 @@ export function preguntasDeCriterios(formularios: Formularios = DEL_CODIGO) {
 
 const SIN_SEDE = "otra";
 /** Sede en la que participa, con el país: «col|bogota». Una ciudad escrita a mano no tiene sede. */
-function lugarDe(pais: PaisSlug, sede: string): string {
+export function lugarDe(pais: PaisSlug, sede: string): string {
   const s = DEFINICIONES[pais].config.sedes.find((x) => x.id === sede);
   return `${pais}|${s ? (s.sede ?? s.id) : SIN_SEDE}`;
 }
@@ -82,7 +82,7 @@ export function lugaresDeSeleccion() {
     { id: `${pais}|${SIN_SEDE}`, pais, nombre: "Otra ciudad" },
   ]);
 }
-const NOMBRE_LUGAR = new Map(lugaresDeSeleccion().map((l) => [l.id, l.nombre]));
+export const NOMBRE_LUGAR = new Map(lugaresDeSeleccion().map((l) => [l.id, l.nombre]));
 
 export async function respuestasParaCriterios(campos: string[]) {
   const pedidos = campos.filter((c) => c in CRITERIOS);
@@ -106,6 +106,16 @@ export async function estadoInscripciones() {
   ]);
   const huella = JSON.stringify([grupos.map((g) => [g._id, g.n, g.ultima.toHexString()]), decisiones.at(-1)?._id.toHexString() ?? "", decisiones.length]);
   return { huella, porPais: Object.fromEntries(grupos.map((g) => [g._id, g.n])) as Partial<Record<PaisSlug, number>> };
+}
+
+/** Inscripciones por ciudad sede («col|bogota»), solo de esos países. */
+export async function inscritosPorLugar(paises: readonly PaisSlug[]): Promise<Record<string, number>> {
+  const grupos = await (await coleccion())
+    .aggregate<{ _id: { pais: PaisSlug; sede: string }; n: number }>([{ $match: { convocatoria: entorno().CONVOCATORIA_ID, pais: { $in: [...paises] } } }, { $group: { _id: { pais: "$pais", sede: "$sede" }, n: { $sum: 1 } } }])
+    .toArray();
+  const r: Record<string, number> = {};
+  for (const g of grupos) { const l = lugarDe(g._id.pais, g._id.sede); r[l] = (r[l] ?? 0) + g.n; }
+  return r;
 }
 
 export async function idsQueCoinciden(texto: string): Promise<Set<string>> {

@@ -328,3 +328,22 @@ La rama sale de `feature/meta-y-velocidad` (no estaba en main) para no perder la
     correos.
 104. **Administración mueve archivos, envía correos y ve credenciales. Coordinación revisa respuestas, define la regla, simula y decide sobre
     personas de sus países.** Consulta solo mira.
+
+## Inicio, Estadísticas y ficha de cada persona (rama feature/inicio-ficha)
+
+105. **«Inicio» muestra una sola fase actual**: la primera sin terminar que ya empezó. La 1 y la 2 terminan al confirmarlas; las demás, por
+    fecha. Las cifras cuentan igual que las pantallas de cada fase y solo los países de quien mira. Lo que todavía no se sabe dice «Por definir».
+106. **«Por hacer» solo propone lo que esa persona puede hacer ahora.** Confirmar una fase no aparece si hay países abiertos, si falta simular o
+    si no tiene los cuatro países. Rojo: algo falló o quedó a medias. Amarillo: falta hacerlo. Azul: conviene saberlo.
+107. **Las gráficas pasaron a `/admin/estadisticas`**, sin otros cambios de cálculo que un decimal en los porcentajes y «Sede y otra ciudad» por
+    sede. «Inicio» no se actualiza sola: revisa a todas las personas y sería pesado cada 30 segundos.
+108. **Administración puede corregir los datos de identidad y contacto de una inscripción** (Fundación, 21 dic. 2026); es la excepción a que una
+    inscripción enviada no se modifica. Las respuestas del formulario no se tocan. Se valida con el formulario con el que se respondió, solo lo
+    que cambia. El valor anterior queda en la inscripción (`cambios`), con quién y cuándo, y solo lo ve Administración; la auditoría dice qué campos
+    cambiaron, sin los datos. Si dos personas editan a la vez, la segunda recibe un aviso y no pisa nada (`edicion`).
+109. **Corregir un correo no reenvía nada.** Desde «Correos» se envía otra vez cada mensaje a la dirección que hoy tiene la ficha. Lo que estaba
+    pendiente sale a la dirección nueva.
+110. **Comentan Administración, Coordinación y Consulta, en sus países** (Fundación, 22 dic. 2026). Un comentario no se edita ni se borra, no sale en
+    ninguna exportación y lo ve todo el equipo del país. Se guardan en `ficha_comentarios`.
+111. **La ficha no dice si alguien pasa hasta que la fase se confirma**: antes todavía puede cambiar. Entrevista y Contrato muestran sus fechas
+    mientras no tengan pantalla propia.

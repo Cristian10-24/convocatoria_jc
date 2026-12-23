@@ -166,7 +166,7 @@ export const contarDecisiones = async (f: Fase1, alcance: Alcance): Promise<numb
 
 type ConDecision = ResultadoCorto & { mano: Decision | undefined; queda: boolean };
 /** Resultado de cada persona con la decisión que vale: la del sistema, o la cambiada a mano. */
-async function conDecisiones(f: Fase1, alcance: Alcance): Promise<ConDecision[]> {
+export async function conDecisiones(f: Fase1, alcance: Alcance): Promise<ConDecision[]> {
   if (!f.simulacion) return [];
   const [lista, manos] = await Promise.all([leerResultados(f.simulacion.id, alcance.paises), decisionesVigentes(f)]);
   return lista.map((r) => { const mano = manos.get(r.inscripcion); return { ...r, mano, queda: mano ? Boolean(mano.pasa) : r.pasa }; });

@@ -1,0 +1,66 @@
+/* Ficha de una persona inscrita. Las tablas, avisos y botones usan shared/ui/panel/componentes.css. */
+.ad .h-cab { margin-top: -16px; }
+.ad.marco .h-cab > div:first-child { gap: 10px; }
+.ad .h-cab p { color: var(--texto-cuerpo); }
+.ad .h-chips { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+.ad.marco :is(.aviso-err, .d-alerta) p { margin: 0; }
+.ad .h-titulo { padding: 18px 24px 16px; }
+
+/* Recorrido */
+.ad .h-linea { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); border-top: 1px solid var(--borde-suave); }
+.ad .h-linea li { --c: var(--texto-suave); min-width: 0; padding: 16px 12px 20px 20px; margin-top: -1px; border-top: 3px solid var(--borde-suave); overflow-wrap: anywhere; }
+.ad .h-linea li.es-ok { --c: var(--ok); border-top-color: var(--c); }
+.ad .h-linea li.es-no { --c: var(--error); border-top-color: var(--c); }
+.ad .h-linea li.es-curso { --c: var(--info); border-top-color: var(--c); }
+.ad .h-linea li.es-espera { --c: var(--aviso); border-top-color: var(--c); }
+.ad .h-linea small, .ad .h-acudiente small, .ad .h-comentarios small { font-size: 14px; line-height: 1.45; color: var(--texto-suave); }
+.ad .h-linea small, .ad .h-linea li > span { display: block; }
+.ad .h-linea b { display: flex; align-items: flex-start; gap: 8px; margin-top: 4px; font-size: 16px; font-weight: 600; line-height: 1.3; color: var(--c); }
+.ad .h-linea .h-puntos { margin-top: 6px; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ad .h-linea .h-motivo { margin: 4px 0; font-size: 14px; line-height: 1.4; color: var(--texto-cuerpo); }
+
+/* Acudiente */
+.ad.marco .h-acudiente { padding: 18px 24px 20px; }
+.ad .h-acudiente > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 12px; }
+.ad .h-acudiente dl { margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 24px; }
+.ad .h-acudiente dt { font-size: 14px; color: var(--texto-suave); }
+.ad .h-acudiente dd { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+
+/* Pestañas */
+.ad .h-pestanas { list-style: none; margin: 0; padding: 0 12px; display: flex; gap: 4px; border-bottom: 1px solid var(--borde-suave); }
+.ad.marco .h-pestanas a { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 14px; border-bottom: 3px solid transparent; color: var(--texto-suave); font-size: 16px; font-weight: 500; text-decoration: none; }
+.ad.marco .h-pestanas a:hover { color: var(--azul); }
+.ad.marco .h-pestanas a:focus-visible { outline-offset: -3px; }
+.ad.marco .h-pestanas a[aria-current] { color: var(--azul); font-weight: 600; border-bottom-color: var(--naranja); }
+.ad .h-n { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--gris-relleno); color: var(--texto-cuerpo); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+.ad .h-listo { margin: 16px 24px; }
+.ad .h-para { overflow-wrap: anywhere; }
+.ad.marco .h-correos th { padding-top: 14px; }
+
+/* Comentarios */
+.ad .h-comentarios { max-width: 860px; padding: 24px; display: flex; flex-direction: column; gap: 24px; }
+.ad .h-comentar { display: flex; flex-direction: column; gap: 12px; }
+.ad .h-comentar textarea { height: auto; padding: 12px 14px; font-size: 16px; line-height: 1.5; resize: vertical; }
+.ad .h-comentar > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.ad .h-comentar .err { margin: 0; }
+.ad .h-comentarios ul { list-style: none; margin: 0; padding: 0; }
+.ad .h-comentarios li { display: flex; gap: 14px; padding: 16px 0; border-top: 1px solid var(--borde-suave); }
+.ad .h-comentarios li > div { min-width: 0; }
+.ad .h-comentarios li b { margin-right: 6px; font-size: 15px; font-weight: 600; }
+.ad .h-comentarios li p { margin: 4px 0 0; font-size: 16px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ad .h-iniciales { flex: none; width: 40px; height: 40px; border-radius: 999px; background: var(--gris-relleno); color: var(--texto-cuerpo); font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+.ad .h-nadie { display: flex; align-items: center; gap: 12px; margin: 0; padding-top: 20px; border-top: 1px solid var(--borde-suave); font-size: 15px; }
+.ad .h-nadie svg { color: var(--texto-suave); }
+
+@media (max-width: 900px) {
+  .ad .h-titulo { padding: 16px; }
+  .ad .h-linea { grid-template-columns: minmax(0, 1fr); border-top: 0; }
+  .ad .h-linea li { padding: 14px 16px; margin: 0; border-top: 1px solid var(--borde-suave); }
+  .ad .h-linea li:not(.es-nada) { border-top-color: var(--borde-suave); }
+  .ad.marco .h-acudiente { padding: 16px; }
+  .ad .h-acudiente dl { grid-template-columns: minmax(0, 1fr); }
+  .ad .h-pestanas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0; gap: 0; }
+  .ad.marco .h-pestanas a { padding: 0 4px; font-size: 15px; gap: 6px; }
+  .ad .h-comentarios { padding: 20px 16px; }
+  .ad .h-listo { margin: 16px; }
+}

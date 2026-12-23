@@ -3,7 +3,7 @@ import "server-only";
 import { leerFormularios } from "@/modules/inscripcion/formulario/leer";
 import { repetidasEntre } from "@/modules/inscripcion/panel/decisiones";
 import { datosReservados, estadoInscripciones, idsQueCoinciden, lugaresDeSeleccion, personasPorIds, preguntasDeCriterios, radicadosExistentes, respuestasParaCriterios } from "@/modules/inscripcion/panel/paraSeleccion";
-import { corregirCorreo } from "@/modules/inscripcion/panel/corregirCorreo";
+import { corregirCorreo } from "@/modules/inscripcion/panel/editar";
 import type { Inscripciones, Personas } from "@/modules/seleccion/tipos";
 
 export const personas: Personas = { porIds: personasPorIds, existentes: radicadosExistentes, repetidas: repetidasEntre };

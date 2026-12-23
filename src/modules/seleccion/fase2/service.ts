@@ -224,12 +224,12 @@ export function resumirFase2(f: Fase2, lugares: Lugar[], aMano: number): Resumen
 // ---------- Resultado ----------
 
 type ConDecision = Resultado2 & { mano: Decision | undefined; queda: boolean };
-async function conDecisiones(f: Fase2, alcance: Alcance): Promise<ConDecision[]> {
+export async function conDecisiones(f: Fase2, alcance: Alcance): Promise<ConDecision[]> {
   if (!f.simulacion) return [];
   const manos = decisionesVigentes2(f);
   return (await leerResultados2(f.simulacion.id, alcance.paises)).map((r) => { const mano = manos.get(r.inscripcion); return { ...r, mano, queda: mano ? mano.pasa : r.pasa }; });
 }
-const sinRevisar = (r: ConDecision) => !r.mano && r.motivos.length === 1 && r.motivos[0] === "sin_revisar";
+export const sinRevisar = (r: ConDecision) => !r.mano && r.motivos.length === 1 && r.motivos[0] === "sin_revisar";
 export const contarDecisiones2 = async (f: Fase2, alcance: Alcance): Promise<number> => (await conDecisiones(f, alcance)).filter((r) => r.mano).length;
 
 const cumpleFiltros = (r: ConDecision, f: FiltrosFase2) =>

@@ -16,7 +16,7 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
   const u = await exigirPagina("ver_panel");
   const galletas = await cookies();
   const secciones: SeccionPanel[] = [
-    { href: "/admin", texto: "Inicio", icono: "inicio" },
+    { href: "/admin", texto: "Inicio", icono: "inicio", paginas: [{ href: "/admin", texto: "Resumen" }, { href: "/admin/estadisticas", texto: "Estadísticas" }] },
     {
       href: "/admin/inscritos", texto: "Inscritos", icono: "inscritos",
       paginas: [

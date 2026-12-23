@@ -10,6 +10,7 @@ import { DEFINICIONES } from "../config/paises";
 import { ciudadSede, sedesReales } from "../schema";
 import { coleccion, type Inscripcion } from "../repository";
 import { coleccionBorradores } from "../borradores/repository";
+import { inscripcionesConCorreoFallido } from "../correo/repository";
 import { repetidasEntre } from "./decisiones";
 import type { AlcancePanel, Filtros } from "./filtros";
 
@@ -84,6 +85,12 @@ export function filtroBase(alcance: AlcancePanel, f: Filtros): Filter<Inscripcio
   return filtro;
 }
 
+/** `filtroBase` y, si se pide, solo las inscripciones con un correo de confirmación que no salió. */
+async function filtroLista(alcance: AlcancePanel, f: Filtros): Promise<Filter<Inscripcion>> {
+  const filtro = filtroBase(alcance, f);
+  return f.correo ? { ...filtro, _id: { $in: await inscripcionesConCorreoFallido(entorno().CONVOCATORIA_ID, paisesConsultados(alcance, f)) } } : filtro;
+}
+
 // ---------- Lista ----------
 
 export type FilaInscrito = {
@@ -118,7 +125,7 @@ export async function listarInscritos(
   tam = TAM_PAGINA,
 ): Promise<{ filas: FilaInscrito[]; total: number; pagina: number; paginas: number }> {
   const col = await coleccion();
-  const filtro = filtroBase(alcance, f);
+  const filtro = await filtroLista(alcance, f);
   const total = await col.countDocuments(filtro);
   const paginas = Math.max(1, Math.ceil(total / tam));
   const pagina = Math.min(f.pagina, paginas);
@@ -165,7 +172,7 @@ export async function buscarInscripcion(alcance: AlcancePanel, id: string): Prom
 /** Documentos para exportar (con tope). Ordenados del más antiguo al más reciente. */
 export async function inscripcionesParaExportar(alcance: AlcancePanel, f: Filtros): Promise<Inscripcion[]> {
   return (await coleccion())
-    .find(filtroBase(alcance, f), { projection: { ipHash: 0, userAgent: 0, idempotencia: 0 } })
+    .find(await filtroLista(alcance, f), { projection: { ipHash: 0, userAgent: 0, idempotencia: 0 } })
     .sort({ creadoEn: 1, _id: 1 })
     .limit(MAX_EXPORTACION)
     .toArray();
@@ -201,8 +208,8 @@ export type Estadisticas = {
   porPais: Conteo[];
   porSede: ConteoPais[];
   porCiudad: (ConteoPais & { sede: string })[];
-  /** Por país: cuántos viven en una ciudad sede y cuántos en otra ciudad. */
-  sedeVsOtra: { pais: PaisSlug; sede: number; otra: number }[];
+  /** Por sede: cuántos viven en la ciudad sede y cuántos en otra ciudad. */
+  sedeVsOtra: { pais: PaisSlug; id: string; sede: number; otra: number }[];
   porHora: { dia: number; hora: number; n: number }[];
   edad: Conteo[];
   genero: Conteo[];
@@ -246,7 +253,7 @@ export async function estadisticas(alcance: AlcancePanel, f: Filtros, ahora = ne
           hoy: [{ $match: { creadoEn: { $gte: inicioHoy } } }, { $count: "n" }],
           semana: [{ $match: { creadoEn: { $gte: hace7 } } }, { $count: "n" }],
           semanaAnterior: [{ $match: { creadoEn: { $gte: hace14, $lt: hace7 } } }, { $count: "n" }],
-          sedeVsOtra: [{ $group: { _id: { pais: "$pais", enSede: VIVE_EN_SEDE }, n: { $sum: 1 } } }],
+          sedeVsOtra: [{ $group: { _id: { pais: "$pais", id: "$sede", enSede: VIVE_EN_SEDE }, n: { $sum: 1 } } }],
           menores: [{ $match: { acudiente: { $exists: true } } }, { $count: "n" }],
           conAlertas: [{ $match: { "alertas.0": { $exists: true } } }, { $count: "n" }],
           porDia: [{ $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$creadoEn", timezone: tz } }, n: { $sum: 1 } } }, { $sort: { _id: 1 } }],
@@ -300,9 +307,9 @@ export async function estadisticas(alcance: AlcancePanel, f: Filtros, ahora = ne
       return { pais: id.pais, sede: id.sede, id: id.id, n: x.n };
     }),
     sedeVsOtra: Object.values(
-      (r?.sedeVsOtra ?? []).reduce<Record<string, { pais: PaisSlug; sede: number; otra: number }>>((acc, x) => {
-        const id = x._id as { pais: PaisSlug; enSede: boolean };
-        const fila = (acc[id.pais] ??= { pais: id.pais, sede: 0, otra: 0 });
+      (r?.sedeVsOtra ?? []).reduce<Record<string, Estadisticas["sedeVsOtra"][number]>>((acc, x) => {
+        const id = x._id as { pais: PaisSlug; id: string; enSede: boolean };
+        const fila = (acc[`${id.pais}|${id.id}`] ??= { pais: id.pais, id: id.id, sede: 0, otra: 0 });
         if (id.enSede) fila.sede += x.n;
         else fila.otra += x.n;
         return acc;

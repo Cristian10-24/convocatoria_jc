@@ -166,3 +166,6 @@ html:has(dialog.cajon[open]) { overflow: hidden; }
 .ad .p-previa-chip { padding: 6px 12px; border-radius: 999px; background: hsl(218.8 68% 95.1%); color: hsl(221.2 71.2% 42.2%); font-size: 14px; font-weight: 600; }
 .ad .p-previa-boton { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; background: hsl(31.8 92.7% 56.9%); color: hsl(231.9 77.1% 20.6%); font-size: 15px; font-weight: 600; }
 .ad .p-previa-boton.apagado { background: hsl(231.9 22.4% 90.4%); }
+
+/* Enlace para volver, arriba del título. */
+.ad .d-volver { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; text-decoration: none; }

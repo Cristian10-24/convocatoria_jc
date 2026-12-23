@@ -1,6 +1,7 @@
 "use client";
 // De dónde sale la decisión de una persona, y el cambio a mano con su motivo. Los datos se piden al abrir.
-import { Check, Eye, Hand, LoaderCircle, Lock, Pencil, TriangleAlert, Undo2, X } from "lucide-react";
+import { Check, Eye, Hand, LoaderCircle, Lock, Pencil, TriangleAlert, Undo2, UserRound, X } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { aLocal, fechaHora } from "@/shared/config/calendario";
@@ -68,6 +69,7 @@ export default function DetalleFase1({ id, nombre, puede }: { id: string; nombre
         {error ? <div className="aviso-err" role="alert"><TriangleAlert /><span>{error}</span></div> : null}
         {!d ? (error ? null : <p className="se-suave" role="status">Cargando…</p>) : (
           <>
+            <div><Link className="btn btn-borde" href={`/admin/inscritos/${id}?de=f1`}><UserRound />Abrir la ficha completa</Link></div>
             <div className="se-persona"><span className="sub-celda">{d.radicado}</span><span>{d.ciudad}, {NOMBRE_PAIS[d.pais]}{d.menor ? ". Menor de edad" : ""}</span></div>
             <div className="f1-decision"><Decision pasa={d.pasa} /><span>{d.mano ? "Decisión cambiada a mano" : d.sistema ? (d.minimo ? `Cumple todo y llega a ${n(d.minimo)} puntos` : "Cumple todo") : d.motivo}.</span></div>
             {d.mano ? <div className="aviso-info"><Hand /><span><b>Motivo:</b> {d.mano.motivo}<span className="sub-celda">Por {d.mano.por}, el {cuando(d.mano.en)}</span><span className="sub-celda">El sistema había dicho «{d.sistema ? "Pasa" : "No pasa"}». {d.motivo}.</span></span></div> : null}

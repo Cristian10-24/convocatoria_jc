@@ -29,3 +29,12 @@ formulario, ni las rutas de la API, ni los permisos por rol.
 - **Piezas comunes** en `src/shared/ui/panel/`: `Cajon` (panel lateral), `Confirmacion`, `BarraFiltros`, `FiltrosUrl`,
   `MenuExportar` y `MenuAcciones` (tres puntos).
 - **Iconos**: `lucide-react` (licencia ISC), solo donde ayudan a entender la acción.
+
+## Inicio, Estadísticas y ficha (rama `feature/inicio-ficha`)
+
+- **Inicio** (`/admin`): `src/app/_datos/inicio.ts` reúne los datos y `src/modules/inicio/armar.ts` decide, sin base de datos, qué fase se
+  muestra, qué tareas y qué columnas lleva «Avance por ciudad».
+- **Estadísticas** (`/admin/estadisticas`): el tablero de siempre, con sus filtros en la dirección.
+- **Ficha** (`/admin/inscritos/<id>?ver=&de=`): `ver` es la pestaña (`fase2`, `entrevista`, `contrato`, `correos`, `comentarios`; sin nada,
+  Datos) y `de` decide a dónde vuelve (`f1`, `f2`). `src/app/_datos/ficha.tsx` une los módulos `ficha`, `inscripcion` y `seleccion`.
+- Permisos nuevos: `editar_inscritos` (Administración) y `comentar` (los tres roles). Filtro nuevo en Inscritos: `correo=fallido`.

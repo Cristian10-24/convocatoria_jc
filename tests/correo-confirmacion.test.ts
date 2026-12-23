@@ -161,8 +161,8 @@ describe("envío al inscribirse", () => {
     const ses = sesSimulado();
     const r = await inscribir(persona());
     await esperarSegundoPlano();
-    const res = await reenviarConfirmacion(await idDe(r.radicado));
-    expect(res.map((x) => x.estado)).toEqual(["enviado"]);
+    const res = await reenviarConfirmacion(await idDe(r.radicado), "confirmacion");
+    expect(res?.estado).toBe("enviado");
     expect(ses.enviados).toHaveLength(2);
     expect((await registros(r.radicado))[0]).toMatchObject({ reenvios: 1 });
   });

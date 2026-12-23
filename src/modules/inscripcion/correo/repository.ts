@@ -47,7 +47,7 @@ async function col() {
   return (await db()).collection<RegistroCorreo>(COL_CORREOS);
 }
 
-/** Crea el registro si no existe (idempotente). Devuelve el registro vigente. */
+/** Crea el registro si no existe (idempotente). Devuelve el registro vigente, siempre con la dirección actual de la inscripción. */
 export async function asegurarRegistro(base: Omit<RegistroCorreo, "estado" | "intentos" | "creadoEn" | "actualizadoEn">, ahora: Date): Promise<RegistroCorreo> {
   const c = await col();
   const filtro = { inscripcionId: base.inscripcionId, tipo: base.tipo };
@@ -57,6 +57,8 @@ export async function asegurarRegistro(base: Omit<RegistroCorreo, "estado" | "in
     // Dos procesos crearon el mismo registro a la vez: el otro ganó, sirve igual.
     if (!(e instanceof MongoServerError && e.code === 11000)) throw e;
   }
+  // Si Administración corrigió la dirección, lo que falte por enviar sale a la nueva.
+  await c.updateOne({ ...filtro, destinatario: { $ne: base.destinatario }, estado: { $in: ["pendiente", "fallido"] } }, { $set: { destinatario: base.destinatario } });
   return (await c.findOne(filtro))!;
 }
 
@@ -77,10 +79,10 @@ export async function actualizar(id: ObjectId, set: Partial<RegistroCorreo>, qui
 }
 
 /** Deja el registro listo para un envío nuevo (reenvío manual desde el panel). */
-export async function reiniciar(id: ObjectId, ahora: Date): Promise<void> {
+export async function reiniciar(id: ObjectId, destinatario: string, ahora: Date): Promise<void> {
   await (await col()).updateOne(
     { _id: id, estado: { $ne: "enviando" } },
-    { $set: { estado: "pendiente", intentos: 0, actualizadoEn: ahora }, $inc: { reenvios: 1 }, $unset: { bloqueadoHasta: "", ultimoError: "" } },
+    { $set: { estado: "pendiente", destinatario, intentos: 0, actualizadoEn: ahora }, $inc: { reenvios: 1 }, $unset: { bloqueadoHasta: "", ultimoError: "" } },
   );
 }
 
@@ -95,4 +97,9 @@ export async function contarSinEnviar(convocatoria: string, paises: readonly Pai
   const filas = await (await col()).aggregate<{ _id: EstadoCorreo; n: number }>([{ $match: filtro }, { $group: { _id: "$estado", n: { $sum: 1 } } }]).toArray();
   const n = (e: EstadoCorreo) => filas.find((f) => f._id === e)?.n ?? 0;
   return { pendientes: n("pendiente") + n("enviando"), fallidos: n("fallido") };
+}
+
+/** Inscripciones con algún correo de confirmación que no salió. */
+export async function inscripcionesConCorreoFallido(convocatoria: string, paises: readonly PaisSlug[]): Promise<ObjectId[]> {
+  return paises.length ? (await col()).distinct("inscripcionId", { convocatoria, estado: "fallido", pais: { $in: [...paises] } }) : [];
 }

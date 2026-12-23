@@ -52,11 +52,11 @@ export default async function ListaInscritos({ alcance, filtros, puedeExportar }
       <FiltrosUrl accion="/admin/inscritos" cuenta={total} unidad={["inscrito", "inscritos"]}
         busca={{ nombre: "q", placeholder: "Nombre, documento, correo o número" }}
         orden={{ nombre: "orden", defecto: "recientes", opciones: [{ id: "recientes", nombre: "Más recientes" }, { id: "antiguos", nombre: "Más antiguos" }, { id: "apellido", nombre: "Apellido (A–Z)" }] }}
-        valores={{ q: filtros.q, pais: filtros.pais, sede: filtros.sede, ciudad: filtros.ciudad, vive: filtros.vive, desde: filtros.desde, hasta: filtros.hasta, menor: filtros.menor, alerta: filtros.alerta, orden: filtros.orden === "recientes" ? undefined : filtros.orden }}
+        valores={{ q: filtros.q, pais: filtros.pais, sede: filtros.sede, ciudad: filtros.ciudad, vive: filtros.vive, desde: filtros.desde, hasta: filtros.hasta, menor: filtros.menor, alerta: filtros.alerta, correo: filtros.correo, orden: filtros.orden === "recientes" ? undefined : filtros.orden }}
         grupos={[
           { titulo: "Lugar", campos: [campoPais(alcance), campoSede(alcance), campoCiudad(alcance), { nombre: "vive", etiqueta: "Dónde vive", tipo: "lista", opciones: [{ id: "sede", nombre: "En la ciudad sede" }, { id: "otra", nombre: "En otra ciudad" }] }] },
           { titulo: "Fecha de inscripción", campos: camposFecha() },
-          { titulo: "Persona", campos: [{ nombre: "menor", etiqueta: "Edad", tipo: "lista", opciones: [{ id: "si", nombre: "Menores de edad" }, { id: "no", nombre: "Mayores de edad" }] }, { nombre: "alerta", etiqueta: "Alertas", tipo: "lista", opciones: alertas }] },
+          { titulo: "Persona", campos: [{ nombre: "menor", etiqueta: "Edad", tipo: "lista", opciones: [{ id: "si", nombre: "Menores de edad" }, { id: "no", nombre: "Mayores de edad" }] }, { nombre: "alerta", etiqueta: "Alertas", tipo: "lista", opciones: alertas }, { nombre: "correo", etiqueta: "Correo de confirmación", tipo: "lista", opciones: [{ id: "fallido", nombre: "No salió" }] }] },
         ]} />
 
       <section className="caja tb-caja" aria-label="Lista de inscritos">

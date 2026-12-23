@@ -76,7 +76,12 @@ export type AccionAuditoria =
   | "fase2_simulada"
   | "fase2_decision"
   | "fase2_confirmada"
-  | "fase2_denegado";
+  | "fase2_denegado"
+  /** Ficha: correcciones, comentarios y correos enviados otra vez. */
+  | "inscrito_editado"
+  | "inscrito_comentado"
+  | "inscrito_correo"
+  | "inscrito_denegado";
 
 /**
  * Intentos fallidos de una clave ("u:<correo o usuario>" o "ip:<hash>"). Al llegar al máximo se bloquea un tiempo y

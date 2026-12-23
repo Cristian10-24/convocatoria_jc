@@ -13,6 +13,8 @@ export type SeriesTablero = {
   porPais: Barra[];
   porSede: Barra[];
   porCiudad: Barra[];
+  /** De cada sede, cuántas personas viven en esa ciudad y cuántas en otra. */
+  sedeVsOtra: { id: string; etiqueta: string; sede: number; otra: number }[];
   porHora: { dia: number; hora: number; n: number }[];
   edad: Barra[];
   genero: Barra[];
@@ -69,6 +71,7 @@ export function seriesTablero(e: Estadisticas, formularios: Formularios = DEL_CO
     porPais: e.porPais.map((d) => ({ etiqueta: NOMBRE_PAIS[d.id as PaisSlug] ?? d.id, n: d.n })),
     porSede: conPais(e.porSede, (d) => (d.id ? nombreSede(d.pais, d.id) : "Sin sede (otra ciudad)")),
     porCiudad: e.porCiudad.map((d) => ({ etiqueta: `${d.id} (${nombreSede(d.pais, d.sede)})`, n: d.n })),
+    sedeVsOtra: e.sedeVsOtra.map((d) => ({ id: `${d.pais}|${d.id}`, etiqueta: `${d.id ? nombreSede(d.pais, d.id) : "Sin sede"}, ${NOMBRE_PAIS[d.pais]}`, sede: d.sede, otra: d.otra })),
     porHora: e.porHora,
     edad: e.edad.map((d) => ({ etiqueta: d.id, n: d.n })),
     genero: opcion("genero", e.genero),

@@ -4,6 +4,7 @@ import { MongoServerError, ObjectId, type Db } from "mongodb";
 import type { PaisSlug } from "@/shared/config/paises";
 import { conIndices } from "@/shared/db/mongo";
 import type { Alerta } from "./config/alertas";
+import type { CampoEditable } from "./config/editables";
 import type { DatosInscripcion } from "./schema";
 
 export const COLECCION = "insc_inscripciones";
@@ -12,8 +13,10 @@ export const COLECCION = "insc_inscripciones";
 export type Consentimiento = { clave: string; respuesta: boolean; version: string; fecha: Date };
 
 export type Inscripcion = DatosInscripcion & {
-  /** Direcciones que Administración corrigió desde el panel. */
-  correosAnteriores?: { correo: string; por: string; usuarioId: string; en: Date }[];
+  /** Datos que Administración corrigió desde el panel, con el valor que tenían. */
+  cambios?: { campo: CampoEditable; antes: string; por: string; usuarioId: string; en: Date }[];
+  /** Cuántas veces se corrigió: evita que dos personas se pisen. */
+  edicion?: number;
   _id: ObjectId;
   radicado: string;
   convocatoria: string;

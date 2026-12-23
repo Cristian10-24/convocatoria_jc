@@ -1,7 +1,6 @@
-// Gráficas del tablero, sin librerías (diseño 2027): listas con barras, serie diaria en SVG, barras apiladas "sede vs.
+// Gráficas del tablero, sin librerías (diseño 2027): listas con barras, serie diaria en SVG, barras apiladas "sede y
 // otra ciudad" y ranking. Se dibujan en el servidor: no mandan JavaScript al navegador.
 import type { ReactNode } from "react";
-import { NOMBRE_PAIS } from "@/shared/config/paises";
 import type { Barra, Dia } from "../../panel/tablero";
 
 // "always": en español, Intl no separa los miles de 4 cifras por defecto (3006); el diseño pide 3.006.
@@ -9,7 +8,8 @@ const formato = new Intl.NumberFormat("es", { useGrouping: "always" });
 const fechaCorta = new Intl.DateTimeFormat("es", { day: "numeric", month: "short", timeZone: "UTC" });
 const fechaLarga = new Intl.DateTimeFormat("es", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const dia = (iso: string) => new Date(`${iso}T00:00:00Z`);
-const pct = (n: number, total: number) => (total ? Math.round((n / total) * 100) : 0);
+const decimal = new Intl.NumberFormat("es", { maximumFractionDigits: 1 });
+const pct = (n: number, total: number) => decimal.format(total ? (n / total) * 100 : 0);
 
 export type Tono = "azul" | "naranja" | "alerta" | "durazno" | "info";
 
@@ -68,13 +68,12 @@ function tope(n: number): number {
 /** Inscripciones por día (barras) y acumulado (línea), en SVG. */
 export function GraficaDias({ datos }: { datos: Dia[] }) {
   if (!datos.length) return null;
-  const X0 = 40, X1 = 935, Y0 = 30, Y1 = 250;
-  const ancho = (X1 - X0) / datos.length;
+  const ANCHO = 1000, ALTO = 240, ancho = ANCHO / datos.length;
   const maxDia = tope(Math.max(...datos.map((d) => d.n)));
   const total = datos[datos.length - 1]!.acumulado;
   const maxAcum = tope(total);
-  const y = (v: number, m: number) => Y1 - (v / m) * (Y1 - Y0);
-  const xc = (i: number) => X0 + ancho * i + ancho / 2;
+  const y = (v: number, m: number) => ALTO - (v / m) * ALTO;
+  const eje = (m: number) => <div className="t-eje" aria-hidden="true">{[1, 2 / 3, 1 / 3, 0].map((f) => <span key={f}>{formato.format(Math.round(m * f))}</span>)}</div>;
   const marcas = datos.length <= 1 ? [0] : [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(f * (datos.length - 1)));
   const etiqueta = `Inscripciones por día del ${fechaLarga.format(dia(datos[0]!.dia))} al ${fechaLarga.format(dia(datos[datos.length - 1]!.dia))}; acumulado ${formato.format(total)}`;
   return (
@@ -88,39 +87,35 @@ export function GraficaDias({ datos }: { datos: Dia[] }) {
           <span><i className="linea" />Acumulado</span>
         </span>
       </div>
-      <svg className="t-dias" viewBox="0 0 1000 280" role="img" aria-label={etiqueta}>
-        {[0, 1 / 3, 2 / 3, 1].map((f) => (
-          <g key={f}>
-            <line x1={X0} x2={X1} y1={y(f, 1)} y2={y(f, 1)} stroke="var(--borde-tenue)" strokeWidth="1" />
-            <text x={X0 - 8} y={y(f, 1) + 4} textAnchor="end">{formato.format(Math.round(maxDia * f))}</text>
-            <text x={X1 + 8} y={y(f, 1) + 4}>{formato.format(Math.round(maxAcum * f))}</text>
-          </g>
-        ))}
-        {datos.map((d, i) => (
-          <rect key={d.dia} x={X0 + ancho * i + ancho * 0.13} y={y(d.n, maxDia)} width={Math.max(1, ancho * 0.74)} height={Y1 - y(d.n, maxDia)} rx="3" fill="var(--naranja)">
-            <title>{`${fechaCorta.format(dia(d.dia))}: ${formato.format(d.n)}`}</title>
-          </rect>
-        ))}
-        <polyline points={datos.map((d, i) => `${xc(i).toFixed(1)},${y(d.acumulado, maxAcum).toFixed(1)}`).join(" ")} fill="none" stroke="var(--azul)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-        {[...new Set(marcas)].map((i) => (
-          <text key={i} x={xc(i)} y="272" textAnchor="middle">{fechaCorta.format(dia(datos[i]!.dia)).replace(".", "")}</text>
-        ))}
-      </svg>
+      <div className="t-serie">
+        {eje(maxDia)}
+        <svg className="t-dias" viewBox={`0 0 ${ANCHO} ${ALTO}`} preserveAspectRatio="none" role="img" aria-label={etiqueta}>
+          {[0, 1 / 3, 2 / 3, 1].map((f) => <line key={f} x1={0} x2={ANCHO} y1={y(f, 1)} y2={y(f, 1)} stroke="var(--borde-suave)" strokeWidth="1" vectorEffect="non-scaling-stroke" />)}
+          {datos.map((d, i) => (
+            <rect key={d.dia} x={ancho * i + ancho * 0.13} y={y(d.n, maxDia)} width={ancho * 0.74} height={ALTO - y(d.n, maxDia)} fill="var(--naranja)">
+              <title>{`${fechaCorta.format(dia(d.dia))}: ${formato.format(d.n)}`}</title>
+            </rect>
+          ))}
+          <polyline points={datos.map((d, i) => `${(ancho * i + ancho / 2).toFixed(1)},${y(d.acumulado, maxAcum).toFixed(1)}`).join(" ")} fill="none" stroke="var(--azul)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        </svg>
+        {eje(maxAcum)}
+        <div className="t-fechas" aria-hidden="true">{[...new Set(marcas)].map((i) => <span key={i}>{fechaCorta.format(dia(datos[i]!.dia)).replace(".", "")}</span>)}</div>
+      </div>
     </section>
   );
 }
 
-/** Por país: viven en una ciudad sede o en otra ciudad (la demanda desde ciudades sin sede). */
-export function SedeVsOtra({ datos }: { datos: { pais: string; sede: number; otra: number }[] }) {
+/** Por sede: viven en la ciudad de la sede o en otra (la demanda desde ciudades sin sede). */
+export function SedeVsOtra({ datos }: { datos: { id: string; etiqueta: string; sede: number; otra: number }[] }) {
   return (
-    <Caja titulo="Sede vs. otra ciudad" nota="demanda desde ciudades sin sede">
+    <Caja titulo="Sede y otra ciudad">
       <div className="apiladas">
         {datos.map((d) => {
           const total = d.sede + d.otra || 1;
           return (
-            <div key={d.pais}>
+            <div key={d.id}>
               <span className="b-fila">
-                <span>{NOMBRE_PAIS[d.pais as keyof typeof NOMBRE_PAIS] ?? d.pais}</span>
+                <span>{d.etiqueta}</span>
                 <small>{formato.format(d.sede)} sede · {formato.format(d.otra)} otra ({pct(d.otra, total)} %)</small>
               </span>
               <span className="apilada" aria-hidden="true">

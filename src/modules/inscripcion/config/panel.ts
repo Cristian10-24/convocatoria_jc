@@ -26,7 +26,7 @@ export const TAM_PAGINA = 50;
 export const MAX_EXPORTACION = 50_000;
 
 export const TEXTOS_PANEL = {
-  tablero: "Inicio",
+  tablero: "Estadísticas",
   inscritos: "Inscritos",
   usuarios: "Usuarios",
   total: "Inscritos",
@@ -34,7 +34,6 @@ export const TEXTOS_PANEL = {
   semana: "Últimos 7 días",
   menores: "Menores de edad",
   conAlertas: "Con alertas",
-  sinDatos: "Todavía no hay inscripciones con estos filtros.",
   filtrar: "Filtrar",
   limpiar: "Limpiar filtros",
   buscar: "Buscar por nombre, documento, correo o número de inscripción",

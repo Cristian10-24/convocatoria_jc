@@ -9,7 +9,7 @@ administración. Next.js 16 (App Router) + React 19 + TypeScript + MongoDB Atlas
 | `/col`, `/panama`, `/ecu`, `/uy` | Landings por país | estáticas, indexables |
 | `/inscripcion/<país>` | Formulario por pasos | estático, `noindex` |
 | `/admin/login` | Ingreso al panel | estático, `noindex` |
-| `/admin` · `/admin/inscritos` · `/admin/usuarios` | Panel (tablero, lista y detalle, usuarios) | dinámico, con sesión |
+| `/admin` · `/admin/estadisticas` · `/admin/inscritos` · `/admin/usuarios` | Panel (inicio, gráficas, lista y ficha, usuarios) | dinámico, con sesión |
 | `/api/inscripciones` · `/api/inscripciones/plazo` | Recibe inscripciones · dice si todavía se puede enviar | función |
 | `/api/salud` · `/api/salud/respaldo` | Para el monitor externo: ¿recibe inscripciones?, ¿hay copia reciente? | función |
 | `/api/cron/respaldo` | Copia de seguridad (tarea programada) | función, con `CRON_SECRET` |

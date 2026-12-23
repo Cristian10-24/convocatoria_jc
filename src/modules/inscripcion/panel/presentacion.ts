@@ -41,7 +41,7 @@ export function valorCampo(doc: Inscripcion, campo: IdCampo, b = aBorrador(doc),
 }
 
 export type FilaDetalle = { etiqueta: string; valor: string; reservado?: boolean };
-export type SeccionDetalle = { titulo: string; filas: FilaDetalle[] };
+export type SeccionDetalle = { id: string; titulo: string; filas: FilaDetalle[] };
 
 // Campos de "Cierre" que no aportan en el detalle (siempre son "Sí": sin aceptarlos no hay inscripción).
 const OMITIR_DETALLE = new Set<IdCampo>(["aceptaDatos", "autorizaAcudiente", "ciudadOtra"]);
@@ -80,7 +80,7 @@ export function seccionesDetalle(doc: Inscripcion, verSensibles: boolean, formul
       }
     }
     if (paso.id === "personales") filas.push({ etiqueta: "Edad al inscribirse", valor: `${doc.edad} años` });
-    if (filas.length) secciones.push({ titulo: TITULOS_DETALLE[paso.id] ?? txt(paso.titulo, "tu"), filas });
+    if (filas.length) secciones.push({ id: paso.id, titulo: TITULOS_DETALLE[paso.id] ?? txt(paso.titulo, "tu"), filas });
   }
   return secciones;
 }

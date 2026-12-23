@@ -4,13 +4,13 @@ import { Caja } from "./Graficas";
 
 const DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
-export default function MapaCalor({ datos }: { datos: { dia: number; hora: number; n: number }[] }) {
+export default function MapaCalor({ datos, zona }: { datos: { dia: number; hora: number; n: number }[]; zona: string }) {
   const mapa = new Map(datos.map((d) => [`${d.dia}-${d.hora}`, d.n]));
   const max = Math.max(1, ...datos.map((d) => d.n));
   const nivel = (n: number) => (n === 0 ? 0 : Math.min(5, Math.ceil((n / max) * 5)));
   const pico = datos.reduce((a, d) => (d.n > a.n ? d : a), { dia: 1, hora: 0, n: 0 });
   return (
-    <Caja titulo="¿Cuándo se inscriben?" nota="día de la semana × hora">
+    <Caja titulo="¿Cuándo se inscriben?" nota={`día y hora de ${zona}`}>
       <div className="calor-marco">
         <div className="calor" role="img" aria-label={pico.n ? `Inscripciones por día de la semana y hora. El momento con más inscripciones es ${DIAS[pico.dia - 1]} a las ${pico.hora}:00.` : "Sin inscripciones con estos filtros."}>
           <div className="calor-fila horas" aria-hidden="true">

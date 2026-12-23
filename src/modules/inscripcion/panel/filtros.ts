@@ -25,6 +25,8 @@ export const FiltrosPanel = z.object({
   /** Vive en una ciudad sede o en otra ciudad. */
   vive: opcional(z.enum(["sede", "otra"])),
   alerta: opcional(z.enum(FILTROS_ALERTA)),
+  /** El correo de confirmación, a la persona o a su acudiente, no salió. */
+  correo: opcional(z.enum(["fallido"])),
   q: opcional(z.string().trim().max(80)),
   orden: z.preprocess(vacioAIndefinido, z.enum(ORDENES).default("recientes")).catch("recientes"),
   pagina: z.preprocess(vacioAIndefinido, z.coerce.number().int().min(1).max(100_000).default(1)).catch(1),
@@ -64,7 +66,7 @@ export function aQuery(f: Filtros, cambios: Partial<Record<keyof Filtros, string
 
 /** ¿Hay algún filtro activo (aparte de orden y página)? */
 export function hayFiltros(f: Filtros): boolean {
-  return [f.pais, f.sede, f.ciudad, f.desde, f.hasta, f.menor, f.vive, f.alerta, f.q].some((v) => v !== undefined);
+  return [f.pais, f.sede, f.ciudad, f.desde, f.hasta, f.menor, f.vive, f.alerta, f.correo, f.q].some((v) => v !== undefined);
 }
 
 /** Alcance que el panel recibe de la sesión (lo arma el módulo auth; aquí solo se describe su forma). */

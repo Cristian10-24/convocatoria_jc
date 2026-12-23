@@ -1,10 +1,11 @@
-// /admin: tablero. El alcance (países, datos sensibles) sale de la sesión y se aplica en el servidor.
-import { alcanceDe } from "@/modules/auth/permisos";
+// /admin: Inicio. En qué va la convocatoria y qué tiene por hacer cada quien, según su rol y sus países.
+import { datosInicio } from "@/app/_datos/inicio";
+import { puede } from "@/modules/auth/permisos";
 import { exigirPagina } from "@/modules/auth/servidor";
-import Tablero from "@/modules/inscripcion/components/panel/Tablero";
-import { leerFiltros } from "@/modules/inscripcion/panel/filtros";
+import Inicio from "@/modules/inicio/Inicio";
+import { FASES } from "@/modules/paises/textos";
 
-export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default async function Page() {
   const u = await exigirPagina("ver_panel");
-  return <Tablero alcance={alcanceDe(u)} filtros={leerFiltros(await searchParams)} />;
+  return <Inicio nombre={u.nombre.split(" ")[0]!} vista={await datosInicio(u)} administra={puede(u.rol, "configurar_convocatoria")} estados={FASES} />;
 }

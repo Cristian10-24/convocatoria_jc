@@ -1,14 +1,12 @@
-// Tablero (diseño 2027: Admin, AdminTableroMovil, AdminCoordTablero): cifras clave y gráficas de las inscripciones
+// «Estadísticas» (diseño aprobado, dic. 2026): cifras clave y gráficas de las inscripciones
 // dentro del alcance del usuario. Los datos sensibles (género, poblaciones, ingresos) se muestran solo sumados: así
 // los puede ver cualquier rol.
-import { CircleAlert, Info, ShieldCheck } from "lucide-react";
-import { entorno } from "@/shared/config/env";
+import { Info, Lock } from "lucide-react";
 import { NOMBRE_PAIS } from "@/shared/config/paises";
 import FiltrosUrl from "@/shared/ui/panel/FiltrosUrl";
 import RefrescoAutomatico from "@/shared/ui/RefrescoAutomatico";
 import { TEXTOS_PANEL as T, ZONAS } from "../../config/panel";
 import { leerFormularios } from "../../formulario/leer";
-import { contarCorreosSinEnviar } from "../../correo/service";
 import { estadisticas, paisesConsultados } from "../../panel/consultas";
 import type { AlcancePanel, Filtros } from "../../panel/filtros";
 import { seriesTablero } from "../../panel/tablero";
@@ -33,7 +31,7 @@ const unir = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1)
 
 export default async function Tablero({ alcance, filtros }: { alcance: AlcancePanel; filtros: Filtros }) {
   const paises = paisesConsultados(alcance, filtros);
-  const [e, correos, formularios] = await Promise.all([estadisticas(alcance, filtros), contarCorreosSinEnviar(entorno().CONVOCATORIA_ID, paises), leerFormularios()]);
+  const [e, formularios] = await Promise.all([estadisticas(alcance, filtros), leerFormularios()]);
   const g = seriesTablero(e, formularios);
   const nombres = paises.map((p) => NOMBRE_PAIS[p]);
   const ambito = alcance.paises.length === 0 ? "Sin países asignados" : unir(nombres) || "—";
@@ -46,11 +44,11 @@ export default async function Tablero({ alcance, filtros }: { alcance: AlcancePa
       <div className="t-cab">
         <div>
           <h1>{T.tablero}</h1>
-          <p>{ambito} · Se actualiza solo cada 30 segundos · hora de {zona}</p>
+          <p>Inscripciones. Se actualiza sola cada 30 segundos, en hora de {zona}.</p>
         </div>
       </div>
 
-      <FiltrosUrl accion="/admin" cuenta={e.total} unidad={["inscrito", "inscritos"]}
+      <FiltrosUrl accion="/admin/estadisticas" cuenta={e.total} unidad={["inscrito", "inscritos"]}
         valores={{ pais: filtros.pais, sede: filtros.sede, ciudad: filtros.ciudad, desde: filtros.desde, hasta: filtros.hasta }}
         grupos={[
           { titulo: "Lugar", campos: [campoPais(alcance), campoSede(alcance), campoCiudad(alcance)] },
@@ -85,19 +83,11 @@ export default async function Tablero({ alcance, filtros }: { alcance: AlcancePa
         </div>
       </div>
 
-      {/* Correos de confirmación sin enviar (de los países consultados): el detalle de cada inscrito permite reenviarlo. */}
-      <p className={correos.fallidos ? "t-correos con-fallos" : "t-correos"} role="status">
-        {correos.fallidos ? <CircleAlert /> : <Info />}
-        <span>
-          <b>Correos de confirmación:</b> {formato.format(correos.fallidos)} {correos.fallidos === 1 ? "fallido" : "fallidos"} ·{" "}
-          {formato.format(correos.pendientes)} {correos.pendientes === 1 ? "pendiente" : "pendientes"}
-        </span>
-      </p>
-
       {e.total === 0 ? (
         <div className="caja estado vacio">
           <Info />
-          <p className="t-vacio">{T.sinDatos}</p>
+          <h2 className="h-caja">No hay inscripciones con estos filtros</h2>
+          <p className="t-vacio">Prueba con otras fechas o con menos filtros.</p>
         </div>
       ) : (
         <>
@@ -108,10 +98,12 @@ export default async function Tablero({ alcance, filtros }: { alcance: AlcancePa
             <div className="t-rejilla">
               {varios ? <ListaBarras titulo="Por país" datos={g.porPais} tono="azul" /> : null}
               <ListaBarras titulo="Por sede" datos={g.porSede} tono="naranja" />
-              <SedeVsOtra datos={e.sedeVsOtra} />
-              <ListaBarras titulo="Por ciudad de residencia" nota="las 10 con más inscritos" datos={g.porCiudad} tono="durazno" total={e.total} />
-              <MapaCalor datos={g.porHora} />
             </div>
+            <div className="t-rejilla">
+              <SedeVsOtra datos={g.sedeVsOtra} />
+              <ListaBarras titulo="Por ciudad de residencia" nota="las 10 con más inscritos" datos={g.porCiudad} tono="durazno" total={e.total} />
+            </div>
+            <MapaCalor datos={g.porHora} zona={zona} />
           </section>
 
           <section className="t-seccion" aria-labelledby="s-requisitos">
@@ -119,7 +111,7 @@ export default async function Tablero({ alcance, filtros }: { alcance: AlcancePa
             <div className="t-rejilla">
               <ListaBarras titulo="Alertas" nota="requisitos no cumplidos" datos={g.alertas} tono="alerta" total={e.total} />
               <ListaBarras titulo="Horas semanales disponibles" datos={g.horas} tono="naranja" />
-              <ListaBarras titulo="Acceso a computador" datos={g.computadora} tono="naranja" />
+              <ListaBarras titulo="Acceso a computadora" datos={g.computadora} tono="naranja" />
               <ListaBarras titulo="Acceso a internet" datos={g.internet} tono="naranja" />
             </div>
           </section>
@@ -127,10 +119,10 @@ export default async function Tablero({ alcance, filtros }: { alcance: AlcancePa
           <section className="t-seccion" aria-labelledby="s-perfil">
             <h2 id="s-perfil">Perfil</h2>
             <p className="t-nota-sensible">
-              <ShieldCheck />
-              Género, poblaciones e ingresos se muestran solo sumados. El detalle por persona es exclusivo de administración.
+              <Lock />
+              Género, poblaciones e ingresos se muestran solo sumados. El detalle por persona solo lo ve Administración.
             </p>
-            <div className="t-rejilla">
+            <div className="t-rejilla tres">
               <ListaBarras titulo="Edad" nota="al inscribirse" datos={g.edad} tono="azul" />
               <ListaBarras titulo="Grado o situación educativa" datos={g.grado} tono="naranja" />
               <ListaBarras titulo="Ocupación" nota="respuesta múltiple" datos={g.ocupacion} tono="durazno" total={e.total} />
@@ -146,8 +138,8 @@ export default async function Tablero({ alcance, filtros }: { alcance: AlcancePa
             <div className="t-rejilla">
               <ListaBarras titulo="¿Cómo se enteró?" datos={g.canal} tono="naranja" />
               <ListaBarras titulo="Origen del enlace" nota="utm_source" datos={g.utm} tono="azul" />
-              <Ranking titulo="Ranking de embajadores" nota="nombre o código escrito por la persona" datos={g.embajadores} />
             </div>
+            <Ranking titulo="Ranking de embajadores" nota="nombre o código escrito por la persona" datos={g.embajadores} />
           </section>
         </>
       )}

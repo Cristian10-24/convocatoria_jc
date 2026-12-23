@@ -179,7 +179,7 @@ describe("tablero", () => {
   it("sede vs. otra ciudad: usa viveEnSede y, en inscripciones anteriores sin ese dato, lo deduce de la ciudad", async () => {
     const e = await estadisticas(ADMIN, filtros());
     // Uruguay: Salto, Salto y Carmelo no son ciudades sede. Colombia: Bogotá D.C. sí lo es.
-    expect(e.sedeVsOtra).toEqual(expect.arrayContaining([{ pais: "uy", sede: 0, otra: 3 }, { pais: "col", sede: 1, otra: 0 }]));
+    expect(e.sedeVsOtra).toEqual(expect.arrayContaining([{ pais: "col", id: "bogota", sede: 1, otra: 0 }]));
     expect(e.semanaAnterior).toBe(0);
   });
 

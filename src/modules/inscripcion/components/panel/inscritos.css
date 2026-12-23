@@ -6,13 +6,21 @@
 .ad.marco .i-alertas svg.lucide { width: 18px; height: 18px; color: var(--texto-suave); }
 .ad.marco .estado > svg.lucide { width: 28px; height: 28px; color: var(--texto-suave); }
 
-/* Detalle */
-.ad .d-volver { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; font-weight: 600; text-decoration: none; min-height: 44px; }
-.ad .d-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.ad .d-rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 16px; align-items: start; }
-.ad .d-datos { margin: 0; display: flex; flex-direction: column; gap: 8px; }
-.ad .d-datos .fila-res dd { overflow-wrap: anywhere; }
-.ad .d-datos .reservado { color: var(--texto-suave); font-style: italic; font-weight: 400; }
-.ad .d-consent-cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 16px; }
-.ad .d-consent-cab small { font-size: 13px; color: var(--texto-suave); }
-
+/* Ficha: pestaña «Datos» y su edición */
+.ad .d-grupos { columns: 2; column-gap: 48px; padding: 24px; }
+.ad .d-grupos > section { break-inside: avoid; margin-bottom: 28px; }
+.ad :is(.d-grupos, .d-acudiente) h3, .ad .d-titulo { margin: 0; font-size: 16px; font-weight: 600; }
+.ad .d-grupos h3 { margin-bottom: 6px; }
+.ad .d-grupos dl { margin: 0; }
+.ad .d-grupos dl > div { display: flex; justify-content: space-between; gap: 20px; padding: 10px 0; border-bottom: 1px solid var(--borde-tenue); font-size: 15px; line-height: 1.45; }
+.ad .d-grupos dt { flex: none; max-width: 48%; color: var(--texto-suave); }
+.ad .d-grupos dd { margin: 0; min-width: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere; }
+.ad .d-grupos dd.reservado { color: var(--texto-suave); font-weight: 400; }
+.ad.marco .d-grupos dd svg.lucide { width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; }
+.ad .d-titulo { padding: 18px 24px 10px; border-top: 1px solid var(--borde-suave); }
+.ad.marco .d-tabla td { overflow-wrap: anywhere; }
+.ad .d-acudiente { display: flex; flex-direction: column; gap: 18px; padding-top: 22px; border-top: 1px solid var(--borde-suave); }
+@media (max-width: 900px) {
+  .ad .d-grupos { columns: 1; padding: 20px 16px 0; }
+  .ad .d-titulo { padding-left: 16px; }
+}

@@ -299,3 +299,32 @@ La rama sale de `feature/meta-y-velocidad` (no estaba en main) para no perder la
     nueva pide un dato distinto de los que la política describe, primero hay que revisar la política.
 94. **Volver en Vercel a una versión anterior a esta ignora lo publicado en «Formulario»** y no muestra las respuestas a preguntas nuevas,
     aunque quedan guardadas.
+
+## Fase 2 de la selección (rama feature/fase-2)
+
+95. **El usuario y la contraseña de la prueba van solo por correo** (Fundación, 21 dic. 2026). La página de la persona nunca los recibe:
+    dice a qué correo salieron, con la dirección en parte, y deja pedirlos otra vez cada 5 minutos, hasta 6 al día. No se pide
+    confirmar el correo. La página tampoco muestra el puntaje.
+96. **A la página se entra con un enlace firmado que dura 48 horas.** El permiso va después de `#`, así que no llega a los registros del
+    servidor ni a la medición. Está atado a la dirección: si Administración la corrige, los enlaces enviados a la anterior dejan de servir.
+    Uno vencido solo sirve para pedir otro, que llega al correo registrado.
+97. **Los correos salen por tandas, con un registro por persona tomado antes de enviar**: dos envíos a la vez no duplican correos, y si se
+    corta se sigue con quienes faltan. Con 10 fallos seguidos se detiene, porque el problema es del servicio. «Enviado» quiere decir que
+    Amazon SES lo recibió, no que llegó al buzón.
+98. **Sin los textos de las dos preguntas no salen correos ni se reciben respuestas** (`PREGUNTAS` en `fase2/config.ts`, hoy en `null`): el
+    correo invita a responderlas. Van con su versión en «vos» y se guardan junto a cada respuesta, tal como la persona las vio.
+99. **Los tres archivos usan la misma mecánica** (`seleccion/cargas.ts`): se revisan completos, se activan con un solo cambio de estado y se
+    deshace el último. Un resultado se reconoce por número de inscripción, documento o usuario de la prueba; si sirve para dos personas, no
+    entra. Un puntaje en otra escala se lleva a 0 a 100. Una valoración solo entra si dice claramente sí o no y la persona ya respondió.
+100. **El archivo para analizar las respuestas va sin datos personales**, solo con el número de inscripción. Los que se agreguen se eligen
+    al descargar y quedan en la auditoría. Las respuestas son texto libre: alguien pudo escribir ahí su nombre o su teléfono.
+101. **Las dos preguntas no llevan nota: «Cumple», «No cumple» o «Sin revisar».** Lo revisado a mano se conserva al subir un archivo, salvo que
+    se elija cambiarlo.
+102. **Pasa quien hizo la prueba, respondió, llega al mínimo de su ciudad y cumple.** «Deben cumplir» se puede apagar. No se confirma con
+    respuestas sin revisar de personas que cumplen lo demás, para que nadie quede por fuera porque faltó leerla. El estimado por ciudad no deja a
+    nadie por fuera.
+103. **Confirmar la fase 2 es definitivo**: exige el plazo terminado, una simulación al día y los cuatro países a cargo. Bloquea puntajes,
+    valoraciones, decisiones y respuestas, aunque después se amplíe la fecha. Un dato que entra mientras se confirma impide confirmar. No envía
+    correos.
+104. **Administración mueve archivos, envía correos y ve credenciales. Coordinación revisa respuestas, define la regla, simula y decide sobre
+    personas de sus países.** Consulta solo mira.

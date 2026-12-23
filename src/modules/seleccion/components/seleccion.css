@@ -11,6 +11,7 @@
 .ad .se-cifra b.se-menor { font-size: 18px; line-height: 1.35; }
 .ad .se-cifra b.se-bien { color: var(--ok); }
 .ad .se-cifra b.se-mal { color: var(--error); }
+.ad .se-cifra b.se-pend { color: var(--aviso); }
 .ad button.se-cifra { cursor: pointer; }
 .ad :is(a, button).se-cifra:hover { background: var(--neutro-claro); }
 .ad .se-cifra.is-on { background: var(--durazno-tinte); border-bottom-color: var(--naranja); }

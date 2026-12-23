@@ -42,6 +42,7 @@ const config: NextConfig = {
       { source: "/:path*", headers: SEGURIDAD },
       { source: "/inscripcion/:path*", headers: NO_INDEXAR },
       { source: "/admin/:path*", headers: NO_INDEXAR },
+      { source: "/fase-2", headers: NO_INDEXAR },
       { source: "/api/:path*", headers: NO_INDEXAR },
     ];
   },

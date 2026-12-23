@@ -1,0 +1,88 @@
+/* Página de la persona en la fase 2. Pública y siempre clara, como el formulario de inscripción. */
+.f2p, .f2p * { box-sizing: border-box; }
+.f2p { min-height: 100vh; min-height: 100dvh; background: #f7f7fa; color: #0c175d; font: 400 16px/1.5 Gilroy, var(--font-outfit), Outfit, "Century Gothic", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.f2p :is(h1, h2, p) { margin: 0; }
+.f2p b { font-weight: 600; }
+.f2p a:not(.f2p-btn) { color: inherit; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.f2p svg { flex: none; }
+.f2p-ancho { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 48px; }
+.f2p-cab { background: #fff; border-bottom: 1px solid #e1e3ec; }
+.f2p-cab > div { min-height: 76px; display: flex; align-items: center; gap: 14px; line-height: 1.25; }
+.f2p-cab b { display: block; font-size: 17px; }
+.f2p-pais { display: flex; align-items: center; gap: 8px; margin-top: 2px; font-size: 15px; color: #555b80; }
+.f2p-pais img { width: 24px; height: 16px; }
+.f2p-cuerpo { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; padding-top: 28px; padding-bottom: 96px; }
+.f2p-col { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.f2p-caja { background: #fff; border-radius: 14px; padding: 32px; box-shadow: 0 1px 2px rgba(12, 23, 93, .06); }
+.f2p-sola { width: 100%; max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 20px; }
+.f2p-sola > svg { color: #555b80; }
+.f2p h1 { font-size: clamp(28px, 4.2vw, 38px); line-height: 1.08; font-weight: 600; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.f2p h2 { font-size: 22px; line-height: 1.2; font-weight: 600; letter-spacing: -.01em; }
+.f2p :is(.f2p-sola, .f2p-intro) > p { font-size: 17px; color: #555b80; }
+.f2p-sola > p b { color: #0c175d; }
+.f2p-intro { display: flex; flex-direction: column; gap: 14px; }
+.f2p-bien { color: #1e7a46; }
+.f2p-aviso { width: 100%; display: flex; gap: 12px; padding: 16px 18px; border-radius: 14px; font-size: 15px; }
+.f2p-aviso.tinte { background: #fdf1e4; }
+.f2p-aviso.mal { background: #fdecea; }
+.f2p-aviso.mal > svg { color: #b42318; }
+.f2p-aviso.bien { background: #e7f3ec; }
+.f2p-aviso.bien > svg { color: #1e7a46; }
+.f2p-tarea { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 16px; }
+.f2p-tarea p { margin-top: 8px; font-size: 15px; color: #555b80; }
+.f2p-tarea p b, .f2p-nota b { color: #0c175d; overflow-wrap: anywhere; }
+.f2p-num { width: 36px; height: 36px; border-radius: 50%; background: #0c175d; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; }
+.f2p-num.ok { background: #1e7a46; }
+.f2p-titulo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; min-height: 36px; }
+.f2p-chip { display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; border-radius: 999px; font-size: 14px; font-weight: 500; white-space: nowrap; }
+.f2p-chip.pend { background: #fff1c9; color: #7a4a00; }
+.f2p-chip.info { background: #eaf0fb; color: #1f4fb8; }
+.f2p-chip.ok { background: #e7f3ec; color: #1e7a46; }
+.f2p-creds { display: flex; gap: 12px; margin-top: 16px; padding: 16px; border: 1px solid #e1e3ec; border-radius: 14px; }
+.f2p-creds > svg { color: #1f4fb8; }
+.f2p-creds > div { flex: 1 1 auto; min-width: 0; }
+.f2p-creds p { margin-top: 2px; }
+.f2p-tarea p.f2p-camino { display: flex; gap: 8px; margin: 10px 0; font-weight: 600; color: #1e7a46; }
+.f2p-tarea p.f2p-error { margin-bottom: 8px; color: #b42318; }
+.f2p-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 18px; font-size: 15px; color: #555b80; }
+.f2p-btn { min-height: 52px; padding: 10px 28px; border: 2px solid transparent; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; font: 600 17px/1.15 Gilroy, var(--font-outfit), Outfit, "Century Gothic", system-ui, sans-serif; text-align: center; text-decoration: none; color: #0c175d; background: transparent; cursor: pointer; }
+.f2p-btn.pri { background: #f7972b; }
+.f2p-btn.pri:hover { background: #e98618; }
+.f2p-btn.ter { border-color: #0c175d; }
+.f2p-btn.ter:hover { background: #f7f7fa; }
+.f2p-btn.txt { min-height: 44px; padding: 0; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; }
+.f2p-btn[disabled] { background: #e9eaf1; color: #555b80; cursor: not-allowed; }
+.f2p-btn.txt[disabled] { background: transparent; }
+.f2p :is(a, button, textarea):focus-visible { outline: 3px solid #0c175d; outline-offset: 3px; }
+.f2p-preguntas { display: flex; flex-direction: column; gap: 24px; margin-top: 20px; }
+.f2p-preguntas label { display: block; margin-bottom: 10px; font-size: 17px; line-height: 1.35; font-weight: 600; }
+.f2p-preguntas textarea { width: 100%; padding: 14px 16px; border: 1.5px solid #8a8fa8; border-radius: 12px; background: #fff; color: #0c175d; font: 400 17px/1.5 Gilroy, var(--font-outfit), Outfit, "Century Gothic", system-ui, sans-serif; resize: vertical; }
+.f2p-cuenta { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: 14px; color: #555b80; font-variant-numeric: tabular-nums; }
+.f2p-guardado { display: flex; align-items: center; gap: 8px; min-height: 24px; margin-top: 18px; font-size: 15px; color: #555b80; }
+.f2p-guardado svg { width: 18px; height: 18px; }
+.f2p-guardado + .f2p-aviso { margin-top: 14px; }
+.f2p-barra { height: 8px; border-radius: 999px; background: #dadce8; overflow: hidden; }
+.f2p-barra div { height: 100%; border-radius: 999px; background: #f7972b; }
+.f2p-movil { display: none; flex-direction: column; gap: 8px; margin-top: 6px; font-size: 15px; }
+.f2p-nota { padding: 0 4px; font-size: 15px; color: #555b80; }
+.f2p-lado { flex: 1 1 280px; max-width: 340px; display: flex; flex-direction: column; gap: 16px; font-size: 15px; }
+.f2p-avance { display: flex; flex-direction: column; gap: 12px; padding: 24px; border-radius: 14px; background: #ebecf3; }
+.f2p-avance > p { color: #555b80; }
+.f2p-ayuda { display: flex; flex-direction: column; gap: 8px; padding: 24px; border: 1px solid #e1e3ec; border-radius: 14px; background: #fff; }
+@media (prefers-reduced-motion: no-preference) {
+  .f2p-giro { animation: f2p-giro 1s linear infinite; }
+  @keyframes f2p-giro { to { transform: rotate(360deg); } }
+}
+@media (max-width: 900px) {
+  .f2p-lado { max-width: none; flex-basis: 100%; }
+  .f2p-avance { display: none; }
+  .f2p-movil { display: flex; }
+}
+@media (max-width: 760px) {
+  .f2p-ancho { padding: 0 16px; }
+  .f2p-cuerpo { gap: 16px; padding-top: 20px; padding-bottom: 56px; }
+  .f2p-caja { padding: 24px 20px; }
+  .f2p-tarea { grid-template-columns: minmax(0, 1fr); }
+  .f2p-num { display: none; }
+  .f2p-acciones .f2p-btn:not(.txt) { width: 100%; }
+}

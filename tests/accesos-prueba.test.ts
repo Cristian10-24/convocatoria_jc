@@ -4,7 +4,9 @@ import ExcelJS from "exceljs";
 import { ObjectId } from "mongodb";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { renderToStaticMarkup } from "react-dom/server";
+import type { ReactElement } from "react";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { fuentesFase2 as fuentes } from "@/app/_datos/fase2panel";
 import { personas } from "@/app/_datos/personas";
 import { POST as cargar } from "@/app/api/admin/seleccion/accesos/route";
 import { POST as verUno } from "@/app/api/admin/seleccion/accesos/[id]/route";
@@ -20,9 +22,11 @@ import { enlaceValido } from "@/modules/seleccion/accesos/config";
 import { leerFiltrosAccesos } from "@/modules/seleccion/accesos/filtros";
 import { COL_ACCESOS, COL_DESCARGAS, COL_IMPORTACIONES } from "@/modules/seleccion/accesos/repository";
 import { listarAccesos } from "@/modules/seleccion/accesos/service";
+import { leerFiltrosFase2 } from "@/modules/seleccion/fase2/filtros";
 import { cifrarAcceso, descifrarAcceso, hayClave } from "@/modules/seleccion/cifrado";
-import ListaAccesos from "@/modules/seleccion/components/ListaAccesos";
+import Fase2 from "@/modules/seleccion/components/Fase2";
 import { COL_PARTICIPANTES, pasarAFase } from "@/modules/seleccion/participantes";
+import type { Alcance } from "@/modules/seleccion/tipos";
 import { reiniciarEntorno } from "@/shared/config/env";
 import { PAISES, type PaisSlug } from "@/shared/config/paises";
 import { cerrarDb, getDb } from "@/shared/db/mongo";
@@ -53,6 +57,12 @@ async function inscrita(pais: PaisSlug = "col", extra: Record<string, unknown> =
 }
 const marcarRepetida = (repetida: Inscrita, conserva: Inscrita) =>
   guardarDecision({ ancla: conserva.id, version: 1, ids: [conserva.id, repetida.id], tipo: "misma", personas: [{ ids: [conserva.id, repetida.id], conserva: conserva.id }], por: "Ana", usuarioId: "a", creadoEn: new Date() });
+
+/** Pestaña «Accesos» de la fase 2, con todos los permisos o con ninguno. */
+async function pantalla(alcance: Alcance, puede: boolean) {
+  const { type, props } = await Fase2({ fuentes, alcance, filtros: leerFiltrosFase2({ vista: "accesos" }), accesos: leerFiltrosAccesos({}), permisos: { gestiona: puede, archivos: puede, exporta: puede } }) as { type: (p: unknown) => Promise<ReactElement>; props: unknown };
+  return type(props);
+}
 
 const cabeceras = (cookie?: string, origin = "http://localhost") => ({ host: "localhost", origin, "x-real-ip": `10.62.0.${n++ % 250}`, ...(cookie ? { cookie } : {}) });
 async function sesionDe(rol: "admin" | "coordinador") {
@@ -205,7 +215,7 @@ describe("importar y deshacer", () => {
     for (const s of ["usuario-visible", "muy-secreta"]) expect(todo).not.toContain(s);
     expect((await auditoria("acceso_visto")).map((x) => x.detalle)).toEqual([a.radicado]);
     expect(await auditoria("accesos_denegado")).toHaveLength(1);
-    const pagina = renderToStaticMarkup(await ListaAccesos({ personas, alcance: TODO, filtros: leerFiltrosAccesos({}), gestiona: true }));
+    const pagina = renderToStaticMarkup(await pantalla(TODO, true));
     expect(pagina).toContain("Con acceso");
     for (const s of ["usuario-visible", "muy-secreta"]) expect(pagina).not.toContain(s);
   });
@@ -309,7 +319,7 @@ describe("lista del panel", () => {
     const uruguay = await listarAccesos(personas, { paises: ["uy"] }, leerFiltrosAccesos({ pais: "col" }));
     expect(uruguay).toMatchObject({ enFase: 1, total: 0, cifras: { con: 1, sin: 0 } });
     expect((await listarAccesos(personas, TODO, leerFiltrosAccesos({ q: "jose", acceso: "con" }))).filas.map((f) => f.id)).toEqual([uy.id]);
-    const pagina = renderToStaticMarkup(await ListaAccesos({ personas, alcance: { paises: ["uy"] }, filtros: leerFiltrosAccesos({}), gestiona: false }));
+    const pagina = renderToStaticMarkup(await pantalla({ paises: ["uy"] }, false));
     expect(pagina).toContain(uy.radicado);
     expect(pagina).not.toContain(col.radicado);
     for (const s of ["Descargar lista", "Subir accesos", "Ver el acceso"]) expect(pagina).not.toContain(s);

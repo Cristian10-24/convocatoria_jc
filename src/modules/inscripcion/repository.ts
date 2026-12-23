@@ -12,6 +12,8 @@ export const COLECCION = "insc_inscripciones";
 export type Consentimiento = { clave: string; respuesta: boolean; version: string; fecha: Date };
 
 export type Inscripcion = DatosInscripcion & {
+  /** Direcciones que Administración corrigió desde el panel. */
+  correosAnteriores?: { correo: string; por: string; usuarioId: string; en: Date }[];
   _id: ObjectId;
   radicado: string;
   convocatoria: string;

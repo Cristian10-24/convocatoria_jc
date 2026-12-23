@@ -10,7 +10,7 @@ import type { Muestra, Resumen } from "../accesos/service";
 import DeshacerCarga from "./DeshacerCarga";
 import { guardarArchivo, textoError } from "./peticiones";
 
-const RUTA = "/admin/seleccion/fase-2";
+const RUTA = "/admin/seleccion/fase-2?vista=accesos";
 const PASOS = ["Archivo", "Columnas", "Revisar", "Confirmar"];
 const IGUAL = "igual";
 const VISIBLES = 200;
@@ -228,7 +228,7 @@ export default function SubirAccesos({ ultimaDescarga }: { ultimaDescarga: strin
             {TIPOS_PROBLEMA.map((t) => {
               const n = resumen.problemas.filter((p) => p.tipo === t).length;
               return n ? (
-                <button key={t} type="button" className={ver === t ? "se-cifra is-on" : "se-cifra"} aria-pressed={ver === t} onClick={() => setVer(ver === t ? "" : t)}><span>{NOMBRE_PROBLEMA[t]}</span><b className="se-mal">{numero.format(n)}</b><span className="sub-celda">{ver === t ? "Ver todas" : "Ver filas"}</span></button>
+                <button key={t} type="button" className={ver === t ? "se-cifra is-on" : "se-cifra"} aria-pressed={ver === t} onClick={() => setVer(ver === t ? "" : t)}><span>{NOMBRE_PROBLEMA[t]}</span><b className="se-pend">{numero.format(n)}</b><span className="sub-celda">{ver === t ? "Ver todas" : "Ver filas"}</span></button>
               ) : <div key={t} className="se-cifra"><span>{NOMBRE_PROBLEMA[t]}</span><b>0</b></div>;
             })}
           </section>
@@ -265,7 +265,7 @@ export default function SubirAccesos({ ultimaDescarga }: { ultimaDescarga: strin
           <Datos filas={[["Archivo", archivo!.name], ["Personas que reciben acceso", numero.format(resumen.correctas)], ["Filas que no entran", numero.format(resumen.problemas.length)],
             ...(resumen.conservan ? [["Conservan el que tienen", numero.format(resumen.conservan)] as const] : []), ...(resumen.cambian ? [["Cambian el que tenían por el nuevo", numero.format(resumen.cambian)] as const] : []),
             ["Seguirán sin acceso", numero.format(resumen.seguiranSin)]]} />
-          <div className="aviso-info"><Info /><span>No se envía ningún correo al importar. Puedes deshacerlo después.</span></div>
+          <div className="aviso-info"><Info /><span>Todavía no se avisa a nadie. Después de importar, envías a cada persona un correo con su usuario, su contraseña y el enlace.</span></div>
           <div className="se-pie">{atras}<button type="button" className="btn btn-primario" disabled={ocupado} onClick={() => void importar()}>{ocupado ? giro : <Check />}{ocupado ? "Importando…" : `Importar ${numero.format(resumen.correctas)} ${resumen.correctas === 1 ? "acceso" : "accesos"}`}</button></div>
         </section>
       ) : null}
@@ -274,7 +274,7 @@ export default function SubirAccesos({ ultimaDescarga }: { ultimaDescarga: strin
         <section className="caja se-caja se-angosta" aria-label="Accesos cargados">
           <h2 ref={titulo} tabIndex={-1} className="se-listo"><CircleCheck />Los accesos ya están cargados</h2>
           <Datos filas={[["Archivo", fin.archivo], ["Personas que recibieron acceso", numero.format(fin.personas)], ["Siguen sin acceso", numero.format(fin.seguiranSin)]]} />
-          <div className="se-pie"><button type="button" className="btn btn-borde se-rojo" onClick={() => setDeshacer(true)}><Undo2 />Deshacer importación</button><Link className="btn btn-primario" href={RUTA}>Ver la lista</Link></div>
+          <div className="se-pie"><button type="button" className="btn btn-borde se-rojo" onClick={() => setDeshacer(true)}><Undo2 />Deshacer importación</button><Link className="btn btn-primario" href={RUTA}>Ver la lista y enviar el correo</Link></div>
           {deshacer ? <DeshacerCarga carga={fin} alCerrar={() => setDeshacer(false)} alTerminar={(t) => { setDeshacer(false); setDeshecho(t); }} /> : null}
         </section>
       ) : null}

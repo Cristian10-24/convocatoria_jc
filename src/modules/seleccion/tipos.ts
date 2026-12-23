@@ -12,6 +12,8 @@ export type Persona = {
   pais: PaisSlug;
   /** Ciudad sede en la que participa. */
   ciudad: string;
+  /** La misma ciudad con su país: «col|bogota». */
+  lugar: string;
   tipoDocumento: string;
   documento: string;
   fechaNacimiento: string;

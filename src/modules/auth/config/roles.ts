@@ -22,16 +22,18 @@ export const PERMISOS = [
   "configurar_convocatoria",
   /** Decidir si un grupo de posibles duplicados es la misma persona. Verlos solo pide `ver_inscritos`. */
   "decidir_duplicados",
-  /** Descargar la lista de la fase 2, cargar los accesos a la prueba y ver un usuario y su contraseña. */
+  /** Los archivos de la fase 2 (lista, accesos, resultados y respuestas), los correos con los accesos y ver una contraseña. */
   "gestionar_accesos",
   /** Criterios, simulación y cambios a mano de la fase 1. Confirmarla pide, además, ver los cuatro países. */
   "gestionar_fase1",
+  /** Regla, simulación, revisión de respuestas y cambios a mano de la fase 2. Confirmarla pide, además, ver los cuatro países. */
+  "gestionar_fase2",
 ] as const;
 export type Permiso = (typeof PERMISOS)[number];
 
 export const PERMISOS_POR_ROL: Record<Rol, readonly Permiso[]> = {
-  admin: ["ver_panel", "ver_inscritos", "ver_detalle_sensible", "exportar", "gestionar_usuarios", "reenviar_correos", "enviar_recordatorios", "configurar_convocatoria", "decidir_duplicados", "gestionar_accesos", "gestionar_fase1"],
-  coordinador: ["ver_panel", "ver_inscritos", "gestionar_fase1"],
+  admin: ["ver_panel", "ver_inscritos", "ver_detalle_sensible", "exportar", "gestionar_usuarios", "reenviar_correos", "enviar_recordatorios", "configurar_convocatoria", "decidir_duplicados", "gestionar_accesos", "gestionar_fase1", "gestionar_fase2"],
+  coordinador: ["ver_panel", "ver_inscritos", "gestionar_fase1", "gestionar_fase2"],
   lector: ["ver_panel", "ver_inscritos"],
 };
 

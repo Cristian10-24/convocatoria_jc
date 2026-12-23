@@ -13,6 +13,7 @@ del tiempo indicado, y nunca lleva datos de inscritos.
 | El formulario de un país no carga | 15 min |
 | Falta la clave de Turnstile, o Cloudflare no responde | 15 min |
 | Fallan correos de confirmación | 60 min |
+| Una persona pidió otra vez sus accesos de la fase 2 y el correo no salió | 60 min |
 | Falló la copia de seguridad, o trae menos inscripciones | 60 min |
 
 Los textos están en `src/shared/alertas/config.ts`.
@@ -41,5 +42,7 @@ detecta una base llena o en solo lectura.
    **Correos compartidos:** desde diciembre de 2026 dos personas con el mismo correo tienen cada una su avance. Una versión
    anterior a ese cambio (decisión 69) no puede leer esos avances: fallan los borradores y la lista de Incompletas. La
    inscripción y sus datos no se afectan. Es mejor corregir hacia adelante que volver a una de esas versiones.
+   **Formulario:** una versión anterior a la pantalla «Formulario» ignora lo que se publicó ahí y vuelve al formulario del
+   código (decisión 94).
 4. Si va a tardar, pon el país en `mantenimiento`: quien está llenando el formulario conserva sus respuestas.
 5. Al terminar, haz una inscripción de prueba y anota qué pasó.

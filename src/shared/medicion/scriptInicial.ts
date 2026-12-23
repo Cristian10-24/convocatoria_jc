@@ -8,7 +8,7 @@
 //    el dataLayer y GTM los procesa al llegar.
 // Consent Mode v2 en modo básico: todo denegado por defecto; la elección guardada (por categoría y de la versión vigente
 // del aviso) lo actualiza.
-// En /admin no corre nada (el panel tiene datos personales).
+// En /admin y /fase-2 no corre nada (tienen datos personales, y el enlace de la fase 2 lleva un permiso).
 import { VERSION_AVISO } from "./cookies";
 import { CLAVE_CONSENTIMIENTO, DIAS_CONSENTIMIENTO, EVENTOS, PAIS_POR_SEGMENTO, PARAMETROS } from "./eventos";
 
@@ -25,7 +25,7 @@ export function scriptInicial(idGtm: string): string {
   const c = JSON.stringify({ id: idGtm, paises: PAIS_POR_SEGMENTO, params: PARAMETROS, eventos: EVENTOS, attrs: ATRIBUTOS, clave: CLAVE_CONSENTIMIENTO, dias: DIAS_CONSENTIMIENTO, version: VERSION_AVISO });
   return `(function(){try{
 var C=${c},w=window,d=document,l=location;
-if(l.pathname.indexOf("/admin")===0)return;
+if(/^\\/(admin|fase-2)/.test(l.pathname))return;
 var dl=w.dataLayer=w.dataLayer||[];function gtag(){dl.push(arguments)}w.gtag=gtag;
 gtag("consent","default",{ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied",analytics_storage:"denied",wait_for_update:500});
 gtag("set","ads_data_redaction",true);

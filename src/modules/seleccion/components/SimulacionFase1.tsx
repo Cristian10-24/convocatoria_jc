@@ -12,9 +12,9 @@ import { Simular } from "./AccionesFase1";
 
 const n = (x: number) => formatoNumero.format(x);
 const cuando = (ms: number) => fechaHora(aLocal(ms, "col"));
-const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
-const cambio = (ahora: number, antes: number | null | undefined) => (antes == null ? "" : ahora === antes ? "Igual" : `${ahora > antes ? "+" : "−"}${n(Math.abs(ahora - antes))}`);
-const contra = (pasan: number, estimado: number) => (pasan === estimado ? "igual" : `${n(Math.abs(pasan - estimado))} ${pasan > estimado ? "más" : "menos"}`);
+export const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
+export const cambio = (ahora: number, antes: number | null | undefined) => (antes == null ? "" : ahora === antes ? "Igual" : `${ahora > antes ? "+" : "−"}${n(Math.abs(ahora - antes))}`);
+export const contra = (pasan: number, estimado: number) => (pasan === estimado ? "igual" : `${n(Math.abs(pasan - estimado))} ${pasan > estimado ? "más" : "menos"}`);
 
 export function SinSimulacion({ puede, revision }: { puede: boolean; revision: number }) {
   return (

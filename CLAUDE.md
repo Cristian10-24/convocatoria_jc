@@ -49,8 +49,9 @@ Las landings vienen del diseño entregado (`_design-ref/front/`, solo como refer
   (dejaban la página a 6 fps).
 - En componentes animados usa `m.` dentro de `LazyMotion strict`, nunca `motion.` (lanza un error).
 - El contenido vive en `src/modules/convocatoria/content/contenido.ts`. El trato tú / vos sale de `voz` (Uruguay va en voseo).
-- Landings, selector y formulario son estáticos (`○`) y se rehacen cada 20 segundos. Lo único que leen de Mongo es el estado
-  de los países, con `configDePaginas()`; nunca cookies ni otra consulta (decisión 61).
+- Landings, selector y formulario son estáticos (`○`) y se rehacen cada 20 segundos. De Mongo leen solo el estado de
+  los países, con `configDePaginas()`, y la página del formulario también lo publicado en «Formulario»; nunca cookies ni otra
+  consulta (decisiones 61 y 89).
 - Respeta `prefers-reduced-motion`. Diseña primero para celular (390 px, sin desborde horizontal).
 
 ## Seguridad y datos

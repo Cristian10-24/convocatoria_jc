@@ -1,6 +1,6 @@
 "use client";
 // Botones de «Accesos»: descargar la lista, ir a subir el archivo y deshacer la última importación.
-import { CircleCheck, Download, Info, LoaderCircle, TriangleAlert, Undo2, Upload, Users } from "lucide-react";
+import { CircleCheck, Download, Info, LoaderCircle, Mail, TriangleAlert, Undo2, Upload, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -8,15 +8,17 @@ import Cajon from "@/shared/ui/panel/Cajon";
 import MenuAcciones from "@/shared/ui/panel/MenuAcciones";
 import { EXTRAS, EXTRAS_DEFECTO, NOMBRE_EXTRA, type Extra } from "../accesos/config";
 import type { Carga } from "../accesos/service";
+import type { Impedimento } from "../fase2/config";
 import DeshacerCarga from "./DeshacerCarga";
-import { guardarArchivo, textoError } from "./peticiones";
+import EnviarAccesos, { type MuestraCorreo } from "./EnviarAccesos";
+import { bajarArchivo } from "./peticiones";
 
 const numero = new Intl.NumberFormat("es", { useGrouping: "always" });
 const personas = (n: number) => `${numero.format(n)} ${n === 1 ? "persona" : "personas"}`;
 
-type Props = { sin: number; con: number; repetidas: number; comparten: number; configurada: boolean; descargada: boolean; ultima: Carga | null };
+type Props = { sin: number; con: number; repetidas: number; comparten: number; configurada: boolean; descargada: boolean; ultima: Carga | null; correos: { faltan: number; impedimento: Impedimento | null; muestra: MuestraCorreo } };
 
-export default function AccionesAccesos({ sin, con, repetidas, comparten, configurada, descargada, ultima }: Props) {
+export default function AccionesAccesos({ sin, con, repetidas, comparten, configurada, descargada, ultima, correos }: Props) {
   const router = useRouter();
   const [abierto, setAbierto] = useState(false);
   const [quienes, setQuienes] = useState<"sin" | "todas">("sin");
@@ -25,34 +27,37 @@ export default function AccionesAccesos({ sin, con, repetidas, comparten, config
   const [bajando, setBajando] = useState(false);
   const [error, setError] = useState("");
   const [deshacer, setDeshacer] = useState(false);
+  const [enviar, setEnviar] = useState(false);
   const [listo, setListo] = useState("");
+  // Un solo botón destacado: el del paso que sigue.
+  const sigue = !descargada ? "bajar" : correos.faltan ? "correo" : "subir";
+  const clase = (paso: string) => (sigue === paso ? "btn btn-primario" : "btn btn-borde");
   const cuantas = quienes === "todas" ? sin + con : sin;
 
   function abrir() { setQuienes(con ? "sin" : "todas"); setError(""); setListo(""); setAbierto(true); }
   async function descargar() {
     setBajando(true);
     setError("");
-    try {
-      const res = await fetch(`/api/admin/seleccion/accesos/lista?${new URLSearchParams({ quienes, formato, datos: extras.join(",") })}`, { credentials: "same-origin" });
-      if (!res.ok) setError(textoError(res.status));
-      else {
-        guardarArchivo(await res.blob(), /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? `fase-2-accesos.${formato}`);
-        setAbierto(false);
-        setListo("Descargamos la lista. Llena Usuario, Contraseña y Enlace en ese mismo archivo y súbelo aquí.");
-        router.refresh();
-      }
-    } catch { setError(textoError(0)); }
+    const mensaje = await bajarArchivo(`/api/admin/seleccion/accesos/lista?${new URLSearchParams({ quienes, formato, datos: extras.join(",") })}`, `fase-2-accesos.${formato}`);
+    if (mensaje) setError(mensaje);
+    else {
+      setAbierto(false);
+      setListo("Descargamos la lista. Llena Usuario, Contraseña y Enlace en ese mismo archivo y súbelo aquí.");
+      router.refresh();
+    }
     setBajando(false);
   }
 
   return (
     <>
       <div className="se-acciones">
-        <button type="button" className={descargada ? "btn btn-borde" : "btn btn-primario"} onClick={abrir}><Download />Descargar lista</button>
-        {configurada ? <Link className={descargada ? "btn btn-primario" : "btn btn-borde"} href="/admin/seleccion/fase-2/subir"><Upload />Subir accesos</Link> : null}
-        {ultima ? <MenuAcciones etiqueta="Más acciones de los accesos" acciones={[{ texto: "Deshacer última importación", icono: <Undo2 />, peligro: true, hacer: () => { setListo(""); setDeshacer(true); } }]} /> : null}
+        <button type="button" className={clase("bajar")} onClick={abrir}><Download />Descargar lista</button>
+        {configurada ? <Link className={clase("subir")} href="/admin/seleccion/fase-2/subir"><Upload />Subir accesos</Link> : null}
+        {correos.faltan ? <button type="button" className={clase("correo")} onClick={() => { setListo(""); setEnviar(true); }}><Mail />Enviar correo ({numero.format(correos.faltan)})</button> : null}
+        {ultima ? <MenuAcciones etiqueta="Más acciones de los accesos" acciones={[...(con && !correos.faltan ? [{ texto: "Volver a enviar el correo", icono: <Mail />, hacer: () => { setListo(""); setEnviar(true); } }] : []), { texto: "Deshacer última importación", icono: <Undo2 />, peligro: true, hacer: () => { setListo(""); setDeshacer(true); } }]} /> : null}
       </div>
       {listo ? <div className="aviso-panel ok se-ancho" role="status"><CircleCheck /><div className="aviso-panel-texto"><span>{listo}</span></div></div> : null}
+      {enviar ? <EnviarAccesos con={con} {...correos} alCerrar={() => { setEnviar(false); router.refresh(); }} /> : null}
       {deshacer && ultima ? <DeshacerCarga carga={ultima} alCerrar={() => setDeshacer(false)} alTerminar={(texto) => { setDeshacer(false); setListo(texto); router.refresh(); }} /> : null}
 
       <Cajon abierto={abierto} alCerrar={() => setAbierto(false)} titulo={<h2>Descargar lista de la fase 2</h2>} etiquetaCerrar="Cerrar sin descargar" clase="cajon-lista"

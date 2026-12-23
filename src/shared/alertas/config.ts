@@ -29,6 +29,11 @@ export const ALERTAS = {
     revisar: "La inscripción quedó guardada, pero su correo no salió después de varios intentos. Revisa la cuota y el estado de Amazon SES; luego se puede reenviar desde el panel.",
     cadaMin: 60,
   },
+  accesos_fallidos: {
+    asunto: "No sale el correo con los accesos de la fase 2",
+    revisar: "Una persona pidió otra vez su usuario y su contraseña y el correo no salió. Revisa la cuota y el estado de Amazon SES, y la variable ACCESOS_CLAVE. Luego se puede reenviar desde Fase 2 › Accesos.",
+    cadaMin: 60,
+  },
   respaldo_fallido: {
     asunto: "Falló la copia de seguridad",
     revisar: "La última copia no se completó. Revisa los permisos y el estado del destino, y el error de abajo.",

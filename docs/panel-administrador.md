@@ -22,6 +22,8 @@ formulario, ni las rutas de la API, ni los permisos por rol.
 - **Convocatoria › Formulario** (`src/modules/inscripcion/formulario`, solo Administración): preguntas por paso, borrador, vista previa y
   publicación. `modelo.ts` tiene las reglas (puras), `base.ts` reúne los cuatro países para el panel, `aplicar.ts` arma la definición de un
   país y `almacen.ts` guarda. Reglas en DECISIONES 89 a 94.
+- **Selección › Fase 2** (`src/modules/seleccion/fase2`): Accesos, Seguimiento y Preguntas llevan cada uno su ida y vuelta de
+  archivos; Simulación y Resultado deciden quién pasa a entrevista. La página de la persona es `/fase-2`. Reglas en DECISIONES 95 a 104.
 - **Inscritos › Posibles duplicados** (`panel/revision.ts`, `panel/decisiones.ts`): grupos de inscripciones que comparten datos, comparación y
   decisión. Todos los roles consultan; solo Administración decide. Reglas en DECISIONES 71 a 74.
 - **Piezas comunes** en `src/shared/ui/panel/`: `Cajon` (panel lateral), `Confirmacion`, `BarraFiltros`, `FiltrosUrl`,

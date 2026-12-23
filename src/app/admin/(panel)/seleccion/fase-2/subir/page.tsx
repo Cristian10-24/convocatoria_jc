@@ -13,7 +13,7 @@ export default async function Page() {
   return (
     <>
       <div>
-        <Link className="btn btn-texto" href="/admin/seleccion/fase-2"><ArrowLeft />Accesos a la prueba</Link>
+        <Link className="btn btn-texto" href="/admin/seleccion/fase-2?vista=accesos"><ArrowLeft />Accesos a la prueba</Link>
         <div className="t-cab"><div><h1>Subir accesos</h1><p>Trae el usuario, la contraseña y el enlace de cada persona para entrar a la prueba.</p></div></div>
       </div>
       <SubirAccesos ultimaDescarga={d ? `Última lista descargada: ${fechaHora(aLocal(d.creadoEn.getTime(), "col"))}` : "Todavía no se ha descargado la lista."} />

@@ -59,12 +59,24 @@ export type AccionAuditoria =
   | "accesos_importados"
   | "accesos_deshechos"
   | "acceso_visto"
+  | "acceso_enviado"
+  | "accesos_enviados"
+  | "correo_corregido"
   | "accesos_denegado"
   | "fase1_criterios"
   | "fase1_simulada"
   | "fase1_decision"
   | "fase1_confirmada"
-  | "fase1_denegado";
+  | "fase1_denegado"
+  /** Fase 2: archivos de resultados y valoraciones, revisión, regla, simulación y confirmación. */
+  | "fase2_importada"
+  | "fase2_deshecha"
+  | "fase2_valoracion"
+  | "fase2_regla"
+  | "fase2_simulada"
+  | "fase2_decision"
+  | "fase2_confirmada"
+  | "fase2_denegado";
 
 /**
  * Intentos fallidos de una clave ("u:<correo o usuario>" o "ip:<hash>"). Al llegar al máximo se bloquea un tiempo y

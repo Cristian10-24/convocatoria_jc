@@ -46,6 +46,22 @@ export const destacado = (rotulo: string, valor: string) =>
   `<div class="jc-numero" style="font-family:${FUENTE};font-size:30px;line-height:38px;font-weight:700;letter-spacing:2px;color:${COLORES.azul};margin-top:6px;">${escapar(valor)}</div>` +
   `</td></tr></table>`;
 
+/** Recuadro con datos cortos (usuario, contraseña). El valor va en letra de ancho fijo: así no se confunden l, I y 1. */
+export const recuadroDatos = (filas: readonly (readonly [string, string])[]) =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;border-collapse:separate;">` +
+  `<tr><td bgcolor="${COLORES.blanco}" style="border:2px solid ${COLORES.durazno};border-radius:12px;padding:14px 18px;">` +
+  filas
+    .map(
+      ([rotulo, valor]) =>
+        `<div style="font-family:${FUENTE};font-size:16px;line-height:28px;color:${COLORES.negro};text-align:left;">${escapar(rotulo)}: ` +
+        `<strong style="font-family:Consolas,'Courier New',monospace;font-size:17px;color:${COLORES.azul};word-break:break-all;">${escapar(valor)}</strong></div>`,
+    )
+    .join("") +
+  `</td></tr></table>`;
+
+/** Enlace dentro de un párrafo. */
+export const enlaceTexto = (texto: string, href: string) => `<a href="${escapar(href)}" target="_blank" style="color:${COLORES.azul};font-weight:700;text-decoration:underline;">${escapar(texto)}</a>`;
+
 export const subtitulo = (t: string) =>
   `<h2 style="margin:8px 0 14px;font-family:${FUENTE};font-size:18px;line-height:24px;font-weight:700;color:${COLORES.azul};text-align:left;">${conMarca(t)}</h2>`;
 

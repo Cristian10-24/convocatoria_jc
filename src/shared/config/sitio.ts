@@ -15,7 +15,7 @@ export function urlSitio(): string {
 }
 
 /** Canal único de contacto de todo el sitio (dudas y derechos sobre los datos): pie, legales, confirmación y errores. */
-export const CONTACTO = { correo: "jovenescreativos@tocaunavida.org" } as const;
+export const CONTACTO = { correo: "jovenescreativos@tocaunavida.org", telefono: "+57 322 433 77 76" } as const;
 
 /** Redes de la Fundación: las usan el pie de las landings y el de los correos. Sin `url`, el enlace queda pendiente. */
 export const REDES_FUNDACION: ReadonlyArray<{ nombre: "Instagram" | "YouTube" | "LinkedIn"; url?: string }> = [

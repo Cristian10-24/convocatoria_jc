@@ -9,6 +9,7 @@ import { alcanceDe, puede } from "@/modules/auth/permisos";
 import { registrarCambio } from "@/modules/auth/service";
 import { exigirApi } from "@/modules/auth/servidor";
 import { ERROR_ARCHIVO, MAX_ARCHIVO } from "@/modules/seleccion/accesos/config";
+import { IMPEDIMENTO } from "@/modules/seleccion/fase2/config";
 import { importarArchivo, leerColumnas, RelacionZ, revisarArchivo } from "@/modules/seleccion/accesos/service";
 
 export const maxDuration = 60;
@@ -54,9 +55,10 @@ export async function POST(req: Request): Promise<NextResponse> {
   return r.ok ? responder(r) : fallo(r);
 }
 
-function fallo(r: { error: "archivo"; mensaje: string } | { error: "columnas" | "sin_clave" | "conflicto" | "nada" }): NextResponse {
+function fallo(r: { error: "archivo"; mensaje: string } | { error: "columnas" | "sin_clave" | "conflicto" | "nada" | "confirmada" }): NextResponse {
   if (r.error === "archivo") return errorJson(400, "datos_invalidos", { mensaje: r.mensaje });
   if (r.error === "sin_clave") return errorJson(503, "no_disponible");
+  if (r.error === "confirmada") return errorJson(400, "datos_invalidos", { mensaje: IMPEDIMENTO.confirmada });
   if (r.error === "conflicto") return errorJson(409, "conflicto");
   return errorJson(400, "datos_invalidos", { mensaje: r.error === "nada" ? "Ninguna fila se puede importar." : "Revisa las columnas elegidas." });
 }

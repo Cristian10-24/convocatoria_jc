@@ -26,7 +26,7 @@ export async function personasPorIds(ids: string[]) {
     )
     .toArray();
   return docs.map((d) => ({
-    id: d._id.toHexString(), radicado: d.radicado, nombres: d.nombres, apellidos: d.apellidos, correo: d.correo, pais: d.pais, ciudad: NOMBRE_LUGAR.get(lugarDe(d.pais, d.sede))!,
+    id: d._id.toHexString(), radicado: d.radicado, nombres: d.nombres, apellidos: d.apellidos, correo: d.correo, pais: d.pais, ciudad: NOMBRE_LUGAR.get(lugarDe(d.pais, d.sede))!, lugar: lugarDe(d.pais, d.sede),
     tipoDocumento: nombreTipoDocumento(d.pais, d.tipoDocumento), documento: d.documento, fechaNacimiento: d.fechaNacimiento, whatsapp: d.whatsapp,
   }));
 }

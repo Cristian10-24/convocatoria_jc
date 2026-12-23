@@ -14,7 +14,7 @@ import type { Trato } from "./tipos";
 
 /** Datos de contacto del pie. El teléfono es común; se puede sobrescribir por país en `porPais`. */
 export const CONTACTO_CORREO = {
-  telefono: "+57 322 433 77 76",
+  telefono: CONTACTO.telefono,
   correo: CONTACTO.correo,
   redes: REDES_FUNDACION,
   porPais: {} as Partial<Record<PaisSlug, { telefono?: string }>>,

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { listaPaises } from "@/shared/config/calendario";
 import { PAISES, type PaisSlug } from "@/shared/config/paises";
 import { edad } from "@/shared/validation/fechas";
-import { formatoNumero, INICIO_FASE1, MAX_CRITERIOS } from "./config";
+import { formatoNumero, MAX_CRITERIOS } from "./config";
 
 /** Pregunta del formulario que sirve como criterio. La arma el módulo de inscripción con las definiciones de cada país. */
 export type Pregunta = {
@@ -86,7 +86,8 @@ export function aCien(nota: number, escala: { min: number; max: number }): numbe
 
 export type Evaluado = { cumple: boolean; puntos: number; respondio: boolean; texto: string };
 
-export function evaluar(k: Criterio, q: Pregunta | undefined, r: Pick<Respuestas, "pais" | "valores">): Evaluado {
+/** `inicio`: primer día de la fase. La edad son los años cumplidos ese día. */
+export function evaluar(k: Criterio, q: Pregunta | undefined, r: Pick<Respuestas, "pais" | "valores">, inicio: string): Evaluado {
   const v = r.valores[k.pregunta], c = k.condicion;
   const nada = (texto: string): Evaluado => ({ cumple: false, puntos: 0, respondio: false, texto });
   if (!q) return nada("La pregunta ya no existe");
@@ -99,7 +100,7 @@ export function evaluar(k: Criterio, q: Pregunta | undefined, r: Pick<Respuestas
   }
   let n: number, texto: string;
   if (q.tipo === "edad") {
-    n = edad(String(v), INICIO_FASE1);
+    n = edad(String(v), inicio);
     texto = `${n} años`;
   } else {
     const escala = q.escala?.[r.pais];
@@ -115,12 +116,12 @@ export function evaluar(k: Criterio, q: Pregunta | undefined, r: Pick<Respuestas
 
 export type Resultado = { pasa: boolean; puntos: number; /** Criterios obligatorios que no cumple. */ fallos: string[]; /** De esos, los que no respondió. */ sinRespuesta: string[]; /** Cumple todo, pero no llega al mínimo. */ corte: boolean; detalle: Record<string, Evaluado> };
 
-export function evaluarPersona(a: Pick<Ajustes, "criterios" | "minimo">, preguntas: ReadonlyMap<string, Pregunta>, r: Respuestas): Resultado {
+export function evaluarPersona(a: Pick<Ajustes, "criterios" | "minimo">, preguntas: ReadonlyMap<string, Pregunta>, r: Respuestas, inicio: string): Resultado {
   const detalle: Record<string, Evaluado> = {}, fallos: string[] = [], sinRespuesta: string[] = [];
   let puntos = 0;
   for (const k of a.criterios) {
     if (!k.activo) continue;
-    const e = (detalle[k.id] = evaluar(k, preguntas.get(k.pregunta), r));
+    const e = (detalle[k.id] = evaluar(k, preguntas.get(k.pregunta), r, inicio));
     if (k.grupo === "suma") puntos += e.puntos;
     else if (!e.cumple) {
       fallos.push(k.id);

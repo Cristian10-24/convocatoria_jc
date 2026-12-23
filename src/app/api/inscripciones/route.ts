@@ -52,6 +52,7 @@ export async function POST(req: Request): Promise<NextResponse> {
       idempotencia: sobre.idempotencia,
       pase: sobre.pase,
       sesion: sobre.sesion,
+      formulario: sobre.formulario,
     });
     if (!r.ok) {
       if (r.error === "datos_invalidos") return errorJson(400, "datos_invalidos", { errores: r.errores, paso: r.paso });

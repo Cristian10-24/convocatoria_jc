@@ -33,10 +33,11 @@ function almacen(tipo: "local" | "sesion"): Almacen | undefined {
   }
 }
 
-/** Quita los datos sociodemográficos. */
-export function sinSensibles(datos: Borrador): Borrador {
+/** Quita los datos sociodemográficos. `extras`: ids de las preguntas agregadas en el panel que también lo son. */
+export function sinSensibles(datos: Borrador, extras: readonly string[] = []): Borrador {
   const copia = { ...(datos as Record<string, unknown>) };
   for (const c of CAMPOS_SENSIBLES) delete copia[c];
+  if (datos.extra) copia.extra = Object.fromEntries(Object.entries(datos.extra).filter(([id]) => !extras.includes(id)));
   return copia as Borrador;
 }
 
@@ -69,9 +70,9 @@ export function leerAvance(pais: PaisSlug, ahora = Date.now(), local = almacen("
 }
 
 /** Guarda el avance (sin datos sociodemográficos) y renueva el vencimiento. */
-export function guardarAvance(pais: PaisSlug, a: { id: string; datos: Borrador; paso?: string }, ahora = Date.now(), local = almacen("local")): void {
+export function guardarAvance(pais: PaisSlug, a: { id: string; datos: Borrador; paso?: string; /** Preguntas agregadas en el panel que no se guardan aquí. */ sensibles?: readonly string[] }, ahora = Date.now(), local = almacen("local")): void {
   try {
-    const avance: Avance = { id: a.id, datos: sinSensibles(a.datos), paso: a.paso, guardado: ahora, vence: ahora + DIAS_AVANCE * 864e5 };
+    const avance: Avance = { id: a.id, datos: sinSensibles(a.datos, a.sensibles), paso: a.paso, guardado: ahora, vence: ahora + DIAS_AVANCE * 864e5 };
     local?.setItem(clave(pais), JSON.stringify(avance));
   } catch {
     /* sin almacenamiento (o lleno): se sigue sin avance guardado */

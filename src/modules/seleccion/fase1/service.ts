@@ -5,6 +5,8 @@ import { ObjectId } from "mongodb";
 import { plazoConvocatoria } from "@/shared/config/convocatoria";
 import { esPais, PAISES, type PaisSlug } from "@/shared/config/paises";
 import { configVigente } from "@/shared/convocatoria/almacen";
+import { fechasDe } from "@/shared/convocatoria/fases";
+import { FASE_1 } from "@/shared/config/fases";
 import { pasarAFase } from "../participantes";
 import type { Actor, Alcance, Inscripciones, Lugar, Persona, Personas } from "../tipos";
 import { MIN_MOTIVO, TAM_PAGINA_FASE1 } from "./config";
@@ -30,26 +32,28 @@ async function paisesAbiertos(porPais: Partial<Record<PaisSlug, number>>, ahora:
     return [{ pais, prorrogaHasta: p.fase === "prorroga" ? (p.prorrogaHasta ?? null) : null }];
   });
 }
-type Viejo = "criterios" | "inscritos" | null;
+type Viejo = "criterios" | "fecha" | "inscritos" | null;
+const INICIO_ORIGINAL = "2027-02-16";
 /** Por qué la simulación ya no sirve. Con la fase confirmada queda como estaba ese día. */
-const vejez = (f: Fase1, huella: string): Viejo => (!f.simulacion || f.confirmada ? null : f.simulacion.version !== f.version ? "criterios" : f.simulacion.huella !== huella ? "inscritos" : null);
+const vejez = (f: Fase1, huella: string, inicio: string): Viejo =>
+  (!f.simulacion || f.confirmada ? null : f.simulacion.version !== f.version ? "criterios" : (f.simulacion.inicio ?? INICIO_ORIGINAL) !== inicio ? "fecha" : f.simulacion.huella !== huella ? "inscritos" : null);
 const cubreTodo = (a: Alcance): boolean => PAISES.every((p) => a.paises.includes(p));
 
 export type Confirmada = { por: string; en: number; lista: boolean };
 export type VistaFase1 = {
-  revision: number; version: number; ajustes: Ajustes; preguntas: Pregunta[]; lugares: Lugar[];
+  revision: number; version: number; /** Primer día de la fase. */ inicio: string; ajustes: Ajustes; preguntas: Pregunta[]; lugares: Lugar[];
   confirmada: Confirmada | null; viejo: Viejo; versionSimulada: number | null; abiertos: PaisAbierto[]; inscritos: number; todosLosPaises: boolean;
 };
 export async function verFase1({ inscripciones }: Fuentes, alcance: Alcance, ahora = Date.now()): Promise<{ vista: VistaFase1; fase: Fase1 }> {
-  const [fase, estado] = await Promise.all([leerFase1(), inscripciones.estado()]);
+  const [fase, estado, { inicio }] = await Promise.all([leerFase1(), inscripciones.estado(), fechasDe(FASE_1)]);
   const c = fase.confirmada;
   return {
     fase,
     vista: {
-      revision: fase.revision, version: fase.version, preguntas: inscripciones.preguntas(), lugares: inscripciones.lugares().filter((l) => alcance.paises.includes(l.pais)),
+      revision: fase.revision, version: fase.version, inicio, preguntas: await inscripciones.preguntas(), lugares: inscripciones.lugares().filter((l) => alcance.paises.includes(l.pais)),
       ajustes: { criterios: fase.criterios, minimo: fase.minimo, estimado: fase.estimado },
       confirmada: c ? { por: c.por, en: c.en.getTime(), lista: c.lista } : null,
-      viejo: vejez(fase, estado.huella), versionSimulada: fase.simulacion?.version ?? null,
+      viejo: vejez(fase, estado.huella, inicio), versionSimulada: fase.simulacion?.version ?? null,
       abiertos: c ? [] : await paisesAbiertos(estado.porPais, ahora),
       inscritos: alcance.paises.reduce((a, p) => a + (estado.porPais[p] ?? 0), 0), todosLosPaises: cubreTodo(alcance),
     },
@@ -66,7 +70,7 @@ export async function guardarAjustes({ inscripciones }: Fuentes, alcance: Alcanc
   if (f.confirmada) return { ok: false, error: "confirmada" };
   if (f.revision !== revision) return { ok: false, error: "conflicto" };
   const reglas = { criterios: nuevos.criterios, minimo: nuevos.minimo };
-  const mensaje = errorAjustes(nuevos, inscripciones.preguntas());
+  const mensaje = errorAjustes(nuevos, await inscripciones.preguntas());
   if (mensaje) return { ok: false, error: "datos", mensaje };
   if (reglas.minimo !== f.minimo && minimoInalcanzable(reglas)) return { ok: false, error: "datos", mensaje: `El máximo posible es ${maximoPosible(reglas.criterios)} puntos.` };
   // El estimado de un país que la persona no ve se conserva: su pantalla no lo recibió.
@@ -87,12 +91,12 @@ export async function simular({ inscripciones, personas }: Fuentes, actor: Actor
   if (f.confirmada) return { ok: false, error: "confirmada" };
   if (f.revision !== revision) return { ok: false, error: "conflicto" };
   if (!f.criterios.some((k) => k.activo)) return { ok: false, error: "datos", mensaje: "Agrega al menos un criterio activo para simular." };
-  const catalogo = inscripciones.preguntas();
+  const catalogo = await inscripciones.preguntas();
   const mensaje = errorAjustes(f, catalogo) ?? (minimoInalcanzable(f) ? `El puntaje mínimo es ${minimoVigente(f)} y solo se pueden sumar ${maximoPosible(f.criterios)}. Cámbialo en «Quiénes pasan».` : null);
   if (mensaje) return { ok: false, error: "datos", mensaje };
 
   // La huella va primero: si entra una inscripción mientras se calcula, la simulación queda marcada como vieja.
-  const { huella } = await inscripciones.estado();
+  const [{ huella }, { inicio }] = await Promise.all([inscripciones.estado(), fechasDe(FASE_1)]);
   const usadas = new Set(f.criterios.map((k) => k.pregunta));
   const preguntas = catalogo.filter((q) => usadas.has(q.id)), porId = new Map(preguntas.map((q) => [q.id, q]));
   const todas = await inscripciones.respuestas([...usadas]);
@@ -103,14 +107,14 @@ export async function simular({ inscripciones, personas }: Fuentes, actor: Actor
   const lista: ResultadoGuardado[] = [];
   for (const r of todas) {
     if (repetidas.has(r.id)) continue;
-    const e = evaluarPersona(f, porId, r);
+    const e = evaluarPersona(f, porId, r, inicio);
     const c = (lugares[r.lugar] ??= { total: 0, pasan: 0 });
     c.total++; total++;
     if (e.pasa) { c.pasan++; pasan++; }
     for (const m of e.corte ? ["corte"] : e.fallos) { const x = (motivos[r.lugar] ??= {}); x[m] = (x[m] ?? 0) + 1; }
     lista.push({ simulacion: id, inscripcion: r.id, pais: r.pais, lugar: r.lugar, ...e });
   }
-  const simulacion: Simulacion = { id, version: f.version, ajustes: { criterios: f.criterios, minimo: f.minimo }, preguntas, huella, por: actor.nombre, en: ahora, lugares, motivos, repetidas: repetidas.size };
+  const simulacion: Simulacion = { id, version: f.version, ajustes: { criterios: f.criterios, minimo: f.minimo }, preguntas, huella, inicio, por: actor.nombre, en: ahora, lugares, motivos, repetidas: repetidas.size };
   let guardo = false;
   try {
     await guardarResultados(lista);
@@ -265,8 +269,8 @@ export async function confirmar({ inscripciones }: Fuentes, alcance: Alcance, ac
   if (lista.length !== Object.values(s.lugares).reduce((t, l) => t + l.total, 0)) return { ok: false, error: "conflicto" };
   const pasan = lista.filter((r) => r.queda).map((r) => r.inscripcion);
   if (!f.confirmada) {
-    const estado = await inscripciones.estado();
-    if (vejez(f, estado.huella)) return { ok: false, error: "vieja" };
+    const [estado, { inicio }] = await Promise.all([inscripciones.estado(), fechasDe(FASE_1)]);
+    if (vejez(f, estado.huella, inicio)) return { ok: false, error: "vieja" };
     if ((await paisesAbiertos(estado.porPais, ahora.getTime())).length) return { ok: false, error: "abiertos" };
     if (!(await cambiarFase1(revision, { confirmada: { por: actor.nombre, usuarioId: actor.id, en: ahora, pasan: pasan.length, total: lista.length, lista: false } }))) return { ok: false, error: "conflicto" };
   }

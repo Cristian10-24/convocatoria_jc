@@ -7,7 +7,9 @@ import { PAISES, type PaisSlug } from "@/shared/config/paises";
 import { DEFINICIONES } from "../config/paises";
 import type { IdCampo } from "../config/preguntas";
 import { txt } from "../config/textos";
-import { opcionesDe } from "../mostrar";
+import { leerFormularios } from "../formulario/leer";
+import { DEL_CODIGO, type Formularios } from "../formulario/versiones";
+import { opcionesAceptadas } from "../opciones";
 import { coleccion } from "../repository";
 import { sedesReales } from "../schema";
 import { filtroBase } from "./consultas";
@@ -46,13 +48,14 @@ const CRITERIOS = {
   ocupacion: "varias", emprendimiento: "una", otrasPostulaciones: "una", aplicoAntes: "una", ingles: "una",
 } as const satisfies Partial<Record<IdCampo, "una" | "varias" | "edad" | "nota">>;
 
-export function preguntasDeCriterios() {
+export function preguntasDeCriterios(formularios: Formularios = DEL_CODIGO) {
+  const def = formularios.actual;
   return Object.entries(CRITERIOS).map(([id, tipo]) => {
-    const paises = PAISES.filter((p) => DEFINICIONES[p].pasos.some((paso) => paso.id !== "sociodemograficos" && paso.campos.includes(id)));
+    const paises = PAISES.filter((p) => def(p).pasos.some((paso) => paso.id !== "sociodemograficos" && paso.campos.includes(id)));
     // La misma opción puede llamarse distinto en cada país, o existir solo en algunos: se dice en la etiqueta.
     const opciones = new Map<string, { etiquetas: Set<string>; paises: PaisSlug[] }>();
     for (const p of tipo === "una" || tipo === "varias" ? paises : []) {
-      for (const o of opcionesDe(DEFINICIONES[p], id) ?? []) {
+      for (const o of opcionesAceptadas(def(p), id)) {
         const x = opciones.get(o.id) ?? { etiquetas: new Set<string>(), paises: [] };
         x.etiquetas.add(txt(o.etiqueta, "tu").replace(/\.$/, ""));
         x.paises.push(p);
@@ -62,7 +65,7 @@ export function preguntasDeCriterios() {
     return {
       id, tipo, paises, texto: etiquetaPregunta(id as IdCampo),
       opciones: [...opciones].map(([valor, x]) => ({ id: valor, etiqueta: `${[...x.etiquetas].join(" / ")}${x.paises.length < paises.length ? ` (${listaPaises(x.paises)})` : ""}` })),
-      ...(tipo === "nota" ? { escala: Object.fromEntries(paises.map((p) => [p, DEFINICIONES[p].config.escalaNotas])) } : {}),
+      ...(tipo === "nota" ? { escala: Object.fromEntries(paises.map((p) => [p, def(p).config.escalaNotas])) } : {}),
     };
   }).filter((q) => q.paises.length);
 }
@@ -114,5 +117,6 @@ export async function idsQueCoinciden(texto: string): Promise<Set<string>> {
 export async function datosReservados(id: string) {
   const d = ObjectId.isValid(id) ? await (await coleccion()).findOne({ _id: new ObjectId(id), convocatoria: entorno().CONVOCATORIA_ID }) : null;
   if (!d) return [];
-  return (["genero", "poblaciones"] as const).map((c) => ({ nombre: etiquetaPregunta(c), valor: valorCampo(d, c) || "No respondió" }));
+  const formularios = await leerFormularios();
+  return (["genero", "poblaciones"] as const).map((c) => ({ nombre: etiquetaPregunta(c), valor: valorCampo(d, c, undefined, formularios) || "No respondió" }));
 }

@@ -30,6 +30,8 @@ export const MENSAJES = {
   alternoIgual: "El número alterno debe ser distinto del WhatsApp.",
   anio: { tu: "Escribe un año válido.", vos: "Escribí un año válido." },
   promedio: { tu: "Escribe una nota entre {min} y {max} (puede tener decimales, como 4,5).", vos: "Escribí una nota entre {min} y {max} (puede tener decimales, como 8,5)." },
+  numero: { tu: "Escribe solo el número.", vos: "Escribí solo el número." },
+  rango: { tu: "Escribe un número entre {min} y {max}.", vos: "Escribí un número entre {min} y {max}." },
   aceptar: { tu: "Debes aceptar para enviar la inscripción.", vos: "Tenés que aceptar para enviar la inscripción." },
   acudienteAutoriza: "El adulto responsable debe autorizar la inscripción.",
 } satisfies Record<string, TextoTrato>;

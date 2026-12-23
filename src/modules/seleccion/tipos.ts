@@ -32,7 +32,7 @@ export type Actor = { id: string; nombre: string };
 /** Lo que la fase 1 lee de las inscripciones. */
 export type Inscripciones = {
   /** Preguntas del formulario que sirven como criterio. Nunca incluye las sociodemográficas. */
-  preguntas(): Pregunta[];
+  preguntas(): Pregunta[] | Promise<Pregunta[]>;
   /** Ciudades sede de todos los países, en el orden en que se muestran. */
   lugares(): Lugar[];
   /** Respuestas de todas las inscripciones, solo de esas preguntas. */

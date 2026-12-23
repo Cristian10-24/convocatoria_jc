@@ -3,7 +3,9 @@
 import { ChevronLeft, ChevronRight, Info, KeyRound, ListChecks, Search, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { aLocal, fechaHora } from "@/shared/config/calendario";
+import { FASE_2, rango } from "@/shared/config/fases";
 import { NOMBRE_PAIS } from "@/shared/config/paises";
+import { fechasDe } from "@/shared/convocatoria/fases";
 import FiltrosUrl from "@/shared/ui/panel/FiltrosUrl";
 import { ESTADO_ACCESO, ESTADOS, TAM_PAGINA_ACCESOS } from "../accesos/config";
 import { aQueryAccesos, type FiltrosAccesos } from "../accesos/filtros";
@@ -21,14 +23,14 @@ const porcentaje = (n: number, total: number) => { const p = total ? (n / total)
 type Props = { personas: Personas; alcance: Alcance; filtros: FiltrosAccesos; gestiona: boolean };
 
 export default async function ListaAccesos({ personas, alcance, filtros, gestiona }: Props) {
-  const d = await listarAccesos(personas, alcance, filtros);
+  const [d, fechas] = await Promise.all([listarAccesos(personas, alcance, filtros), fechasDe(FASE_2)]);
   const pag = (n: number) => `${RUTA}${aQueryAccesos(filtros, { pagina: n })}`;
   return (
     <>
       <div className="t-cab">
         <div>
           <h1>Accesos a la prueba</h1>
-          <p>Fase 2. Usuario, contraseña y enlace de cada persona que pasó la fase 1.</p>
+          <p>Fase 2, {rango(fechas)}. Usuario, contraseña y enlace de cada persona que pasó la fase 1.</p>
         </div>
         {gestiona && d.enFase > 0 ? <AccionesAccesos sin={d.cifras.sin} con={d.cifras.con} repetidas={d.cifras.repetida} comparten={d.comparten} configurada={d.configurada} descargada={Boolean(d.descarga)} ultima={d.ultima} /> : null}
       </div>

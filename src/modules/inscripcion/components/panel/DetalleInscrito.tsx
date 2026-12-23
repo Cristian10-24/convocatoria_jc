@@ -7,6 +7,7 @@ import { TEXTOS_PANEL as T, ZONAS } from "../../config/panel";
 import { viveEnSede } from "../../panel/consultas";
 import { filasConsentimiento, nombreCompleto, seccionesDetalle, type EstadoConsentimiento } from "../../panel/presentacion";
 import type { EstadoCorreo, RegistroCorreo } from "../../correo/repository";
+import type { Formularios } from "../../formulario/versiones";
 import type { Inscripcion } from "../../repository";
 import ReenviarCorreo from "./ReenviarCorreo";
 import "./tablero.css";
@@ -32,10 +33,10 @@ const ORIGEN: [keyof Inscripcion["origen"], string][] = [
   ["utm_source", "utm_source"], ["utm_medium", "utm_medium"], ["utm_campaign", "utm_campaign"], ["origen", "Página de origen"], ["ubicacion", "Botón o enlace"],
 ];
 
-type Props = { doc: Inscripcion; verSensibles: boolean; correos: RegistroCorreo[]; puedeReenviar: boolean; repetida: boolean };
+type Props = { doc: Inscripcion; verSensibles: boolean; correos: RegistroCorreo[]; puedeReenviar: boolean; repetida: boolean; formularios: Formularios };
 
-export default function DetalleInscrito({ doc, verSensibles, correos, puedeReenviar, repetida }: Props) {
-  const secciones = seccionesDetalle(doc, verSensibles);
+export default function DetalleInscrito({ doc, verSensibles, correos, puedeReenviar, repetida, formularios }: Props) {
+  const secciones = seccionesDetalle(doc, verSensibles, formularios);
   const zona = ZONAS[doc.pais].iana;
   const fecha = new Intl.DateTimeFormat("es", { dateStyle: "long", timeStyle: "short", timeZone: zona });
   const fechaHora = new Intl.DateTimeFormat("es", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: zona });

@@ -6,6 +6,7 @@ import { ipCliente } from "@/shared/http/peticion";
 import { alcanceDe } from "@/modules/auth/permisos";
 import { registrarExportacion } from "@/modules/auth/service";
 import { exigirApi } from "@/modules/auth/servidor";
+import { leerFormularios } from "@/modules/inscripcion/formulario/leer";
 import { inscripcionesParaExportar } from "@/modules/inscripcion/panel/consultas";
 import { generarCsv, generarXlsx } from "@/modules/inscripcion/panel/exportacion";
 import { aQuery, leerFiltros } from "@/modules/inscripcion/panel/filtros";
@@ -21,7 +22,7 @@ export async function GET(req: Request): Promise<NextResponse> {
   const formato = url.searchParams.get("formato") === "csv" ? "csv" : "xlsx";
   const filtros = leerFiltros(url.searchParams);
   const alcance = alcanceDe(usuario);
-  const docs = await inscripcionesParaExportar(alcance, filtros);
+  const [docs, formularios] = await Promise.all([inscripcionesParaExportar(alcance, filtros), leerFormularios()]);
   const descripcion = aQuery({ ...filtros, pagina: 1 }).slice(1);
 
   await registrarExportacion(usuario, `formato=${formato}; filas=${docs.length}; ${descripcion || "sin filtros"}`, ipCliente(req));
@@ -35,9 +36,9 @@ export async function GET(req: Request): Promise<NextResponse> {
   };
 
   if (formato === "csv") {
-    return new NextResponse(generarCsv(docs, alcance.verSensibles), { headers: { ...cabeceras, "Content-Type": "text/csv; charset=utf-8" } });
+    return new NextResponse(generarCsv(docs, alcance.verSensibles, formularios), { headers: { ...cabeceras, "Content-Type": "text/csv; charset=utf-8" } });
   }
-  const archivo = await generarXlsx(docs, { verSensibles: alcance.verSensibles, generadoPor: usuario.usuario, filtros: descripcion });
+  const archivo = await generarXlsx(docs, { verSensibles: alcance.verSensibles, generadoPor: usuario.usuario, filtros: descripcion, formularios });
   return new NextResponse(new Uint8Array(archivo), {
     headers: { ...cabeceras, "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
   });

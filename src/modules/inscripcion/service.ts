@@ -10,6 +10,7 @@ import { hoyIso } from "@/shared/validation/fechas";
 import { calcularAlertas } from "./alertas";
 import { MENSAJES, txt } from "./config/textos";
 import type { DefinicionPais } from "./config/tipos";
+import { definicionEnVersion } from "./formulario/almacen";
 import { cargarDefinicion } from "./paises/cargar";
 import { pruebaDeInicio, type PruebaInicio } from "./plazo";
 import { radicadoDe } from "./radicado";
@@ -26,6 +27,8 @@ export type ContextoEnvio = {
   /** Señales de cuándo empezó: solo se miran en la prórroga del cierre (plazo.ts). */
   pase?: string;
   sesion?: string;
+  /** Versión del formulario que tenía a la vista. */
+  formulario?: number;
   ahora?: Date;
 };
 
@@ -56,8 +59,10 @@ export async function registrar(pais: PaisSlug, entrada: unknown, ctx: ContextoE
   if (plazo.fase !== "abierta" && plazo.fase !== "prorroga") return { ok: false, error: "cerrada" };
 
   // Solo se carga la definición del país que llega. Si falla, solo ese país queda sin inscripción.
-  const def = await cargarDefinicion(pais);
-  if (!def) return { ok: false, error: "no_disponible" };
+  const original = await cargarDefinicion(pais);
+  if (!original) return { ok: false, error: "no_disponible" };
+  // Se valida con el formulario que la persona tenía a la vista: publicar cambios no le impide terminar.
+  const def = await definicionEnVersion(original, ctx.formulario);
   if (!def.config.habilitado) return { ok: false, error: "cerrada" };
 
   // Prórroga: solo quien ya había empezado antes del cierre, comprobado con datos del servidor.
@@ -128,6 +133,7 @@ export async function registrar(pais: PaisSlug, entrada: unknown, ctx: ContextoE
       versionAutorizacionAcudiente: consentimientos.find((c) => c.clave === "acudiente")?.version,
       consentimientos,
       formato,
+      formulario: def.version,
       creadoEn: ahora,
       origen: ctx.origen,
       idempotencia: ctx.idempotencia,

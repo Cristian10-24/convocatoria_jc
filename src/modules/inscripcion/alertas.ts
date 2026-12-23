@@ -9,7 +9,7 @@ export function calcularAlertas(
   contexto: { hoy: string; correoRepetido: boolean },
 ): Alerta[] {
   const codigos: CodigoAlerta[] = [];
-  if (!d.internet) codigos.push("sin_internet");
+  if (d.internet === false) codigos.push("sin_internet");
   if (d.computadora === "ninguna") codigos.push("sin_computador");
   if (d.horas === "menos5" || d.horas === "5a10") codigos.push("pocas_horas");
   if (d.edad > cfg.edad.alertaMayorDe) codigos.push("edad_mayor");

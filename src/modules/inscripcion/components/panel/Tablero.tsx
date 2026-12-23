@@ -7,6 +7,7 @@ import { NOMBRE_PAIS } from "@/shared/config/paises";
 import FiltrosUrl from "@/shared/ui/panel/FiltrosUrl";
 import RefrescoAutomatico from "@/shared/ui/RefrescoAutomatico";
 import { TEXTOS_PANEL as T, ZONAS } from "../../config/panel";
+import { leerFormularios } from "../../formulario/leer";
 import { contarCorreosSinEnviar } from "../../correo/service";
 import { estadisticas, paisesConsultados } from "../../panel/consultas";
 import type { AlcancePanel, Filtros } from "../../panel/filtros";
@@ -32,8 +33,8 @@ const unir = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1)
 
 export default async function Tablero({ alcance, filtros }: { alcance: AlcancePanel; filtros: Filtros }) {
   const paises = paisesConsultados(alcance, filtros);
-  const [e, correos] = await Promise.all([estadisticas(alcance, filtros), contarCorreosSinEnviar(entorno().CONVOCATORIA_ID, paises)]);
-  const g = seriesTablero(e);
+  const [e, correos, formularios] = await Promise.all([estadisticas(alcance, filtros), contarCorreosSinEnviar(entorno().CONVOCATORIA_ID, paises), leerFormularios()]);
+  const g = seriesTablero(e, formularios);
   const nombres = paises.map((p) => NOMBRE_PAIS[p]);
   const ambito = alcance.paises.length === 0 ? "Sin países asignados" : unir(nombres) || "—";
   const zona = CIUDAD_ZONA[e.zona] ?? (paises.length === 1 ? ZONAS[paises[0]!].iana : e.zona);

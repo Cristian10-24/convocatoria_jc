@@ -27,6 +27,8 @@ export type Inscripcion = DatosInscripcion & {
   consentimientos?: Consentimiento[];
   /** 1 = formulario anterior (una casilla); 2 = formulario 2027. */
   formato?: 1 | 2;
+  /** Versión del formulario con la que respondió. Sin número, la del código. */
+  formulario?: number;
   creadoEn: Date;
   origen: { utm_source?: string; utm_medium?: string; utm_campaign?: string; utm_content?: string; utm_term?: string; utm_id?: string; fbclid?: string; origen?: string; ubicacion?: string };
   /** Clave que manda el navegador por cada intento de envío: reintentar el mismo envío no duplica. */

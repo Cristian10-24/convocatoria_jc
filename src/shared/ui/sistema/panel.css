@@ -141,11 +141,6 @@
   @keyframes ad-pulso { 50% { opacity: .45; } }
   .ad .entra { animation: ad-entra .6s var(--curva) both; }
   @keyframes ad-entra { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
-  .ad .aviso-err, /* Aviso de atención: algo por hacer o por revisar. */
-.ad .d-alerta { display: flex; gap: 12px; align-items: flex-start; padding: 18px 24px; border-radius: 16px; background: var(--aviso-fondo); font-size: 15px; line-height: 1.5; }
-.ad .d-alerta ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
-.ad .d-alerta b { font-weight: 600; }
-.ad .d-alerta > svg { flex: none; color: var(--aviso); }
-.ad .aviso-info { animation: ad-entra .35s var(--curva) both; }
+  .ad .aviso-err, .ad .aviso-info { animation: ad-entra .35s var(--curva) both; }
   .ad .btn:active { transform: scale(.97); }
 }

@@ -25,6 +25,7 @@ import { confirmar, decidir, guardarAjustes, listarResultado, resumir, simular, 
 import * as participantes from "@/modules/seleccion/participantes";
 import { reiniciarEntorno } from "@/shared/config/env";
 import { PAISES, type PaisSlug } from "@/shared/config/paises";
+import { COL_FASES, guardarFases, leerFases } from "@/shared/convocatoria/fases";
 import { cerrarDb, getDb } from "@/shared/db/mongo";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {}, refresh: () => {} }) }));
@@ -65,6 +66,7 @@ async function preparada(a: Partial<Ajustes> = {}) {
 const lista = async (filtros = {}, alcance = TODO) => listarResultado(fuentes, alcance, await leerFase1(), leerFiltrosFase1(filtros));
 const deCo = async () => confirmar(fuentes, TODO, ANA, await revision());
 
+const INICIO = "2027-02-16";
 const cabeceras = (cookie?: string, origin = "http://localhost") => ({ host: "localhost", origin, "content-type": "application/json", "x-real-ip": `10.63.0.${n++ % 250}`, ...(cookie ? { cookie } : {}) });
 async function sesionDe(rol: "admin" | "coordinador" | "lector") {
   const correo = `fase1.${rol}@tocaunavida.org`;
@@ -87,7 +89,7 @@ afterEach(async () => {
   env.CONVOCATORIA_CONFIG = CERRADAS;
   reiniciarEntorno();
   const db = await getDb();
-  await Promise.all([COLECCION, COL_DUPLICADOS, COL_FASE1, COL_RESULTADOS, COL_DECISIONES, participantes.COL_PARTICIPANTES, COL_AUDITORIA].map((c) => db.collection(c).deleteMany({})));
+  await Promise.all([COLECCION, COL_DUPLICADOS, COL_FASE1, COL_RESULTADOS, COL_DECISIONES, participantes.COL_PARTICIPANTES, COL_AUDITORIA, COL_FASES].map((c) => db.collection(c).deleteMany({})));
 });
 afterAll(async () => { await cerrarDb(); await mongo.stop(); });
 
@@ -97,36 +99,36 @@ describe("evaluación", () => {
 
   it("compara notas de países con escalas distintas", () => {
     expect([aCien(5, { min: 1, max: 5 }), aCien(1, { min: 1, max: 12 }), aCien(5.5, { min: 1, max: 10 }), aCien(9, { min: 1, max: 5 })]).toEqual([100, 0, 50, 100]);
-    expect(evaluar(NOTA, catalogo.get("promedio"), con("col", { promedio: 3 })).puntos).toBe(30);
-    expect(evaluar(NOTA, catalogo.get("promedio"), con("uy", { promedio: 12 })).puntos).toBe(60);
+    expect(evaluar(NOTA, catalogo.get("promedio"), con("col", { promedio: 3 }), INICIO).puntos).toBe(30);
+    expect(evaluar(NOTA, catalogo.get("promedio"), con("uy", { promedio: 12 }), INICIO).puntos).toBe(60);
     const desde: Criterio = { ...NOTA, grupo: "debe", puntos: 0, condicion: { tipo: "min", valor: 50 } };
-    expect([3, 2.9].map((promedio) => evaluar(desde, catalogo.get("promedio"), con("col", { promedio })).cumple)).toEqual([true, false]);
+    expect([3, 2.9].map((promedio) => evaluar(desde, catalogo.get("promedio"), con("col", { promedio }), INICIO).cumple)).toEqual([true, false]);
   });
   it("cuenta la edad al 16 de febrero de 2027", () => {
-    const e = (fechaNacimiento: string) => evaluar(EDAD, catalogo.get("fechaNacimiento"), con("col", { fechaNacimiento }));
+    const e = (fechaNacimiento: string) => evaluar(EDAD, catalogo.get("fechaNacimiento"), con("col", { fechaNacimiento }), INICIO);
     expect(e("2001-02-17")).toMatchObject({ cumple: true, texto: "25 años" });
     expect(e("2001-02-16")).toMatchObject({ cumple: false, texto: "26 años" });
   });
   it("sin respuesta, o si el país no hace la pregunta, no cumple y lo dice", () => {
-    expect(evaluar(INTERNET, catalogo.get("internet"), con("col", {}))).toMatchObject({ cumple: false, respondio: false, texto: "No respondió" });
+    expect(evaluar(INTERNET, catalogo.get("internet"), con("col", {}), INICIO)).toMatchObject({ cumple: false, respondio: false, texto: "No respondió" });
     const ingles: Criterio = { ...INTERNET, pregunta: "ingles", condicion: { tipo: "opciones", opciones: ["avanzado"] } };
-    expect(evaluar(ingles, catalogo.get("ingles"), con("uy", { ingles: "avanzado" }))).toMatchObject({ cumple: false, texto: "No se pregunta en este país" });
+    expect(evaluar(ingles, catalogo.get("ingles"), con("uy", { ingles: "avanzado" }), INICIO)).toMatchObject({ cumple: false, texto: "No se pregunta en este país" });
   });
   it("en una pregunta de varias respuestas basta con una", () => {
     const k: Criterio = { ...INTERNET, pregunta: "ocupacion", condicion: { tipo: "opciones", opciones: ["estudio"] } };
-    expect(evaluar(k, catalogo.get("ocupacion"), con("col", { ocupacion: ["trabajo", "estudio"] })).cumple).toBe(true);
-    expect(evaluar(k, catalogo.get("ocupacion"), con("col", { ocupacion: ["trabajo"] })).cumple).toBe(false);
+    expect(evaluar(k, catalogo.get("ocupacion"), con("col", { ocupacion: ["trabajo", "estudio"] }), INICIO).cumple).toBe(true);
+    expect(evaluar(k, catalogo.get("ocupacion"), con("col", { ocupacion: ["trabajo"] }), INICIO).cumple).toBe(false);
   });
   it("pasa quien cumple todo y llega al mínimo exacto; un criterio apagado no cuenta", () => {
     const r = { id: "x", pais: "col" as const, lugar: "col|bogota", valores: { internet: "si", fechaNacimiento: "2006-01-01", promedio: 5, horas: "menos5" } };
-    expect(evaluarPersona({ ...AJUSTES, minimo: 60 }, catalogo, r)).toMatchObject({ pasa: true, puntos: 60, corte: false });
-    expect(evaluarPersona({ ...AJUSTES, minimo: 61 }, catalogo, r)).toMatchObject({ pasa: false, corte: true, fallos: [] });
+    expect(evaluarPersona({ ...AJUSTES, minimo: 60 }, catalogo, r, INICIO)).toMatchObject({ pasa: true, puntos: 60, corte: false });
+    expect(evaluarPersona({ ...AJUSTES, minimo: 61 }, catalogo, r, INICIO)).toMatchObject({ pasa: false, corte: true, fallos: [] });
     const apagado = { criterios: [{ ...INTERNET, activo: false }, NOTA], minimo: 0 };
-    expect(evaluarPersona(apagado, catalogo, { ...r, valores: { promedio: 5 } }).pasa).toBe(true);
+    expect(evaluarPersona(apagado, catalogo, { ...r, valores: { promedio: 5 } }, INICIO).pasa).toBe(true);
     expect(maximoPosible([NOTA, HORAS, { ...HORAS, activo: false }])).toBe(100);
   });
   it("sin criterios que sumen, el mínimo no deja a todos por fuera", () => {
-    expect(evaluarPersona({ criterios: [INTERNET], minimo: 50 }, catalogo, { id: "x", pais: "col", lugar: "l", valores: { internet: "si" } }).pasa).toBe(true);
+    expect(evaluarPersona({ criterios: [INTERNET], minimo: 50 }, catalogo, { id: "x", pais: "col", lugar: "l", valores: { internet: "si" } }, INICIO).pasa).toBe(true);
   });
   it("no ofrece datos sociodemográficos ni la pregunta que promete no descartar", () => {
     for (const id of ["genero", "poblaciones", "estrato", "ingresos", "vivienda", "conocimiento", "tipoDocumento"]) expect(catalogo.has(id)).toBe(false);
@@ -193,6 +195,22 @@ describe("simulación", () => {
     expect(await viejo()).toBe("inscritos");
     await guardar({ minimo: 60 });
     expect(await viejo()).toBe("criterios");
+  });
+
+  it("usa la fecha de inicio de «Fases»: cambiarla cambia la edad y deja vieja la simulación", async () => {
+    await inscrita("col", { fechaNacimiento: "2001-02-17" });
+    const pasan = async () => (await leerFase1()).simulacion!.lugares["col|bogota"]!.pasan;
+    await preparada();
+    expect(await pasan()).toBe(1);
+    // Las simulaciones hechas antes de tener «Fases» no guardaban la fecha: valían para el 16 de febrero.
+    await (await getDb()).collection(COL_FASE1).updateOne({}, { $unset: { "simulacion.inicio": "" } });
+    expect((await verFase1(fuentes, TODO)).vista.viejo).toBeNull();
+    const { version, fases } = await leerFases();
+    await guardarFases(version, fases.map((f) => (f.id === "f1" ? { ...f, inicio: "2027-02-17" } : f)), { en: new Date(), por: "Ana", usuarioId: "a", cambio: "", antes: fases });
+    expect((await verFase1(fuentes, TODO)).vista).toMatchObject({ viejo: "fecha", inicio: "2027-02-17" });
+    expect(await deCo()).toMatchObject({ ok: false, error: "vieja" });
+    await simular(fuentes, ANA, await revision());
+    expect(await pasan()).toBe(0);
   });
   it("compara con la anterior y solo guarda los resultados de la última", async () => {
     await inscrita(); await inscrita("col", { horas: "menos5", promedio: 3 });

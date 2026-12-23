@@ -11,19 +11,22 @@ import { cedulaPanama } from "@/shared/validation/documento";
 import { edad as calcularEdad, fechaValida } from "@/shared/validation/fechas";
 import { validarCelular } from "@/shared/validation/telefono";
 import { limpiarEspacios, nombrePropio, partesNombreValidas, textoConSentido } from "@/shared/validation/textos";
-import {
-  AUTONOMIA, CONDICIONES_LABORALES, CONOCIMIENTO, ELEMENTOS, EMPRENDIMIENTO, ESTRATO, HORAS, INGLES, NUCLEO, OTRAS_POSTULACIONES, POBLACION_NINGUNA, PREFIERO_NO,
-  RELACION_ACUDIENTE, SERVICIOS, SI_NO, VIVIENDA,
-} from "./config/preguntas";
+import { POBLACION_NINGUNA, PREFIERO_NO } from "./config/preguntas";
 import { MENSAJES, plantilla, txt } from "./config/textos";
-import type { ClaveConsentimiento, DefinicionPais, Opcion, PasoDef, ReglaDocumento, Sede, TipoDocumento } from "./config/tipos";
+import type { ClaveConsentimiento, DefinicionPais, Opcion, PasoDef, PreguntaExtra, ReglaDocumento, Sede, TipoDocumento } from "./config/tipos";
+import { esOpcional, opcionesAceptadas } from "./opciones";
 
 /** Valor de la sede (ubicación "libre") o de la ciudad (ubicación "lista") cuando no está en la lista. */
 export const CIUDAD_OTRA = "__otra__";
 
 // ---------- 1. Forma ----------
+/** Opciones por pregunta que se pueden tener desde el panel. */
+export const MAX_OPCIONES = 40;
+export const MAX_TEXTO_EXTRA = 300;
+/** Id de una pregunta agregada en el panel. */
+export const ID_EXTRA = /^n\d{1,4}$/;
 const texto = (max = 120) => z.string().max(max).optional().default("");
-const lista = z.array(z.string().max(40)).max(16).optional().default([]);
+const lista = z.array(z.string().max(40)).max(MAX_OPCIONES).optional().default([]);
 const casilla = z.boolean().optional().default(false);
 
 export const Entrada = z.object({
@@ -35,12 +38,14 @@ export const Entrada = z.object({
   grado: texto(20), anioEgreso: texto(4), promedio: texto(6), institucion: texto(120), internet: texto(4), computadora: texto(20),
   autonomia: texto(20), horas: texto(20),
   ocupacion: lista, ocupacionOtra: texto(80), emprendimiento: texto(20), laboral: texto(30), otrasPostulaciones: texto(20), aplicoAntes: texto(4), seleccionadoAntes: texto(4),
-  genero: texto(20), poblaciones: lista, poblacionOtra: texto(80), ingresos: texto(20), talla: texto(4),
-  vivienda: texto(20), estrato: texto(2), nucleo: texto(5), elementos: lista, servicios: lista,
+  genero: texto(20), poblaciones: lista, poblacionOtra: texto(80), ingresos: texto(20), talla: texto(20),
+  vivienda: texto(20), estrato: texto(20), nucleo: texto(20), elementos: lista, servicios: lista,
   conocimiento: texto(20), lenguajes: texto(120), ingles: texto(20),
   canal: texto(20), canalOtro: texto(80), embajador: texto(120),
   // Formato anterior (una sola casilla) y formato nuevo (casillas separadas). Ninguna llega marcada por defecto.
   aceptaDatos: casilla, autorizaAcudiente: casilla, aceptaPrivacidad: casilla, autorizaDatos: casilla,
+  // Respuestas a las preguntas agregadas en el panel, por id.
+  extra: z.record(z.string().regex(ID_EXTRA), z.union([z.string().max(MAX_TEXTO_EXTRA), z.array(z.string().max(40)).max(MAX_OPCIONES)])).optional(),
 });
 export type EntradaInscripcion = z.infer<typeof Entrada>;
 export type IdCampoEntrada = keyof EntradaInscripcion;
@@ -64,12 +69,14 @@ export type DatosInscripcion = {
   nombres: string; apellidos: string; tipoDocumento: string; tipoDocumentoOtro?: string; documento: string;
   fechaNacimiento: string; edad: number; correo: string; whatsapp: string; telefonoAlterno: string;
   acudiente?: { nombres: string; apellidos: string; correo: string; telefono: string; relacion: string; relacionOtra?: string };
-  grado: string; anioEgreso?: number; promedio?: number; institucion: string; internet: boolean; computadora: string; autonomia: string; horas: string;
+  grado: string; anioEgreso?: number; promedio?: number; institucion: string; internet?: boolean; computadora: string; autonomia: string; horas: string;
   ocupacion: string[]; ocupacionOtra?: string; emprendimiento: string; laboral?: string; otrasPostulaciones: string; aplicoAntes?: boolean; seleccionadoAntes?: boolean;
   genero: string; poblaciones: string[]; poblacionOtra?: string; ingresos: string; talla?: string;
   vivienda?: string; estrato?: string; nucleo?: string; elementos?: string[]; servicios?: string[];
   conocimiento?: string; lenguajes?: string; ingles?: string;
   canal: string; canalOtro?: string; embajador?: string;
+  /** Respuestas a las preguntas agregadas en el panel, por id. */
+  extra?: Record<string, string | string[] | number>;
   aceptaDatos: true; autorizaAcudiente?: true;
 };
 
@@ -120,6 +127,26 @@ export function casillasConsentimiento(def: DefinicionPais, d: Borrador, hoy: st
   return esMenor(def, d, hoy) ? [...propias, "autorizaAcudiente"] : propias;
 }
 
+/** Condiciones puestas en el panel. Una pregunta que depende de otra que no se ve, tampoco se ve. */
+function aplicarCondiciones(def: DefinicionPais, d: Borrador, hoy: string, campos: string[], ocultos: Set<string>): void {
+  const propias = Object.entries(def.condiciones ?? {});
+  for (const [c] of propias) ocultos.delete(c);
+  // Una pasada por cada eslabón posible: la cadena más larga tiene tantos como condiciones.
+  for (let i = 0, antes = -1; i <= propias.length && antes !== ocultos.size; i++) {
+    antes = ocultos.size;
+    for (const [c, cond] of propias) {
+      if (cond === "siempre") continue;
+      if (cond === "menor") {
+        if (!esMenor(def, d, hoy)) ocultos.add(c);
+        continue;
+      }
+      const v = def.extras?.[cond.campo] ? d.extra?.[cond.campo] : (d as Record<string, unknown>)[cond.campo];
+      const elegida = Array.isArray(v) ? v.includes(cond.opcion) : v === cond.opcion;
+      if (!elegida || ocultos.has(cond.campo) || !campos.includes(cond.campo)) ocultos.add(c);
+    }
+  }
+}
+
 /** Campos que se muestran (y se validan) con lo que se lleva respondido. */
 export function camposVisibles(def: DefinicionPais, d: Borrador, hoy: string, formato: Formato = 2): Set<string> {
   const { config: cfg, reglas } = def;
@@ -137,13 +164,16 @@ export function camposVisibles(def: DefinicionPais, d: Borrador, hoy: string, fo
   if (d.canal !== "otro") ocultos.add("canalOtro");
   if (d.canal !== "embajador") ocultos.add("embajador");
   if (!esMenor(def, d, hoy)) for (const c of CAMPOS_ACUDIENTE) ocultos.add(c);
-  const delFormulario = def.pasos.flatMap((p) => p.campos).filter((c) => !ocultos.has(c));
+  const campos = def.pasos.flatMap((p) => p.campos);
+  aplicarCondiciones(def, d, hoy, campos, ocultos);
+  const delFormulario = campos.filter((c) => !ocultos.has(c));
   return new Set([...delFormulario, ...casillasConsentimiento(def, d, hoy, formato)]);
 }
 
-/** Pasos que se muestran: el del adulto responsable solo a menores de edad. */
+/** Pasos que se muestran: el del adulto responsable solo a menores de edad, y ninguno sin preguntas. */
 export function pasosVisibles(def: DefinicionPais, d: Borrador, hoy: string): PasoDef[] {
-  return def.pasos.filter((p) => p.id !== "acudiente" || esMenor(def, d, hoy));
+  const visibles = camposVisibles(def, d, hoy);
+  return def.pasos.filter((p) => (p.id !== "acudiente" || esMenor(def, d, hoy)) && p.campos.some((c) => visibles.has(c)));
 }
 
 // ---------- Reglas ----------
@@ -183,6 +213,24 @@ const opcionValida = (opciones: Opcion[], id: string) => opciones.some((o) => o.
 /** Opciones que no se pueden combinar con otras ("Ninguna de las anteriores", "Prefiero no responder"). */
 const EXCLUYENTES = [POBLACION_NINGUNA, PREFIERO_NO.id];
 
+/** Respuesta a una pregunta agregada en el panel: el valor que se guarda, nada si la dejó vacía y podía, o qué falla. */
+function revisarExtra(def: DefinicionPais, id: string, q: PreguntaExtra, crudo: string | string[] | undefined): { valor?: string | string[] | number } | { error: keyof typeof MENSAJES } {
+  const lista = Array.isArray(crudo) ? [...new Set(crudo)] : [], v = typeof crudo === "string" ? limpiarEspacios(crudo) : "";
+  const eligio = q.tipo === "varias" ? lista.length > 0 : v !== "";
+  if (!eligio) return esOpcional(def, id) ? {} : { error: q.tipo === "varias" ? "elegirAlMenosUna" : q.tipo === "una" ? "elegir" : "obligatorio" };
+  if (q.tipo === "texto") return { valor: v };
+  if (q.tipo === "fecha") return fechaValida(v) ? { valor: v } : { error: "fecha" };
+  if (q.tipo === "numero") {
+    const n = /^\d{1,9}([.,]\d{1,2})?$/.test(v) ? Number(v.replace(",", ".")) : NaN;
+    if (Number.isNaN(n)) return { error: "numero" };
+    return q.limites && (n < q.limites.min || n > q.limites.max) ? { error: "rango" } : { valor: n };
+  }
+  const valen = opcionesAceptadas(def, id);
+  if (q.tipo === "una") return opcionValida(valen, v) ? { valor: v } : { error: "elegir" };
+  if (!lista.every((x) => opcionValida(valen, x)) || (lista.length > 1 && lista.some((x) => EXCLUYENTES.includes(x)))) return { error: "elegir" };
+  return { valor: lista };
+}
+
 export type Errores = Record<string, string>;
 export type Revision = {
   errores: Errores;
@@ -197,7 +245,7 @@ export type Revision = {
  * @param formato  1 = formulario anterior (una casilla), 2 = formulario 2027 (casillas separadas)
  */
 export function revisar(def: DefinicionPais, d: EntradaInscripcion, hoy: string, formato: Formato = 2): Revision {
-  const { config: cfg, reglas, opciones: ops } = def;
+  const { config: cfg, reglas } = def;
   const tr = cfg.trato;
   const m = (k: keyof typeof MENSAJES, valores: Record<string, string | number> = {}) => plantilla(txt(MENSAJES[k], tr), valores);
   const visibles = camposVisibles(def, d, hoy, formato);
@@ -211,32 +259,38 @@ export function revisar(def: DefinicionPais, d: EntradaInscripcion, hoy: string,
   type CampoTexto = { [K in IdCampoEntrada]: EntradaInscripcion[K] extends string ? K : never }[IdCampoEntrada];
   type CampoLista = { [K in IdCampoEntrada]: EntradaInscripcion[K] extends string[] ? K : never }[IdCampoEntrada];
 
-  /** Una opción de la lista. `obligatoria: false` deja pasar el vacío. Devuelve el valor si es válido y visible. */
-  const unica = (campo: CampoTexto, opciones: Opcion[], obligatoria = true): string | undefined => {
+  const exige = (campo: string) => !esOpcional(def, campo);
+  /** Una opción de la lista. Si es opcional, deja pasar el vacío. Devuelve el valor si es válido y visible. */
+  const unica = (campo: CampoTexto): string | undefined => {
     if (!ve(campo)) return undefined;
     const v = d[campo];
     if (vacio(v)) {
-      if (obligatoria) error(campo, m("elegir"));
+      if (exige(campo)) error(campo, m("elegir"));
       return undefined;
     }
-    if (!opcionValida(opciones, v)) {
+    if (!opcionValida(opcionesAceptadas(def, campo), v)) {
       error(campo, m("elegir"));
       return undefined;
     }
     return v;
   };
   /** Varias opciones de la lista (al menos una). */
-  const varias = (campo: CampoLista, opciones: Opcion[]): string[] | undefined => {
+  const varias = (campo: CampoLista): string[] | undefined => {
     if (!ve(campo)) return undefined;
     const v = d[campo];
-    if (!v.length) error(campo, m("elegirAlMenosUna"));
-    else if (!v.every((o) => opcionValida(opciones, o))) error(campo, m("elegir"));
+    if (!v.length) {
+      if (exige(campo)) error(campo, m("elegirAlMenosUna"));
+    } else if (!v.every((o) => opcionValida(opcionesAceptadas(def, campo), o))) error(campo, m("elegir"));
     return [...new Set(v)];
   };
-  const libre = (campo: CampoTexto, min = 2) => {
+  /** Texto libre visible, ya limpio. */
+  const libre = (campo: CampoTexto, min = 2, falta: keyof typeof MENSAJES = "cual", malo: keyof typeof MENSAJES = "texto"): string | undefined => {
+    if (!ve(campo)) return undefined;
     const v = d[campo];
-    if (vacio(v)) error(campo, m("cual"));
-    else if (!textoConSentido(v, min)) error(campo, m("texto"));
+    if (vacio(v)) {
+      if (exige(campo)) error(campo, m(falta));
+    } else if (!textoConSentido(v, min)) error(campo, m(malo));
+    return limpiarEspacios(v) || undefined;
   };
   const nombre = (campo: CampoTexto) => {
     const v = d[campo];
@@ -251,12 +305,13 @@ export function revisar(def: DefinicionPais, d: EntradaInscripcion, hoy: string,
   };
   const celular = (campo: CampoTexto) => {
     const v = d[campo];
+    if (!ve(campo)) return "";
     const r = validarCelular(v, cfg.telefono);
-    if (vacio(v)) error(campo, m("obligatorio"));
-    else if (!r.ok) error(campo, m("celular", { ejemplo: TELEFONOS[cfg.telefono].ejemplo }));
+    if (vacio(v)) {
+      if (exige(campo)) error(campo, m("obligatorio"));
+    } else if (!r.ok) error(campo, m("celular", { ejemplo: TELEFONOS[cfg.telefono].ejemplo }));
     return r.ok ? r.e164 : "";
   };
-  const opcional = (cond: boolean, v: string) => (cond ? limpiarEspacios(v) : undefined);
 
   // Ubicación
   // La persona elige su ciudad de la lista del país (o escribe la suya). La sede se deduce de la ciudad; si escribió
@@ -266,21 +321,19 @@ export function revisar(def: DefinicionPais, d: EntradaInscripcion, hoy: string,
   const enLista = lista.find((c) => c.ciudad === d.ciudad);
   if (vacio(d.ciudad)) error("ciudad", m("elegir"));
   else if (d.ciudad !== CIUDAD_OTRA && !enLista) error("ciudad", m("elegir"));
-  if (d.ciudad === CIUDAD_OTRA) libre("ciudadOtra");
   const ciudad = d.ciudad;
-  const ciudadOtra = opcional(d.ciudad === CIUDAD_OTRA, d.ciudadOtra);
+  const ciudadOtra = libre("ciudadOtra");
   const sedeEnviada = sedesReales(def).find((s) => s.id === d.sede)?.id;
   const sede = enLista ? enLista.sede : d.ciudad === CIUDAD_OTRA ? (sedeEnviada ?? "") : undefined;
   const viveEnSede = !!enLista?.esSede;
-  if (vacio(d.direccion)) error("direccion", m("obligatorio"));
-  else if (!textoConSentido(d.direccion, 5)) error("direccion", m("direccion"));
+  const direccion = libre("direccion", 5, "obligatorio", "direccion") ?? "";
 
   // Datos personales
   nombre("nombres");
   nombre("apellidos");
   const tipo = cfg.tiposDocumento.find((t) => t.id === d.tipoDocumento);
   if (!tipo) error("tipoDocumento", m("elegir"));
-  if (tipo?.conTexto) libre("tipoDocumentoOtro");
+  const tipoDocumentoOtro = libre("tipoDocumentoOtro");
   if (vacio(d.documento)) error("documento", m("obligatorio"));
   else if (tipo && !documentoValido(tipo.regla, d.documento)) {
     error("documento", m(tipo.regla.formato === "numerico" ? "documento" : tipo.regla.formato === "cedula_pa" ? "documentoCedulaPa" : "documentoAlfanumerico"));
@@ -306,71 +359,82 @@ export function revisar(def: DefinicionPais, d: EntradaInscripcion, hoy: string,
     nombre("acudienteApellidos");
     const c = correo("acudienteCorreo");
     const t = celular("acudienteTelefono");
-    unica("acudienteRelacion", RELACION_ACUDIENTE);
-    if (d.acudienteRelacion === "otro") libre("acudienteRelacionOtra");
+    unica("acudienteRelacion");
+    const relacionOtra = libre("acudienteRelacionOtra");
     acudiente = {
       nombres: nombrePropio(d.acudienteNombres), apellidos: nombrePropio(d.acudienteApellidos), correo: c, telefono: t,
-      relacion: d.acudienteRelacion, relacionOtra: d.acudienteRelacion === "otro" ? limpiarEspacios(d.acudienteRelacionOtra) : undefined,
+      relacion: d.acudienteRelacion, relacionOtra,
     };
   }
 
   // Estudios y disponibilidad
-  unica("grado", cfg.grados);
+  const grado = unica("grado") ?? "";
   let anioEgreso: number | undefined;
-  if (d.grado === "egresado") {
+  if (ve("anioEgreso")) {
     const anioHoy = Number(hoy.slice(0, 4));
     const a = Number(d.anioEgreso);
-    if (vacio(d.anioEgreso)) error("anioEgreso", m("obligatorio"));
-    else if (!/^\d{4}$/.test(d.anioEgreso.trim()) || a < 1980 || a > anioHoy) error("anioEgreso", m("anio"));
+    if (vacio(d.anioEgreso)) {
+      if (exige("anioEgreso")) error("anioEgreso", m("obligatorio"));
+    } else if (!/^\d{4}$/.test(d.anioEgreso.trim()) || a < 1980 || a > anioHoy) error("anioEgreso", m("anio"));
     else anioEgreso = a;
   }
   let promedio: number | undefined;
   if (ve("promedio")) {
     const p = d.promedio.trim().replace(",", ".");
-    if (!p) error("promedio", m("obligatorio"));
-    else {
+    if (!p) {
+      if (exige("promedio")) error("promedio", m("obligatorio"));
+    } else {
       const n = /^\d{1,2}(\.\d{1,2})?$/.test(p) ? Number(p) : NaN;
       if (!(n >= cfg.escalaNotas.min && n <= cfg.escalaNotas.max)) error("promedio", m("promedio", cfg.escalaNotas));
       else promedio = n;
     }
   }
-  if (vacio(d.institucion)) error("institucion", m("obligatorio"));
-  else if (!textoConSentido(d.institucion, 3)) error("institucion", m("texto"));
-  unica("internet", SI_NO);
-  unica("computadora", ops.computadora);
-  unica("autonomia", AUTONOMIA);
-  unica("horas", HORAS);
+  const institucion = libre("institucion", 3, "obligatorio") ?? "";
+  const internet = unica("internet");
+  const computadora = unica("computadora") ?? "";
+  const autonomia = unica("autonomia") ?? "";
+  const horas = unica("horas") ?? "";
 
   // Perfil
-  const ocupacion = varias("ocupacion", ops.ocupacion) ?? [];
-  if (d.ocupacion.includes("otro")) libre("ocupacionOtra");
-  unica("emprendimiento", EMPRENDIMIENTO);
-  const laboral = unica("laboral", CONDICIONES_LABORALES, false);
-  unica("otrasPostulaciones", OTRAS_POSTULACIONES);
-  const aplicoAntes = unica("aplicoAntes", SI_NO);
-  const seleccionadoAntes = unica("seleccionadoAntes", SI_NO);
+  const ocupacion = varias("ocupacion") ?? [];
+  const ocupacionOtra = libre("ocupacionOtra");
+  const emprendimiento = unica("emprendimiento") ?? "";
+  const laboral = unica("laboral");
+  const otrasPostulaciones = unica("otrasPostulaciones") ?? "";
+  const aplicoAntes = unica("aplicoAntes");
+  const seleccionadoAntes = unica("seleccionadoAntes");
 
   // Sociodemográficos
-  unica("genero", ops.genero);
-  const poblaciones = varias("poblaciones", ops.poblaciones) ?? [];
+  const genero = unica("genero") ?? "";
+  const poblaciones = varias("poblaciones") ?? [];
   if (reglas.poblacionUnica && poblaciones.length > 1) error("poblaciones", m("elegir"));
   else if (poblaciones.length > 1 && poblaciones.some((p) => EXCLUYENTES.includes(p))) error("poblaciones", m("elegir"));
-  if (d.poblaciones.includes("otra")) libre("poblacionOtra");
-  unica("ingresos", ops.ingresos);
-  const talla = unica("talla", ops.tallas, reglas.tallaObligatoria);
-  const vivienda = unica("vivienda", VIVIENDA);
-  const estrato = unica("estrato", ESTRATO);
-  const nucleo = unica("nucleo", NUCLEO);
-  const elementos = varias("elementos", ELEMENTOS);
-  const servicios = varias("servicios", SERVICIOS);
+  const poblacionOtra = libre("poblacionOtra");
+  const ingresos = unica("ingresos") ?? "";
+  const talla = unica("talla");
+  const vivienda = unica("vivienda");
+  const estrato = unica("estrato");
+  const nucleo = unica("nucleo");
+  const elementos = varias("elementos");
+  const servicios = varias("servicios");
 
   // Información adicional
-  const conocimiento = unica("conocimiento", CONOCIMIENTO);
+  const conocimiento = unica("conocimiento");
   const lenguajes = ve("lenguajes") ? limpiarEspacios(d.lenguajes) || undefined : undefined;
-  const ingles = unica("ingles", INGLES);
-  unica("canal", ops.canales);
-  if (d.canal === "otro") libre("canalOtro");
-  if (d.canal === "embajador") libre("embajador");
+  if (!lenguajes && exige("lenguajes")) error("lenguajes", m("obligatorio"));
+  const ingles = unica("ingles");
+  const canal = unica("canal") ?? "";
+  const canalOtro = libre("canalOtro");
+  const embajador = libre("embajador");
+
+  // Preguntas agregadas en el panel
+  const extra: NonNullable<DatosInscripcion["extra"]> = {};
+  for (const [id, q] of Object.entries(def.extras ?? {})) {
+    if (!ve(id)) continue;
+    const r = revisarExtra(def, id, q, d.extra?.[id]);
+    if ("error" in r) error(id, m(r.error, q.limites));
+    else if (r.valor !== undefined) extra[id] = r.valor;
+  }
 
   // Autorización. Cada casilla es independiente y ninguna llega marcada.
   if (formato === 2) {
@@ -385,19 +449,17 @@ export function revisar(def: DefinicionPais, d: EntradaInscripcion, hoy: string,
     errores,
     consentimientos: [...(formato === 2 ? (["privacidad", "datos"] as const) : (["datos"] as const)), ...(menor ? (["acudiente"] as const) : [])],
     datos: {
-      sede, ciudad, ciudadOtra, viveEnSede, direccion: limpiarEspacios(d.direccion),
+      sede, ciudad, ciudadOtra, viveEnSede, direccion,
       nombres: nombrePropio(d.nombres), apellidos: nombrePropio(d.apellidos), tipoDocumento: tipo.id,
-      tipoDocumentoOtro: opcional(!!tipo.conTexto, d.tipoDocumentoOtro), documento: documentoNormalizado(tipo.regla, d.documento),
+      tipoDocumentoOtro, documento: documentoNormalizado(tipo.regla, d.documento),
       fechaNacimiento: d.fechaNacimiento, edad, correo: correoN, whatsapp, telefonoAlterno: alterno, acudiente,
-      grado: d.grado, anioEgreso, promedio, institucion: limpiarEspacios(d.institucion), internet: d.internet === "si",
-      computadora: d.computadora, autonomia: d.autonomia, horas: d.horas,
-      ocupacion, ocupacionOtra: opcional(d.ocupacion.includes("otro") && ve("ocupacionOtra"), d.ocupacionOtra),
-      emprendimiento: d.emprendimiento, laboral, otrasPostulaciones: d.otrasPostulaciones,
+      grado, anioEgreso, promedio, institucion, internet: internet === undefined ? undefined : internet === "si",
+      computadora, autonomia, horas, ocupacion, ocupacionOtra, emprendimiento, laboral, otrasPostulaciones,
       aplicoAntes: aplicoAntes === undefined ? undefined : aplicoAntes === "si",
       seleccionadoAntes: seleccionadoAntes === undefined ? undefined : seleccionadoAntes === "si",
-      genero: d.genero, poblaciones, poblacionOtra: opcional(d.poblaciones.includes("otra"), d.poblacionOtra),
-      ingresos: d.ingresos, talla, vivienda, estrato, nucleo, elementos, servicios, conocimiento, lenguajes, ingles,
-      canal: d.canal, canalOtro: opcional(d.canal === "otro", d.canalOtro), embajador: opcional(d.canal === "embajador" && ve("embajador"), d.embajador),
+      genero, poblaciones, poblacionOtra, ingresos, talla, vivienda, estrato, nucleo, elementos, servicios, conocimiento, lenguajes, ingles,
+      canal, canalOtro, embajador,
+      ...(Object.keys(extra).length ? { extra } : {}),
       aceptaDatos: true, autorizaAcudiente: menor ? true : undefined,
     },
   };

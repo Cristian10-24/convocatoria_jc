@@ -5,10 +5,11 @@ import { LEY_DATOS } from "@/shared/config/legal";
 import { NOMBRE_PAIS, type PaisSlug } from "@/shared/config/paises";
 import { ALERTAS, type CodigoAlerta } from "../config/alertas";
 import { CAMPOS_SENSIBLES, TEXTOS_PANEL } from "../config/panel";
-import { CIUDAD_OTRA, CONFIG_PAISES, DEFINICIONES } from "../config/paises";
+import { CIUDAD_OTRA, CONFIG_PAISES } from "../config/paises";
 import { PASOS, PREGUNTAS, type IdCampo } from "../config/preguntas";
 import { txt } from "../config/textos";
-import { aBorrador, textoRespuesta } from "../mostrar";
+import { DEL_CODIGO, type Formularios } from "../formulario/versiones";
+import { aBorrador, preguntaDe, textoRespuesta } from "../mostrar";
 import type { Borrador } from "../schema";
 import type { Inscripcion } from "../repository";
 
@@ -32,8 +33,8 @@ export const nombreCompleto = (d: Pick<Inscripcion, "nombres" | "apellidos">): s
 export const textoAlerta = (codigo: string): string => ALERTAS[codigo as CodigoAlerta] ?? codigo;
 
 /** Texto de una respuesta guardada ("" si no respondió). */
-export function valorCampo(doc: Inscripcion, campo: IdCampo, b = aBorrador(doc)): string {
-  const cfg = DEFINICIONES[doc.pais];
+export function valorCampo(doc: Inscripcion, campo: IdCampo, b = aBorrador(doc), formularios = DEL_CODIGO): string {
+  const cfg = formularios.de(doc);
   if (!cfg) return "";
   if (campo === "sede") return nombreSede(doc.pais, doc.sede);
   return textoRespuesta(cfg, campo, b);
@@ -49,7 +50,8 @@ const OMITIR_DETALLE = new Set<IdCampo>(["aceptaDatos", "autorizaAcudiente", "ci
 const TITULOS_DETALLE: Record<string, string> = { ubicacion: "Dónde vive", perfil: "Sobre la persona", cierre: "Difusión" };
 
 /** Detalle agrupado por los pasos del formulario. Sin permiso, los datos sensibles se reemplazan por un aviso. */
-export function seccionesDetalle(doc: Inscripcion, verSensibles: boolean): SeccionDetalle[] {
+export function seccionesDetalle(doc: Inscripcion, verSensibles: boolean, formularios = DEL_CODIGO): SeccionDetalle[] {
+  const def = formularios.de(doc);
   const b = aBorrador(doc);
   const secciones: SeccionDetalle[] = [];
   for (const paso of PASOS) {
@@ -63,8 +65,19 @@ export function seccionesDetalle(doc: Inscripcion, verSensibles: boolean): Secci
         filas.push({ etiqueta: etiquetaPregunta(campo), valor: TEXTOS_PANEL.sensibleOculto, reservado: true });
         continue;
       }
-      const valor = campo === "ciudad" ? nombreCiudad(doc) : valorCampo(doc, campo, b);
+      const valor = campo === "ciudad" ? nombreCiudad(doc) : valorCampo(doc, campo, b, formularios);
       if (valor) filas.push({ etiqueta: etiquetaPregunta(campo), valor });
+    }
+    // Las que se agregaron desde el panel, en el paso donde se respondieron.
+    for (const id of def.pasos.find((p) => p.id === paso.id)?.campos ?? []) {
+      const extra = def.extras?.[id];
+      if (!extra) continue;
+      const { etiqueta } = preguntaDe(def, id);
+      if (extra.sensible && !verSensibles) filas.push({ etiqueta, valor: TEXTOS_PANEL.sensibleOculto, reservado: true });
+      else {
+        const valor = textoRespuesta(def, id, b);
+        if (valor) filas.push({ etiqueta, valor });
+      }
     }
     if (paso.id === "personales") filas.push({ etiqueta: "Edad al inscribirse", valor: `${doc.edad} años` });
     if (filas.length) secciones.push({ titulo: TITULOS_DETALLE[paso.id] ?? txt(paso.titulo, "tu"), filas });
@@ -109,10 +122,10 @@ export function filasConsentimiento(doc: Inscripcion): FilaConsentimiento[] {
 export type ValorCelda = string | number | Date;
 export type Columna = { titulo: string; ancho?: number; valor: (doc: Inscripcion) => ValorCelda };
 
-const pregunta = (campo: IdCampo, ancho = 22): Columna => ({ titulo: etiquetaPregunta(campo), ancho, valor: (d) => valorCampo(d, campo) });
-
 /** Columnas de la exportación. Sin permiso para datos sensibles, esas columnas no existen (no van vacías). */
-export function columnasExportacion(verSensibles: boolean): Columna[] {
+export function columnasExportacion(verSensibles: boolean, formularios: Formularios = DEL_CODIGO): Columna[] {
+  const valorDe = (d: Inscripcion, campo: IdCampo) => valorCampo(d, campo, undefined, formularios);
+  const pregunta = (campo: IdCampo, ancho = 22): Columna => ({ titulo: etiquetaPregunta(campo), ancho, valor: (d) => valorDe(d, campo) });
   const columnas: Columna[] = [
     { titulo: "Número de inscripción", ancho: 22, valor: (d) => d.radicado },
     { titulo: "Fecha de inscripción", ancho: 20, valor: (d) => d.creadoEn },
@@ -134,7 +147,7 @@ export function columnasExportacion(verSensibles: boolean): Columna[] {
     { titulo: "Acudiente: nombre", ancho: 24, valor: (d) => (d.acudiente ? `${d.acudiente.nombres} ${d.acudiente.apellidos}` : "") },
     { titulo: "Acudiente: correo", ancho: 26, valor: (d) => d.acudiente?.correo ?? "" },
     { titulo: "Acudiente: teléfono", ancho: 16, valor: (d) => d.acudiente?.telefono ?? "" },
-    { titulo: "Acudiente: relación", ancho: 14, valor: (d) => valorCampo(d, "acudienteRelacion") },
+    { titulo: "Acudiente: relación", ancho: 14, valor: (d) => valorDe(d, "acudienteRelacion") },
     pregunta("grado", 16),
     { titulo: etiquetaPregunta("anioEgreso"), ancho: 10, valor: (d) => d.anioEgreso ?? "" },
     { titulo: etiquetaPregunta("promedio"), ancho: 10, valor: (d) => d.promedio ?? "" },
@@ -155,6 +168,7 @@ export function columnasExportacion(verSensibles: boolean): Columna[] {
     pregunta("canal", 26),
     { titulo: "Canal (otro)", ancho: 18, valor: (d) => d.canalOtro ?? "" },
     { titulo: "Embajador", ancho: 22, valor: (d) => d.embajador ?? "" },
+    ...formularios.extras.filter((q) => verSensibles || !q.sensible).map((q): Columna => ({ titulo: q.texto, ancho: 26, valor: (d) => (typeof d.extra?.[q.id] === "number" ? (d.extra[q.id] as number) : textoRespuesta(formularios.de(d), q.id, aBorrador(d))) })),
     { titulo: "Alertas", ancho: 40, valor: (d) => d.alertas.map((a) => a.motivo).join(" · ") },
     { titulo: "utm_source", ancho: 14, valor: (d) => d.origen?.utm_source ?? "" },
     { titulo: "utm_medium", ancho: 14, valor: (d) => d.origen?.utm_medium ?? "" },
@@ -165,8 +179,8 @@ export function columnasExportacion(verSensibles: boolean): Columna[] {
 }
 
 /** Etiqueta de una opción de una pregunta (para las gráficas). `pais` hace falta para sedes y grados. */
-export function etiquetaOpcion(campo: IdCampo, id: string, pais: PaisSlug = "col"): string {
-  const cfg = DEFINICIONES[pais];
+export function etiquetaOpcion(campo: IdCampo, id: string, pais: PaisSlug = "col", formularios = DEL_CODIGO): string {
+  const cfg = formularios.actual(pais);
   if (campo === "sede") return nombreSede(pais, id);
   const valor = ["internet", "aplicoAntes", "seleccionadoAntes"].includes(campo) ? id === "true" : id;
   const texto = textoRespuesta(cfg, campo, { [campo]: valor } as Borrador);

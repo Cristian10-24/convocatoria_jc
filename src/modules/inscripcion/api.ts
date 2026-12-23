@@ -26,6 +26,8 @@ export const SobreEnvio = z.object({
   borrador: z.uuid().optional(),
   // Pase firmado por el servidor al empezar: solo se mira en la prórroga del cierre (ver plazo.ts).
   pase: z.string().max(400).optional(),
+  // Versión del formulario que tenía a la vista (sin ella, la original): se valida con esa y no con la que se publicó después.
+  formulario: z.number().int().min(1).optional(),
   origen: z.object({ utm_source: utm, utm_medium: utm, utm_campaign: utm, utm_content: utm, utm_term: utm, utm_id: utm, fbclid: z.string().max(300).optional(), origen: z.string().max(40).optional(), ubicacion: z.string().max(40).optional() }).optional(),
 });
 export type SobreEnvio = z.infer<typeof SobreEnvio>;

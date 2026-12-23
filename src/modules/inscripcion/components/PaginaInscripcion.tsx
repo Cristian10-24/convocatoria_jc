@@ -15,7 +15,7 @@ import ProveedorMovimiento from "@/shared/ui/ProveedorMovimiento";
 import BotonPreferencias from "@/shared/medicion/BotonPreferencias";
 import { IU } from "../config/interfaz";
 import { plantilla, txt } from "../config/textos";
-import { cargarDefinicion } from "../paises/cargar";
+import { definicionDePagina } from "../formulario/almacen";
 import { Cerradas } from "./Formulario";
 import FormularioCliente from "./FormularioCliente";
 import { Bienvenida } from "./PasoInicio";
@@ -65,7 +65,7 @@ export default async function PaginaInscripcion({ pais, config = leerConfigEntor
   if (estado === "mantenimiento") return <>{alDia}<PantallaSistema tipo="mantenimiento" pais={NOMBRE_PAIS[pais]} inicio={rutaLanding} /></>;
 
   // Si la definición de este país no carga, solo este país muestra el aviso (ya quedó en el log).
-  const def = await cargarDefinicion(pais);
+  const def = await definicionDePagina(pais);
   if (!def) return <PantallaSistema tipo="error" pais={NOMBRE_PAIS[pais]} inicio={rutaLanding} />;
 
   // En la prórroga del cierre también va el formulario: el servidor le dice a cada persona si todavía puede enviar.

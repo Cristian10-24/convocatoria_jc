@@ -22,6 +22,8 @@ export type Simulacion = {
   preguntas: Pregunta[];
   /** Con qué inscripciones se calculó: si cambia, la simulación quedó vieja. */
   huella: string;
+  /** Primer día de la fase cuando se calculó (decide la edad). Las primeras simulaciones no lo guardaban: era el 16 feb 2027. */
+  inicio?: string;
   por: string;
   en: Date;
   /** «col|bogota» → cuántas personas y cuántas pasan. */

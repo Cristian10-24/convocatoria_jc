@@ -10,6 +10,8 @@ import { ZONA_VARIOS_PAISES, ZONAS } from "../config/panel";
 import { DEFINICIONES } from "../config/paises";
 import { txt } from "../config/textos";
 import { IU } from "../config/interfaz";
+import { leerFormularios } from "../formulario/leer";
+import type { Formularios } from "../formulario/versiones";
 import { preguntaDe } from "../mostrar";
 import { coleccionSeguimiento, type SesionSeguimiento } from "../seguimiento/repository";
 import type { AlcancePanel } from "./filtros";
@@ -75,9 +77,8 @@ export function pasosDe(paises: PaisSlug[]): { id: string; nombre: string }[] {
 }
 
 /** Nombre legible de un campo (la etiqueta de la pregunta del primer país consultado), o el id. */
-function nombreCampo(paises: PaisSlug[], campo: string): string {
-  const def = DEFINICIONES[paises[0] ?? "uy"];
-  return preguntaDe(def, campo).etiqueta;
+function nombreCampo(paises: PaisSlug[], campo: string, formularios: Formularios): string {
+  return formularios.extras.find((q) => q.id === campo)?.texto ?? preguntaDe(DEFINICIONES[paises[0] ?? "uy"], campo).etiqueta;
 }
 
 export function filtroEmbudo(alcance: AlcancePanel, f: FiltrosEmbudo): { filtro: Filter<SesionSeguimiento>; paises: PaisSlug[] } {
@@ -133,6 +134,7 @@ export async function embudo(alcance: AlcancePanel, f: FiltrosEmbudo): Promise<E
     .toArray();
   const campanas = (await col.distinct("utm.campaign", { convocatoria: entorno().CONVOCATORIA_ID, pais: { $in: paises } })).filter((c): c is string => typeof c === "string").sort();
 
+  const formularios = await leerFormularios();
   const t = r?.totales[0] ?? { abrieron: 0, iniciadas: 0, finalizadas: 0 };
   const mapa = (xs: Fila[] = []) => new Map(xs.map((x) => [x._id, x.n]));
   const vistos = mapa(r?.vistos);
@@ -156,7 +158,7 @@ export async function embudo(alcance: AlcancePanel, f: FiltrosEmbudo): Promise<E
     finalizadas: t.finalizadas,
     conversion: pct(t.finalizadas, t.abrieron),
     pasos,
-    errores: (r?.errores ?? []).map((e) => ({ paso: e._id.paso, pasoNombre: nombrePaso.get(e._id.paso) ?? e._id.paso, campo: e._id.campo, campoNombre: nombreCampo(conDatos.length ? conDatos : paises, e._id.campo), veces: e.n })),
+    errores: (r?.errores ?? []).map((e) => ({ paso: e._id.paso, pasoNombre: nombrePaso.get(e._id.paso) ?? e._id.paso, campo: e._id.campo, campoNombre: nombreCampo(conDatos.length ? conDatos : paises, e._id.campo, formularios), veces: e.n })),
     campanas,
   };
 }

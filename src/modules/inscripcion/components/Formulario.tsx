@@ -34,9 +34,10 @@ import { listaPasos, muestraAvisoDatos, pasoParaRetomar } from "../retomar";
 import { IU } from "../config/interfaz";
 import { plantilla, txt } from "../config/textos";
 import type { DefinicionPais, TextoTrato } from "../config/tipos";
-import { opcionesDe, preguntaDe, textoRespuesta } from "../mostrar";
+import { preguntaDe, textoRespuesta } from "../mostrar";
+import { esOpcional, opcionesDe } from "../opciones";
 import {
-  camposVisibles, documentoAlEscribir, edadDe, erroresDelPaso, esMenor, primerPasoConErrores, revisarBorrador, sedeDeCiudad,
+  camposVisibles, documentoAlEscribir, edadDe, erroresDelPaso, esMenor, MAX_TEXTO_EXTRA, primerPasoConErrores, revisarBorrador, sedeDeCiudad,
   type Borrador, type Errores,
 } from "../schema";
 import BotonPreferencias from "@/shared/medicion/BotonPreferencias";
@@ -78,6 +79,9 @@ const MAXIMO: Record<string, number> = { direccion: 160, nombres: 80, apellidos:
 
 /** ¿Hay algo escrito? (un formulario vacío no se guarda: al volver no habría nada que retomar). */
 const hayAlgo = (d: Borrador) => Object.values(d as Record<string, unknown>).some((v) => (Array.isArray(v) ? v.length > 0 : v !== undefined && v !== "" && v !== false));
+
+/** Preguntas agregadas en el panel que, como los demás datos sociodemográficos, no se guardan en el dispositivo. */
+const extrasSensibles = (def: DefinicionPais) => Object.entries(def.extras ?? {}).filter(([, q]) => q.sensible).map(([id]) => id);
 
 /** Al abrir: ¿hay avance en el dispositivo y se retoma solo (misma pestaña o ?continuar=1) o se pregunta? */
 function arrancar(pais: DefinicionPais["pais"]): { local: Avance | null; restaurar: boolean; preguntar: boolean } {
@@ -314,7 +318,7 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
   useEffect(() => {
     guardarAhora.current = () => {
       if (pantalla !== "formulario" || pregunta || !hayAlgo(datos)) return;
-      guardarAvance(pais, { id: idBorrador, datos, paso: pasoId });
+      guardarAvance(pais, { id: idBorrador, datos, paso: pasoId, sensibles: extrasSensibles(def) });
       marcarEnUso(pais, idBorrador);
       marcarRetorno(window.location.pathname);
     };
@@ -377,7 +381,7 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
   }, [errores, paso, reducir]);
 
   const cambiar = (campo: string, valor: string | string[] | boolean, mas: Borrador = {}) => {
-    setDatos((d) => ({ ...d, [campo]: valor, ...mas }) as Borrador);
+    setDatos((d) => (def.extras?.[campo] ? { ...d, extra: { ...d.extra, [campo]: valor } } : { ...d, [campo]: valor, ...mas }) as Borrador);
     // Se borra el error de cada dato que cambió (también los que cambian juntos, como sede y ciudad).
     const tocados = [campo, ...Object.keys(mas)];
     setErrores((e) => {
@@ -463,7 +467,7 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
     }
     // La decisión del banner de cookies viaja con el envío: sin "aceptado", el servidor no avisa a Meta.
     const consentimiento = (window as { __jcConsentimiento?: { analitica: boolean; publicidad: boolean } | null }).__jcConsentimiento ?? undefined;
-    const sobre: SobreEnvio = { pais, datos, [CAMPO_TRAMPA]: trampa, iniciadoEn, turnstile: token ?? undefined, idempotencia, origen, consentimiento, sesion, borrador: idBorrador, pase: leerPase(pais) };
+    const sobre: SobreEnvio = { pais, datos, [CAMPO_TRAMPA]: trampa, iniciadoEn, turnstile: token ?? undefined, idempotencia, origen, consentimiento, sesion, borrador: idBorrador, pase: leerPase(pais), formulario: def.version };
     try {
       const res = await fetch(RUTA_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sobre), signal: AbortSignal.timeout(25_000) });
       const cuerpo = (await res.json().catch(() => ({ error: "interno" }))) as RespuestaExito & RespuestaError;
@@ -527,16 +531,16 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
   };
 
   // ---------- Cada campo ----------
-  const valor = (c: string) => ((datos as Record<string, unknown>)[c] as string | undefined) ?? "";
-  const lista = (c: string) => ((datos as Record<string, unknown>)[c] as string[] | undefined) ?? [];
+  const respuesta = (c: string) => (def.extras?.[c] ? datos.extra?.[c] : (datos as Record<string, unknown>)[c]);
+  const valor = (c: string) => (respuesta(c) as string | undefined) ?? "";
+  const lista = (c: string) => (respuesta(c) as string[] | undefined) ?? [];
   const prefijo = `+${TELEFONOS[cfg.telefono].indicativo}`;
-  const opcionalDe = (c: string) => c === "laboral" || c === "lenguajes" || (c === "talla" && !def.reglas.tallaObligatoria);
   const envolver = (c: string, nodo: ReactNode) => <div key={c} data-campo={c}>{nodo}</div>;
 
   const campo = (c: string): ReactNode => {
     if (!visibles.has(c)) return null;
     const p = preguntaDe(def, c);
-    const comun = { id: `f-${c}`, etiqueta: p.etiqueta, ayuda: p.ayuda, error: errores[c], opcional: opcionalDe(c) };
+    const comun = { id: `f-${c}`, etiqueta: p.etiqueta, ayuda: p.ayuda, error: errores[c], opcional: esOpcional(def, c) };
     const texto = (extra: Partial<Parameters<typeof CampoTexto>[0]> = {}) =>
       envolver(c, <CampoTexto {...comun} name={c} value={valor(c)} onChange={(e) => cambiar(c, e.target.value)} placeholder={p.placeholder} autoComplete={AUTOCOMPLETAR[c] ?? "off"} maxLength={MAXIMO[c] ?? 80} {...extra} />);
     const telefono = () =>
@@ -559,13 +563,20 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
       return texto({ ayuda: tipo?.ayuda ?? p.ayuda, inputMode: tipo && tipo.regla.formato !== "numerico" ? "text" : "numeric", maxLength: tipo?.regla.max ?? 20, onChange: (e) => cambiar(c, documentoAlEscribir(tipo?.regla, e.target.value)) });
     }
     if (c === "anioEgreso") return texto({ inputMode: "numeric", placeholder: `Por ejemplo: ${Number(hoy.slice(0, 4)) - 1}` });
-    if (c === "promedio") return texto({ inputMode: "decimal", ayuda: plantilla(IU.escala, cfg.escalaNotas) });
+    if (c === "promedio") return texto({ inputMode: "decimal", ayuda: [p.ayuda, plantilla(IU.escala, cfg.escalaNotas)].filter(Boolean).join(" ") });
+    const extra = def.extras?.[c];
+    if (extra?.tipo === "fecha") return envolver(c, <Fecha {...comun} general valor={valor(c)} hoy={hoy} alCambiar={(v) => cambiar(c, v)} />);
+    if (extra?.tipo === "numero") return texto({ inputMode: "decimal", maxLength: 12, ayuda: [p.ayuda, extra.limites && plantilla(IU.escala, extra.limites)].filter(Boolean).join(" ") || undefined });
+    if (extra?.tipo === "texto") return texto({ maxLength: MAX_TEXTO_EXTRA });
 
-    const opciones = opcionesDe(def, c);
-    if (opciones && FORMA[c]) {
+    // Una opción retirada solo sigue a la vista de quien ya la había elegido.
+    const elegidas = VARIAS.has(c) || extra?.tipo === "varias" ? lista(c) : [valor(c)];
+    const vigentes = opcionesDe(def, c);
+    const opciones = vigentes && [...vigentes, ...(def.retiradas?.[c] ?? []).filter((o) => elegidas.includes(o.id))];
+    if (opciones && (FORMA[c] || extra)) {
       // Una sola respuesta que se guarda como lista (población en los países donde es única).
       const unicaEnLista = c === "poblaciones" && def.reglas.poblacionUnica;
-      const varias = VARIAS.has(c) && !unicaEnLista;
+      const varias = (VARIAS.has(c) || extra?.tipo === "varias") && !unicaEnLista;
       const alCambiar = (v: string, marcado: boolean) => {
         if (unicaEnLista) return cambiar(c, [v]);
         if (!varias) return cambiar(c, v);
@@ -575,8 +586,8 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
         cambiar(c, siguienteLista);
       };
       return envolver(c, (
-        <GrupoOpciones {...comun} opciones={opciones.map((o) => ({ valor: o.id, etiqueta: t(o.etiqueta) }))} tipo={varias ? "varias" : "una"} forma={FORMA[c]}
-          valor={VARIAS.has(c) ? lista(c) : valor(c)} alCambiar={alCambiar} />
+        <GrupoOpciones {...comun} opciones={opciones.map((o) => ({ valor: o.id, etiqueta: t(o.etiqueta) }))} tipo={varias ? "varias" : "una"} forma={FORMA[c] ?? "lista"}
+          valor={VARIAS.has(c) || varias ? lista(c) : valor(c)} alCambiar={alCambiar} />
       ));
     }
     return texto();
@@ -849,7 +860,7 @@ export default function Formulario({ def, anio, claveTurnstile, rutaLanding, pai
 const CASILLA = { privacidad: "aceptaPrivacidad", datos: "autorizaDatos", acudiente: "autorizaAcudiente" } as const;
 
 /** Fecha de nacimiento con tres listas (día, mes y año): más fácil que un calendario para elegir un año lejano. */
-function Fecha({ id, etiqueta, valor, error, hoy, nota, alCambiar }: { id: string; etiqueta: string; valor: string; error?: string; hoy: string; nota?: string; alCambiar: (iso: string) => void }) {
+function Fecha({ id, etiqueta, ayuda, opcional, valor, error, hoy, nota, general, alCambiar }: { id: string; etiqueta: string; ayuda?: string; opcional?: boolean; valor: string; error?: string; hoy: string; nota?: string; /** No es la de nacimiento. */ general?: boolean; alCambiar: (iso: string) => void }) {
   const [partes, setPartes] = useState<[string, string, string]>(() => { const p = valor.split("-"); return p.length === 3 ? [p[0]!, p[1]!, p[2]!] : ["", "", ""]; });
   const anioHoy = Number(hoy.slice(0, 4));
   const poner = (k: 0 | 1 | 2, v: string) => {
@@ -859,19 +870,22 @@ function Fecha({ id, etiqueta, valor, error, hoy, nota, alCambiar }: { id: strin
     alCambiar(n[0] && n[1] && n[2] ? n.join("-") : "");
   };
   const clase = error ? "input is-error" : "input";
+  const anios = general ? Array.from({ length: 86 }, (_, k) => anioHoy + 5 - k) : Array.from({ length: 40 }, (_, k) => anioHoy - 10 - k);
+  const auto = (parte: string) => (general ? "off" : `bday-${parte}`);
   const dos = (n: number) => String(n).padStart(2, "0");
   return (
-    <fieldset className="campo" aria-describedby={error ? `${id}-error` : undefined}>
-      <legend className="lbl">{etiqueta}</legend>
+    <fieldset className="campo" aria-describedby={[ayuda && `${id}-ayuda`, error && `${id}-error`].filter(Boolean).join(" ") || undefined}>
+      <legend className="lbl">{etiqueta}{opcional ? <span className="opcional"> (opcional)</span> : null}</legend>
+      {ayuda ? <span id={`${id}-ayuda`} className="ayuda" style={{ marginTop: -4 }}>{ayuda}</span> : null}
       <div className="fecha">
-        <select className={clase} aria-label={IU.dia} autoComplete="bday-day" value={partes[2]} onChange={(e) => poner(2, e.target.value)}>
+        <select className={clase} aria-label={IU.dia} autoComplete={auto("day")} value={partes[2]} onChange={(e) => poner(2, e.target.value)}>
           <option value="">{IU.dia}</option>{Array.from({ length: 31 }, (_, k) => <option key={k} value={dos(k + 1)}>{k + 1}</option>)}
         </select>
-        <select className={clase} aria-label={IU.mes} autoComplete="bday-month" value={partes[1]} onChange={(e) => poner(1, e.target.value)}>
+        <select className={clase} aria-label={IU.mes} autoComplete={auto("month")} value={partes[1]} onChange={(e) => poner(1, e.target.value)}>
           <option value="">{IU.mes}</option>{IU.meses.map((mes, k) => <option key={mes} value={dos(k + 1)}>{mes}</option>)}
         </select>
-        <select className={clase} aria-label={IU.anio} autoComplete="bday-year" value={partes[0]} onChange={(e) => poner(0, e.target.value)}>
-          <option value="">{IU.anio}</option>{Array.from({ length: 40 }, (_, k) => anioHoy - 10 - k).map((a) => <option key={a} value={a}>{a}</option>)}
+        <select className={clase} aria-label={IU.anio} autoComplete={auto("year")} value={partes[0]} onChange={(e) => poner(0, e.target.value)}>
+          <option value="">{IU.anio}</option>{anios.map((a) => <option key={a} value={a}>{a}</option>)}
         </select>
       </div>
       {nota && !error ? <span className="nota" role="status"><Icono nombre="info" />{nota}</span> : null}

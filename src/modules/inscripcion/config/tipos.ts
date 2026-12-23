@@ -92,6 +92,13 @@ export type LegalPais = {
   consentimientos: TextoConsentimiento[];
 };
 
+/** Cuándo se muestra una pregunta. Las de siempre traen la suya en schema.ts (`camposVisibles`). */
+export type Condicion = "siempre" | "menor" | { campo: string; opcion: string };
+
+export type TipoExtra = "texto" | "numero" | "fecha" | "una" | "varias";
+/** Pregunta que no existe en el código: se creó en el panel. La respuesta se guarda en `extra`. */
+export type PreguntaExtra = { tipo: TipoExtra; etiqueta: TextoTrato; ayuda?: TextoTrato; opciones?: Opcion[]; limites?: { min: number; max: number }; /** Va en los datos sociodemográficos. */ sensible?: boolean };
+
 /** Paso con sus campos. Los ids de campo son los de PREGUNTAS (config/preguntas.ts). */
 export type PasoDef = { id: IdPaso; titulo: TextoTrato; corto: TextoTrato; descripcion?: TextoTrato; campos: string[] };
 
@@ -108,6 +115,16 @@ export type DefinicionPais = {
   /** Etiqueta o ayuda propias del país para una pregunta (el resto sale de config/preguntas.ts). */
   etiquetas?: Record<string, { etiqueta?: TextoTrato; ayuda?: TextoTrato }>;
   legal: LegalPais;
+  /** Lo publicado desde «Formulario» del panel (formulario/aplicar.ts). Sin nada publicado, estos campos no existen. */
+  version?: number;
+  /** Opciones cambiadas en el panel: ganan a las de `opciones` y a las comunes. */
+  listas?: Record<string, Opcion[]>;
+  /** Opciones que ya no se ofrecen. Quien las eligió antes conserva su respuesta. */
+  retiradas?: Record<string, Opcion[]>;
+  obligatoria?: Record<string, boolean>;
+  condiciones?: Record<string, Condicion>;
+  /** Preguntas agregadas en el panel, por id. Su lugar está en `pasos`. */
+  extras?: Record<string, PreguntaExtra>;
   /** Paso 1 con bienvenida, foto y ciudades destacadas (solo presentación: no cambia datos ni validaciones). */
   inicio?: InicioPais;
 };

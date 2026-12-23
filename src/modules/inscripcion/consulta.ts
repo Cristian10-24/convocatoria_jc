@@ -17,6 +17,7 @@ import { consumir } from "@/shared/security/rateLimit";
 import { MINUTOS_CONSULTA, PAGINA_CONSULTA, type CuerpoYaInscrita, type VistaInscripcion } from "./api";
 import { correoConsulta } from "./config/correoConsulta";
 import { txt } from "./config/textos";
+import { definicionEnVersion } from "./formulario/almacen";
 import { aBorrador, preguntaDe, textoRespuesta } from "./mostrar";
 import { cargarDefinicion } from "./paises/cargar";
 import * as repo from "./repository";
@@ -71,8 +72,9 @@ export async function verInscripcion(token: string, ahora = Date.now()): Promise
   const id = verificarEnlace(token, CONSULTA, ahora);
   if (!id || !ObjectId.isValid(id)) return null;
   const doc = await (await repo.coleccion()).findOne({ _id: new ObjectId(id) });
-  const def = doc && (await cargarDefinicion(doc.pais));
-  if (!doc || !def) return null;
+  const original = doc && (await cargarDefinicion(doc.pais));
+  if (!doc || !original) return null;
+  const def = await definicionEnVersion(original, doc.formulario);
   const datos = aBorrador(doc);
   return {
     radicado: doc.radicado,

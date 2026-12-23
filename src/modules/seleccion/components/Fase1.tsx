@@ -5,7 +5,7 @@ import Link from "next/link";
 import { aLocal, diaDe, fechaHora, listaPaises } from "@/shared/config/calendario";
 import MenuExportar from "@/shared/ui/panel/MenuExportar";
 import type { Alcance } from "../tipos";
-import { INICIO_FASE1, PASOS_FASE1 } from "../fase1/config";
+import { PASOS_FASE1 } from "../fase1/config";
 import { textoQuienesPasan } from "../fase1/criterios";
 import { aQueryFase1, type FiltrosFase1 } from "../fase1/filtros";
 import { contarDecisiones, listarResultado, resumir, verFase1, type Fuentes, type VistaFase1 } from "../fase1/service";
@@ -32,7 +32,7 @@ export default async function Fase1({ fuentes, alcance, filtros, gestiona, expor
   return (
     <>
       <div className="t-cab">
-        <div><h1>Fase 1</h1><p>Filtro y puntaje. Empieza el {diaDe(INICIO_FASE1)}.</p></div>
+        <div><h1>Fase 1</h1><p>Filtro y puntaje. Empieza el {diaDe(vista.inicio)}.</p></div>
         <div className="se-acciones">
           {paso === 3 && exporta && resultado?.resumen.total ? <MenuExportar excel={exportar("xlsx")} csv={exportar("csv")} /> : null}
           {puede && paso === 1 ? <Simular revision={vista.revision} bloqueado={sinActivos} principal /> : null}
@@ -78,7 +78,7 @@ function Avisos({ vista: v, gestiona }: { vista: VistaFase1; gestiona: boolean }
         <div className="aviso-err" role="alert"><TriangleAlert /><span><b>La confirmación quedó a medias.</b> Los criterios ya están bloqueados, pero falta pasar personas a la fase 2. Entra a Resultado y toca «Terminar de confirmar».</span></div>
       ) : null}
       {v.viejo ? (
-        <div className="d-alerta" role="note"><TriangleAlert /><div><b>{v.viejo === "criterios" ? "Cambiaron los criterios después de simular" : "Hay inscripciones nuevas o cambios en las repetidas desde la última simulación"}</b>
+        <div className="d-alerta" role="note"><TriangleAlert /><div><b>{v.viejo === "criterios" ? "Cambiaron los criterios después de simular" : v.viejo === "fecha" ? "Cambió la fecha en que empieza la fase, y la edad se cuenta a ese día" : "Hay inscripciones nuevas o cambios en las repetidas desde la última simulación"}</b>
           <p className="se-p">Lo que ves salió de la versión {v.versionSimulada}{v.viejo === "criterios" ? ` y ahora va la ${v.version}` : ""}. Simula otra vez para actualizarlo.</p></div></div>
       ) : null}
       {v.abiertos.length ? (

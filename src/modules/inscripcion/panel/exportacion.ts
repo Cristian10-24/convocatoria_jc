@@ -5,12 +5,13 @@ import "server-only";
 import ExcelJS from "exceljs";
 import { NOMBRE_PAIS } from "@/shared/config/paises";
 import { celdaCsv, celdaSegura } from "@/shared/security/exportacion";
+import type { Formularios } from "../formulario/versiones";
 import type { Inscripcion } from "../repository";
 import { columnasExportacion, nombreCiudad, nombreSede, textoAlerta, type ValorCelda } from "./presentacion";
 
 /** CSV con separador ";" (el que espera Excel en español) y BOM para que abra bien las tildes. */
-export function generarCsv(docs: Inscripcion[], verSensibles: boolean): string {
-  const columnas = columnasExportacion(verSensibles);
+export function generarCsv(docs: Inscripcion[], verSensibles: boolean, formularios?: Formularios): string {
+  const columnas = columnasExportacion(verSensibles, formularios);
   const sep = ";";
   const lineas = [columnas.map((c) => celdaCsv(c.titulo, sep)).join(sep)];
   for (const d of docs) lineas.push(columnas.map((c) => celdaCsv(c.valor(d), sep)).join(sep));
@@ -27,14 +28,14 @@ function conteo<T>(docs: T[], clave: (d: T) => string): [string, number][] {
 
 export async function generarXlsx(
   docs: Inscripcion[],
-  opciones: { verSensibles: boolean; generadoPor: string; filtros: string; ahora?: Date },
+  opciones: { verSensibles: boolean; generadoPor: string; filtros: string; formularios?: Formularios; ahora?: Date },
 ): Promise<Buffer> {
   const libro = new ExcelJS.Workbook();
   libro.creator = "Convocatoria Jóvenes creaTIvos";
   libro.created = opciones.ahora ?? new Date();
 
   const hoja = libro.addWorksheet("Inscritos", { views: [{ state: "frozen", ySplit: 1 }] });
-  const columnas = columnasExportacion(opciones.verSensibles);
+  const columnas = columnasExportacion(opciones.verSensibles, opciones.formularios);
   hoja.columns = columnas.map((c, i) => ({ header: c.titulo, key: `c${i}`, width: c.ancho ?? 20 }));
   hoja.getRow(1).font = { bold: true };
   for (const d of docs) hoja.addRow(columnas.map((c) => seguro(c.valor(d))));

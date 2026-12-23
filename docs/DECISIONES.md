@@ -258,17 +258,44 @@ La rama sale de `feature/meta-y-velocidad` (no estaba en main) para no perder la
 80. **Los criterios salen de las preguntas del formulario, y la app empieza sin ninguno** (`fase1/criterios.ts`). No se ofrecen los datos
     sociodemográficos (sus puntos van en la selección final), «conocimiento» (el formulario promete que no descarta) ni las preguntas
     que solo ve una parte de la gente. Quien no respondió, o es de un país que no hace la pregunta, no cumple, y el motivo lo dice.
-    La nota se lleva a una escala de 0 a 100 con `escalaNotas`. La edad se cuenta al 16 de febrero de 2027 (`INICIO_FASE1`) hasta que
-    exista la pantalla de fechas de las fases.
+    La nota se lleva a una escala de 0 a 100 con `escalaNotas`. La edad se cuenta al primer día de la fase 1, que se pone en
+    «Fases» (decisión 87).
 81. **Simular no cambia a nadie de fase.** Guarda el resultado por persona, el resumen y los criterios con que se calculó; de la
     simulación anterior queda solo el resumen. No evalúa las «Repetidas». Si cambian los criterios, entra una inscripción o se decide un
     duplicado, queda desactualizada y hay que repetirla. El número por ciudad es un estimado: no deja a nadie por fuera.
 82. **El cambio a mano pide un motivo y no se borra.** Cada uno es un documento nuevo y vale el último; se conserva al simular otra vez.
     El motivo es texto libre y no va a la auditoría.
 83. **Confirmar es definitivo** y exige una simulación al día, las inscripciones cerradas en todos los países (también la prórroga) y tener
-    los cuatro países a cargo, porque decide sobre todos. Primero bloquea la fase y luego escribe `sel_participantes`: si se corta, «Terminar
-    de confirmar» la completa sin duplicar. `revision` impide confirmar algo distinto de lo que se veía. No envía correos.
+    los cuatro países a cargo, porque decide sobre todos. Un país pausado, programado o en prórroga cuenta como abierto. Solo queda
+    por fuera de esa cuenta uno en «Muy pronto», sin fecha de apertura y sin inscripciones. Primero bloquea la fase y luego escribe
+    `sel_participantes`: si se corta, «Terminar de confirmar» la completa sin duplicar. `revision` impide confirmar algo distinto de lo
+    que se veía. No envía correos.
 84. **Administración y Coordinación arman criterios, simulan y cambian decisiones; Consulta solo mira.** Coordinación ve cifras y personas de
     sus países, pero los criterios son los mismos para todos. Solo Administración ve género y poblaciones en el detalle, y exporta.
 85. **Cada color tiene un significado** (Fundación, 22 dic. 2026): verde, cumple o listo; rojo, no cumple, falló o elimina; amarillo
     (`--aviso`), falta algo o hay que revisar; azul, informa; gris, inactivo. El texto siempre lo dice también.
+
+## Fases y formulario desde el panel (rama feature/convocatoria-fases)
+
+86. **Las fases viven en un documento por convocatoria** (`conv_fases`): el cambio y su historial se guardan juntos y `version` evita que dos
+    personas se pisen. Sin documento valen `FASES_INICIALES`. Las reglas son funciones puras (`shared/config/fases.ts`): la pantalla avisa
+    con las mismas que el servidor vuelve a aplicar con su hora. Las fechas son días en hora de Bogotá, iguales para los cuatro países.
+87. **La fase 1 y la 2 siempre existen, activas, con fechas y en ese orden**, porque Selección las usa: la edad se cuenta al primer día de la
+    fase 1, y cambiarlo deja vieja la simulación. Las demás son, por ahora, el calendario del equipo: todavía no tienen pantalla.
+88. **De una fase que ya empezó solo se amplía el cierre** (Fundación, 21 dic. 2026), nunca se acorta. Si se cruza con las siguientes, se
+    pueden correr los mismos días. Las fechas que se cruzan entre fases o con las inscripciones avisan, pero no impiden guardar.
+89. **Del formulario se guardan solo los cambios sobre el del código** (`insc_formulario`, un documento por convocatoria). Sin nada publicado,
+    cada país recibe exactamente su definición de siempre, y una prueba lo comprueba. El borrador nunca llega al público.
+90. **Cada publicación es una versión que no se modifica**, y cada inscripción guarda con cuál se respondió (`formulario`; sin número, la del
+    código). Se valida con la que la persona tenía a la vista, así que publicar no le impide terminar. Quien vuelve a un avance guardado ve la
+    nueva, conserva lo respondido y completa lo que falte. La ficha, «mi inscripción» y la exportación leen cada respuesta con su versión.
+91. **Los ids de preguntas y opciones no cambian ni se reutilizan.** Corregir el texto de una opción conserva su id. La que se quita deja de
+    ofrecerse, pero vale para quien ya la eligió y sigue disponible en los criterios de la fase 1.
+92. **Hay preguntas que solo cambian de texto y ayuda** (identidad, correo, fecha de nacimiento, acudiente), porque el sistema las usa. La
+    ciudad no se edita aquí. No se oculta lo que usa un criterio de la fase 1, ni se elimina o cambia de tipo lo que ya tiene respuestas; se
+    revisa otra vez al publicar. Las preguntas nuevas todavía no se pueden usar como criterio.
+93. **Lo que se agrega en Datos sociodemográficos es un dato sensible**: no se guarda en el dispositivo y solo lo ve quien tiene ese permiso.
+    Las originales sensibles no salen de ese paso y conservan «Prefiero no responder». El texto legal no se edita en el panel: si una pregunta
+    nueva pide un dato distinto de los que la política describe, primero hay que revisar la política.
+94. **Volver en Vercel a una versión anterior a esta ignora lo publicado en «Formulario»** y no muestra las respuestas a preguntas nuevas,
+    aunque quedan guardadas.

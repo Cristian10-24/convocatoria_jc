@@ -5,6 +5,7 @@ import { puede } from "@/modules/auth/permisos";
 import { exigirPagina } from "@/modules/auth/servidor";
 import { correosDeInscripcion } from "@/modules/inscripcion/correo/service";
 import DetalleInscrito from "@/modules/inscripcion/components/panel/DetalleInscrito";
+import { leerFormularios } from "@/modules/inscripcion/formulario/leer";
 import { buscarInscripcion } from "@/modules/inscripcion/panel/consultas";
 import { repetidasEntre } from "@/modules/inscripcion/panel/decisiones";
 
@@ -14,6 +15,6 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const doc = await buscarInscripcion(alcance, (await params).id);
   if (!doc) notFound();
   const id = doc._id.toHexString();
-  const [correos, repetidas] = await Promise.all([correosDeInscripcion(doc._id), repetidasEntre([id])]);
-  return <DetalleInscrito doc={doc} verSensibles={alcance.verSensibles} correos={correos} puedeReenviar={puede(u.rol, "reenviar_correos")} repetida={repetidas.has(id)} />;
+  const [correos, repetidas, formularios] = await Promise.all([correosDeInscripcion(doc._id), repetidasEntre([id]), leerFormularios()]);
+  return <DetalleInscrito doc={doc} verSensibles={alcance.verSensibles} correos={correos} puedeReenviar={puede(u.rol, "reenviar_correos")} repetida={repetidas.has(id)} formularios={formularios} />;
 }

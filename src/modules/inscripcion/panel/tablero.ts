@@ -1,6 +1,7 @@
 // Convierte las cifras crudas del tablero (ids de la base) en series con etiquetas legibles. Función pura.
 import { NOMBRE_PAIS, PAISES, type PaisSlug } from "@/shared/config/paises";
 import type { IdCampo } from "../config/preguntas";
+import { DEL_CODIGO, type Formularios } from "../formulario/versiones";
 import type { Conteo, ConteoPais, Estadisticas } from "./consultas";
 import { etiquetaOpcion, nombreSede, textoAlerta } from "./presentacion";
 
@@ -30,15 +31,13 @@ export type SeriesTablero = {
 };
 
 /** Algunas opciones cambian de id según el país (ocupación, poblaciones...): se busca en el que la tenga. */
-function etiquetaEnAlgunPais(campo: IdCampo, id: string): string {
+function etiquetaEnAlgunPais(campo: IdCampo, id: string, formularios: Formularios): string {
   for (const p of PAISES) {
-    const t = etiquetaOpcion(campo, id, p);
+    const t = etiquetaOpcion(campo, id, p, formularios);
     if (t !== id) return t;
   }
   return id;
 }
-
-const opcion = (campo: IdCampo, datos: Conteo[]): Barra[] => datos.map((d) => ({ etiqueta: etiquetaEnAlgunPais(campo, d.id), n: d.n }));
 
 /** Si se mira más de un país, la etiqueta lleva el país para no confundir sedes o grados con el mismo nombre. */
 function conPais(datos: ConteoPais[], etiqueta: (d: ConteoPais) => string): Barra[] {
@@ -63,7 +62,8 @@ export function serieDiaria(porDia: Conteo[]): Dia[] {
   return salida;
 }
 
-export function seriesTablero(e: Estadisticas): SeriesTablero {
+export function seriesTablero(e: Estadisticas, formularios: Formularios = DEL_CODIGO): SeriesTablero {
+  const opcion = (campo: IdCampo, datos: Conteo[]): Barra[] => datos.map((d) => ({ etiqueta: etiquetaEnAlgunPais(campo, d.id, formularios), n: d.n }));
   return {
     porDia: serieDiaria(e.porDia),
     porPais: e.porPais.map((d) => ({ etiqueta: NOMBRE_PAIS[d.id as PaisSlug] ?? d.id, n: d.n })),
@@ -72,7 +72,7 @@ export function seriesTablero(e: Estadisticas): SeriesTablero {
     porHora: e.porHora,
     edad: e.edad.map((d) => ({ etiqueta: d.id, n: d.n })),
     genero: opcion("genero", e.genero),
-    grado: conPais(e.grado, (d) => etiquetaOpcion("grado", d.id, d.pais)),
+    grado: conPais(e.grado, (d) => etiquetaOpcion("grado", d.id, d.pais, formularios)),
     horas: opcion("horas", e.horas),
     computadora: opcion("computadora", e.computadora),
     internet: opcion("internet", e.internet),

@@ -17,6 +17,11 @@ formulario, ni las rutas de la API, ni los permisos por rol.
 - **Usuarios**: lista simple con «Editar»; crear, cambiar, restablecer contraseña y desactivar pasan en un panel lateral.
 - **Convocatoria › Países y fechas** (`src/modules/paises`, solo Administración): abrir, pausar, cerrar o programar cada país,
   con vista previa, confirmación e historial. Cerrar pide escribir el nombre del país. Reglas en DECISIONES 59 a 64.
+- **Convocatoria › Fases** (`src/modules/fases`, reglas en `shared/config/fases.ts`, solo Administración): fechas, orden, tipo y
+  requisito de cada fase, y ampliar el cierre de una que ya empezó. Reglas en DECISIONES 86 a 88.
+- **Convocatoria › Formulario** (`src/modules/inscripcion/formulario`, solo Administración): preguntas por paso, borrador, vista previa y
+  publicación. `modelo.ts` tiene las reglas (puras), `base.ts` reúne los cuatro países para el panel, `aplicar.ts` arma la definición de un
+  país y `almacen.ts` guarda. Reglas en DECISIONES 89 a 94.
 - **Inscritos › Posibles duplicados** (`panel/revision.ts`, `panel/decisiones.ts`): grupos de inscripciones que comparten datos, comparación y
   decisión. Todos los roles consultan; solo Administración decide. Reglas en DECISIONES 71 a 74.
 - **Piezas comunes** en `src/shared/ui/panel/`: `Cajon` (panel lateral), `Confirmacion`, `BarraFiltros`, `FiltrosUrl`,

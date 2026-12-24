@@ -6,32 +6,24 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import type { ObjectId } from "mongodb";
+import { FASE_1 } from "@/shared/config/fases";
 import { urlSitio } from "@/shared/config/sitio";
-import { notificador, type Correo, type ResultadoEnvio } from "@/shared/notificaciones/notificador";
+import { leerDoc, textoEnUso } from "@/shared/correos/almacen";
+import { ACCESO } from "@/shared/correos/plantillas";
+import { notificador, type ResultadoEnvio } from "@/shared/notificaciones/notificador";
+import { enviarConReintento, hacerTanda, PLAZO_ENVIO_MS, type Tanda } from "@/shared/notificaciones/tanda";
 import { firmarEnlace } from "@/shared/security/firma";
 import { gente, abrirAcceso } from "../accesos/service";
 import { leerImportaciones, vigentes } from "../accesos/repository";
 import { hayClave } from "../cifrado";
 import { estaEnFase } from "../participantes";
 import type { Actor, Alcance, Persona, Personas } from "../tipos";
-import { HORAS_ENLACE, leerPreguntas, PAGINA_FASE2, type Dias, type EstadoCorreo, type Impedimento } from "./config";
-import { correoAcceso } from "./correos";
+import { HORAS_ENLACE, leerPreguntas, PAGINA_FASE2, type EstadoCorreo, type Impedimento } from "./config";
+import { correoAcceso, type MensajeAcceso } from "./correos";
 import { diasFase2, momentoActual } from "./momento";
 import { cerrarCorreo, leerCorreos, tomarCorreo, type CorreoAcceso } from "./repository";
 
-/** Por debajo del límite inicial de Amazon SES fuera de pruebas (14 por segundo), para no chocar con otros correos. */
-const PAUSA_MS = 100;
-const A_LA_VEZ = 10;
-/** La función dura máximo 60 s y cada envío, hasta 18 s con su reintento. */
-const MAX_TANDA_MS = 35_000;
-const FALLOS_SEGUIDOS = 10;
-const PLAZO_MS = 60_000;
-const ESPERA_REINTENTO_MS = 1_500;
-
-let esperar = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-const esperaReal = esperar;
-/** Solo para pruebas. */
-export function usarEsperaEnvio(f?: (ms: number) => Promise<void>): void { esperar = f ?? esperaReal; }
+export { usarEsperaEnvio } from "@/shared/notificaciones/tanda";
 
 // ---------- Enlace a la página ----------
 
@@ -59,15 +51,21 @@ export function estadoCorreo(r: CorreoAcceso | null | undefined, importacion: Ob
 
 // ---------- Enviar ----------
 
-type Opciones = { dias: Dias; lote: string; por: string; soloSiFalta?: boolean; noDespuesDe?: Date };
+/** El texto del panel (Correos › Plantillas) y las fechas de la fase, leídos una vez por envío. */
+export async function mensajeAcceso(): Promise<MensajeAcceso> {
+  const [doc, dias] = await Promise.all([leerDoc(ACCESO), diasFase2()]);
+  return { dias, texto: textoEnUso(doc, ACCESO, { id: FASE_1, nombre: "" }) };
+}
+
+type Opciones = { mensaje: MensajeAcceso; lote: string; por: string; soloSiFalta?: boolean; noDespuesDe?: Date };
 /** Envía los accesos a una persona. null: no se envió porque ya no corresponde (ver `tomarCorreo`). */
-export async function enviarAcceso(p: Persona, importacion: ObjectId, { dias, ...op }: Opciones): Promise<boolean | null> {
+export async function enviarAcceso(p: Persona, importacion: ObjectId, { mensaje, ...op }: Opciones): Promise<boolean | null> {
   const inicio = new Date();
-  if (!(await tomarCorreo({ inscripcion: p.id, importacion, ...op }, inicio, PLAZO_MS))) return null;
+  if (!(await tomarCorreo({ inscripcion: p.id, importacion, ...op }, inicio, PLAZO_ENVIO_MS))) return null;
   let r: ResultadoEnvio;
   try {
     const acceso = await abrirAcceso(importacion, p.id);
-    r = acceso ? await conReintento(correoAcceso({ para: p.correo, nombre: p.nombres, pais: p.pais, pagina: enlacePagina(p, inicio.getTime()), acceso, dias })) : { ok: false, error: "Ya no tiene acceso" };
+    r = acceso ? await enviarConReintento(correoAcceso({ para: p.correo, nombre: p.nombres, ciudad: p.ciudad, pagina: enlacePagina(p, inicio.getTime()), acceso, mensaje }, inicio.getTime())) : { ok: false, error: "Ya no tiene acceso" };
   } catch (e) {
     // Estos mensajes no traen credenciales: dicen si cambió la clave o si el dato se alteró.
     r = { ok: false, error: e instanceof Error ? e.message : "error" };
@@ -75,39 +73,17 @@ export async function enviarAcceso(p: Persona, importacion: ObjectId, { dias, ..
   await cerrarCorreo(p.id, op.lote, r, new Date());
   return r.ok;
 }
-async function conReintento(c: Correo): Promise<ResultadoEnvio> {
-  const r = await notificador().enviar(c);
-  if (r.ok || r.desactivado) return r;
-  await esperar(ESPERA_REINTENTO_MS);
-  return notificador().enviar(c);
-}
-
-export type Tanda = { enviados: number; fallidos: number; quedan: number; detenido: boolean };
+export type { Tanda };
 export async function enviarTanda(fuente: Personas, alcance: Alcance, actor: Actor, pedido: { quienes: "falta" | "todas"; lote: string }): Promise<({ ok: true } & Tanda) | { ok: false; error: Impedimento }> {
   const inicio = Date.now(), no = await impedimento(inicio);
   if (no) return { ok: false, error: no };
-  const [{ personas, accesos }, registros, dias] = await Promise.all([gente(fuente, alcance), leerCorreos(), diasFase2()]);
+  const [{ personas, accesos }, registros, mensaje] = await Promise.all([gente(fuente, alcance), leerCorreos(), mensajeAcceso()]);
   const soloSiFalta = pedido.quienes === "falta";
   const faltan = personas.filter((p) => {
     const r = registros.get(p.id);
     return p.estado === "con" && r?.lote !== pedido.lote && !(soloSiFalta && estadoCorreo(r, accesos.get(p.id)!.importacion) === "enviado");
   });
-  const t: Tanda = { enviados: 0, fallidos: 0, quedan: 0, detenido: false };
-  const enCurso = new Set<Promise<void>>();
-  let seguidos = 0, i = 0;
-  for (; i < faltan.length && Date.now() - inicio < MAX_TANDA_MS; i++) {
-    if (seguidos >= FALLOS_SEGUIDOS) { t.detenido = true; break; }
-    if (enCurso.size >= A_LA_VEZ) await Promise.race(enCurso);
-    const p = faltan[i]!;
-    const envio: Promise<void> = enviarAcceso(p, accesos.get(p.id)!.importacion, { dias, lote: pedido.lote, por: actor.nombre, soloSiFalta }).then((ok) => {
-      if (ok) { t.enviados++; seguidos = 0; } else if (ok === false) { t.fallidos++; seguidos++; }
-    }).finally(() => enCurso.delete(envio));
-    enCurso.add(envio);
-    await esperar(PAUSA_MS);
-  }
-  await Promise.all(enCurso);
-  t.detenido ||= seguidos >= FALLOS_SEGUIDOS;
-  t.quedan = faltan.length - i;
+  const t = await hacerTanda(faltan, (p) => enviarAcceso(p, accesos.get(p.id)!.importacion, { mensaje, lote: pedido.lote, por: actor.nombre, soloSiFalta }));
   return { ok: true, ...t };
 }
 
@@ -127,7 +103,7 @@ export async function enviarAUna(
     p = { ...p, correo: corregir.correo };
     await corregir.registrar(p.radicado);
   }
-  const ok = await enviarAcceso(p, persona.importacion, { dias: await diasFase2(), lote: randomUUID(), por: actor.nombre });
+  const ok = await enviarAcceso(p, persona.importacion, { mensaje: await mensajeAcceso(), lote: randomUUID(), por: actor.nombre });
   return ok ? { ok: true, radicado: p.radicado } : { ok: false, error: ok === null ? "ocupado" : "fallo", radicado: p.radicado };
 }
 

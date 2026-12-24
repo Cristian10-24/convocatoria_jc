@@ -12,7 +12,7 @@ import type { Acceso, EstadoFase2, Respuestas } from "./api";
 import { correoEnmascarado, fechasFase2, leerPreguntas, MAX_ENVIOS_DIA, MINUTOS_OTRO_ENVIO, quedan, respuestaCompleta, tratoDe } from "./config";
 import { puntajes } from "./avance";
 import { correoEnlace } from "./correos";
-import { conAcceso, enlacePagina, enLaFase, enviarAcceso, firmarPagina, huellaCorreo, PROPOSITO } from "./envio";
+import { conAcceso, enlacePagina, enLaFase, enviarAcceso, mensajeAcceso, firmarPagina, huellaCorreo, PROPOSITO } from "./envio";
 import { momentoActual } from "./momento";
 import { guardarRespuestas, leerCorreo, leerTareas, marcarAbierta } from "./repository";
 
@@ -70,13 +70,13 @@ export async function verFase2(fuente: Personas, token: string, ahora = Date.now
 export async function pedirAccesos(fuente: Personas, token: string, ahora = Date.now()): Promise<{ ok: true; acceso: Acceso } | Fallo> {
   const q = await quien(fuente, token, ahora);
   if (!q || q.vencido) return { ok: false, error: "enlace" };
-  const { dias, momento } = await momentoActual(ahora);
+  const { momento } = await momentoActual(ahora);
   if (momento === "terminada") return { ok: false, error: "cerrada" };
   const { id } = q.p;
   const [a, r] = await Promise.all([conAcceso(fuente, id), leerCorreo(id)]);
   if (!a || !r?.enviadoEn) return { ok: false, error: "enlace" };
   if (r.enviadoEn.getTime() + ESPERA_MS > ahora || !(await consumir("fase2-accesos", id, MAX_ENVIOS_DIA, DIA, ahora)).permitido) return { ok: false, error: "limite" };
-  const ok = notificador().activo && (await enviarAcceso(q.p, a.importacion, { dias, lote: randomUUID(), por: "postulante", noDespuesDe: new Date(ahora - ESPERA_MS) }));
+  const ok = notificador().activo && (await enviarAcceso(q.p, a.importacion, { mensaje: await mensajeAcceso(), lote: randomUUID(), por: "postulante", noDespuesDe: new Date(ahora - ESPERA_MS) }));
   if (ok === null) return { ok: false, error: "limite" };
   if (!ok) {
     await avisar("accesos_fallidos", "Lo pidió una persona desde su página.");

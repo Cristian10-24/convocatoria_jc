@@ -9,7 +9,7 @@ import { configVigente } from "@/shared/convocatoria/almacen";
 import { entorno } from "@/shared/config/env";
 import { esPais, NOMBRE_PAIS, SEGMENTO_URL, TELEFONO_DE_PAIS, type PaisSlug } from "@/shared/config/paises";
 import { urlSitio } from "@/shared/config/sitio";
-import { notificador } from "@/shared/notificaciones/notificador";
+import { notificador, type Correo } from "@/shared/notificaciones/notificador";
 import { firmarEnlace, verificarEnlace } from "@/shared/security/firma";
 import { correoValido, normalizarCorreo } from "@/shared/validation/correo";
 import { validarCelular } from "@/shared/validation/telefono";
@@ -154,26 +154,34 @@ export async function resumenIncompletas(alcance: AlcancePanel, ahora = new Date
 
 export type ResultadoRecordatorios = { enviados: number; omitidos: number; fallidos: number; desactivado: boolean };
 
+type ArmarRecordatorio = (b: repo.Borrador, enlaces: { retomar: string; baja: string }) => Correo;
+const conSuTexto: ArmarRecordatorio = (b, enlaces) => correoRecordatorio({
+  para: b.correo, nombre: b.nombres ?? "", trato: DEFINICIONES[b.pais].config.trato, etapa: etapaDe(b.pais), paisSlug: b.pais, pais: NOMBRE_PAIS[b.pais], anio: anio(), enlaceRetomar: enlaces.retomar, enlaceBaja: enlaces.baja,
+});
+/** Envía un recordatorio. null: no corresponde (ya terminó, pidió no recibirlos, llegó al máximo) o lo tiene otro proceso. */
+export async function recordar(id: ObjectId, filtro: Filter<repo.Borrador>, actor: string, ahora = new Date(), armar = conSuTexto, enviar = (c: Correo) => notificador().enviar(c), lote?: string): Promise<boolean | null> {
+  const b = await repo.tomarParaRecordatorio(id, filtro, MAX_RECORDATORIOS, ahora, lote);
+  if (!b) return null;
+  const envio = await enviar(armar(b, { retomar: enlaceRetomar(b, ahora.getTime()), baja: enlaceBaja(b, ahora.getTime()) }));
+  await repo.registrarRecordatorio(b._id, envio.ok
+    ? { enviadoEn: ahora, estado: "enviado", messageId: envio.messageId, por: actor }
+    : { enviadoEn: ahora, estado: "fallido", error: envio.error.slice(0, 200), por: actor });
+  return envio.ok;
+}
+
 /** Envía recordatorios a los borradores elegidos (solo los que corresponden y están en el alcance). */
 export async function enviarRecordatorios(ids: string[], alcance: AlcancePanel, actor: string, ahora = new Date()): Promise<ResultadoRecordatorios> {
-  const n = notificador();
-  if (!n.activo) return { enviados: 0, omitidos: ids.length, fallidos: 0, desactivado: true };
+  if (!notificador().activo) return { enviados: 0, omitidos: ids.length, fallidos: 0, desactivado: true };
   const alcanceFiltro: Filter<repo.Borrador> = { convocatoria: entorno().CONVOCATORIA_ID, pais: { $in: alcance.paises.filter(esPais) } };
   const r: ResultadoRecordatorios = { enviados: 0, omitidos: 0, fallidos: 0, desactivado: false };
   for (const id of [...new Set(ids)].slice(0, 200)) {
-    if (!ObjectId.isValid(id) || id.length !== 24) { r.omitidos++; continue; }
-    const b = await repo.tomarParaRecordatorio(new ObjectId(id), alcanceFiltro, MAX_RECORDATORIOS, ahora);
-    if (!b) { r.omitidos++; continue; }
-    const correo = correoRecordatorio({
-      para: b.correo, nombre: b.nombres ?? "", trato: DEFINICIONES[b.pais].config.trato, etapa: etapaDe(b.pais), paisSlug: b.pais,
-      pais: NOMBRE_PAIS[b.pais], anio: anio(), enlaceRetomar: enlaceRetomar(b, ahora.getTime()), enlaceBaja: enlaceBaja(b, ahora.getTime()),
-    });
-    const envio = await n.enviar(correo);
-    await repo.registrarRecordatorio(b._id, envio.ok
-      ? { enviadoEn: ahora, estado: "enviado", messageId: envio.messageId, por: actor }
-      : { enviadoEn: ahora, estado: "fallido", error: envio.error.slice(0, 200), por: actor });
-    if (envio.ok) r.enviados++;
-    else r.fallidos++;
+    const ok = ObjectId.isValid(id) && id.length === 24 ? await recordar(new ObjectId(id), alcanceFiltro, actor, ahora) : null;
+    r[ok === null ? "omitidos" : ok ? "enviados" : "fallidos"]++;
   }
   return r;
+}
+
+/** Inscripciones sin terminar de estos países, para el recordatorio de Correos. */
+export async function borradoresIncompletos(paises: readonly PaisSlug[]): Promise<repo.Borrador[]> {
+  return (await repo.coleccionBorradores()).find({ convocatoria: entorno().CONVOCATORIA_ID, pais: { $in: [...paises] }, estado: "incompleto" }).sort({ _id: 1 }).toArray();
 }

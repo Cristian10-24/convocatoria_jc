@@ -3,9 +3,12 @@ import "server-only";
 import { aLocal, fechaHora } from "@/shared/config/calendario";
 import { rango, type TipoFase } from "@/shared/config/fases";
 import { NOMBRE_PAIS } from "@/shared/config/paises";
+import { nombreClave, partes } from "@/shared/correos/plantillas";
 import { leerFases } from "@/shared/convocatoria/fases";
 import { alcanceDe, puede } from "@/modules/auth/permisos";
 import type { UsuarioSesion } from "@/modules/auth/service";
+import { MOTIVO, motivoDe } from "@/modules/correos/reglas";
+import { mensajesDe } from "@/modules/correos/repository";
 import { chipDe } from "@/modules/ficha/textos";
 import type { Chip, DatosFicha, FilaCorreo } from "@/modules/ficha/tipos";
 import DatosInscrito from "@/modules/inscripcion/components/panel/DatosInscrito";
@@ -35,7 +38,7 @@ export function correoEn(doc: Pick<Inscripcion, "correo" | "cambios">, en: numbe
 
 export async function datosFicha(u: UsuarioSesion, doc: Inscripcion): Promise<DatosFicha> {
   const alcance = alcanceDe(u), id = doc._id!.toHexString(), lugar = lugarDe(doc.pais, doc.sede), edita = puede(u.rol, "editar_inscritos");
-  const [formularios, { fases }, registros, repetidas] = await Promise.all([leerFormularios(), leerFases(), correosDeInscripcion(doc._id!), repetidasEntre([id])]);
+  const [formularios, { fases }, registros, repetidas, mensajes] = await Promise.all([leerFormularios(), leerFases(), correosDeInscripcion(doc._id!), repetidasEntre([id]), mensajesDe(id)]);
   const r = await recorridoDe({ inscripciones, personas }, alcance, { id, pais: doc.pais, lugar }, fases);
   const cuando = (en: Date | number) => fechaHora(aLocal(typeof en === "number" ? en : en.getTime(), doc.pais));
   const def = formularios.de(doc), ciudad = NOMBRE_LUGAR.get(lugar) ?? nombreCiudad(doc);
@@ -56,6 +59,15 @@ export async function datosFicha(u: UsuarioSesion, doc: Inscripcion): Promise<Da
     id: "acceso", nombre: "Acceso a la prueba de la fase 2", para: correoEn(doc, acceso.en), estado: ESTADO[acceso.estado], fecha: cuando(acceso.en),
     ...(puede(u.rol, "gestionar_accesos") ? { reenviar: { url: `/api/admin/seleccion/accesos/${id}/correo`, cuerpo: {}, a: doc.correo } } : {}),
   });
+
+  // Los correos de cada fase. El registro no guarda la dirección: se muestra la que tenía en ese momento.
+  for (const m of mensajes) {
+    const { fase, grupo } = partes(m.clave), f = fases.find((x) => x.id === fase);
+    correos.push({
+      id: m.clave, nombre: f ? nombreClave(f, grupo) : "Una fase que ya no está", para: grupo === "acu" ? (doc.cambios?.find((c) => c.campo === "acudienteCorreo" && c.en.getTime() > m.en)?.antes ?? adulto ?? "Acudiente") : correoEn(doc, m.en),
+      estado: ESTADO[m.estado], fecha: cuando(m.en), ...(m.estado === "fallido" ? { motivo: MOTIVO[motivoDe(m.error)] } : {}),
+    });
+  }
 
   const plazo = (tipo: TipoFase, que: string) => {
     const f = fases.find((x) => x.activa && x.tipo === tipo && x.inicio && x.fin);

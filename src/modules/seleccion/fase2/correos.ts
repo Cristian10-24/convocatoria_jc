@@ -1,29 +1,14 @@
-// Correos de la fase 2: el que lleva usuario, contraseña y enlace, y el que solo lleva un enlace nuevo a la página. Todo su
-// texto está aquí; el marco es el común de los correos. Las credenciales van solo en el primero y nunca en los registros.
+// Correos de la fase 2: el que lleva usuario, contraseña y enlace, y el que solo lleva un enlace nuevo a la página. El
+// texto del primero se edita en Correos › Plantillas; el del segundo está aquí. Las credenciales van solo en el primero y nunca en los registros.
 import { CONTACTO, REDES_FUNDACION, urlSitio } from "@/shared/config/sitio";
+import { diaDe, fechaHora } from "@/shared/config/calendario";
 import type { PaisSlug } from "@/shared/config/paises";
-import { boton, conMarca, enlaceTexto, fuerte, marcoHtml, parrafo, pieTexto, recuadroDatos, type Pie } from "@/shared/notificaciones/marco";
+import { boton, conMarca, fuerte, marcoHtml, parrafo, pieTexto, type Pie } from "@/shared/notificaciones/marco";
+import { armarCorreo } from "@/shared/correos/armar";
+import { ACCESO, type Texto } from "@/shared/correos/plantillas";
 import type { Correo } from "@/shared/notificaciones/notificador";
 import type { Credenciales } from "../cifrado";
-import { fechasFase2, HORAS_ENLACE, tratoDe, type Dias, type Texto } from "./config";
-
-export const TEXTOS_ACCESO = {
-  asunto: "Pasaste a la fase 2: haz tu prueba · Jóvenes creaTIvos",
-  asuntoVos: "Pasaste a la fase 2: hacé tu prueba · Jóvenes creaTIvos",
-  titulo: "Pasaste a la fase 2",
-  resumen: { tu: "Aquí están tu usuario y tu contraseña para la prueba.", vos: "Acá están tu usuario y tu contraseña para la prueba." },
-  tareas: "Ahora te faltan dos tareas: una prueba de 10 minutos y dos preguntas cortas.",
-  plazo: { tu: "Tienes desde el {desde} hasta el {hasta} a las {hora} (hora de Colombia).", vos: "Tenés desde el {desde} hasta el {hasta} a las {hora} (hora de Colombia)." },
-  prueba: { tu: "La prueba se hace de una sola vez. Busca un lugar tranquilo, con buena conexión.", vos: "La prueba se hace de una sola vez. Buscá un lugar tranquilo, con buena conexión." },
-  boton: "Abrir la prueba",
-  preguntas: { tu: "Las dos preguntas se responden en ", vos: "Las dos preguntas se responden en " },
-  pagina: "tu página de la fase 2",
-  despues: {
-    tu: ". Ahí también ves si tu prueba ya aparece como realizada. El enlace dura {horas} horas; si vence, desde ahí mismo puedes pedir otro.",
-    vos: ". Ahí también ves si tu prueba ya aparece como realizada. El enlace dura {horas} horas; si vence, desde ahí mismo podés pedir otro.",
-  },
-  cuidado: { tu: "Estos datos son solo tuyos: no los compartas ni reenvíes este correo.", vos: "Estos datos son solo tuyos: no los compartas ni reenvíes este correo." },
-} as const;
+import { HORAS_ENLACE, momentoFase2, tratoDe, type Dias, type Texto as Tratos } from "./config";
 
 export const TEXTOS_ENLACE = {
   asunto: "Tu enlace a la fase 2 · Jóvenes creaTIvos",
@@ -41,7 +26,7 @@ const COMUNES = {
     tu: "Recibes este correo porque te inscribiste en la convocatoria Jóvenes creaTIvos con esta dirección. Fundación ROFÉ.",
     vos: "Recibís este correo porque te inscribiste en la convocatoria Jóvenes creaTIvos con esta dirección. Fundación ROFÉ.",
   },
-} satisfies Record<string, Texto>;
+} satisfies Record<string, Tratos>;
 
 type Destino = { para: string; nombre: string; pais: PaisSlug; pagina: string };
 const pieDe = (pais: PaisSlug): Pie => {
@@ -49,21 +34,12 @@ const pieDe = (pais: PaisSlug): Pie => {
   return { telefono: CONTACTO.telefono, correo: CONTACTO.correo, inquietud: COMUNES.inquietud[trato], redes: REDES_FUNDACION, legal: COMUNES.legal[trato], privacidad: "Política de privacidad" };
 };
 
-export function correoAcceso(d: Destino & { acceso: Credenciales; dias: Dias }, sitio = urlSitio()): Correo {
-  const T = TEXTOS_ACCESO, trato = tratoDe(d.pais), f = fechasFase2(d.dias, d.pais), pie = pieDe(d.pais);
-  const plazo = [T.plazo[trato].replace("{desde}", f.desde).replace("{hasta}", f.hasta).replace("{hora}", f.hora), ...(f.aca ? [`${f.aca}.`] : [])].join(" ");
-  const despues = T.despues[trato].replace("{horas}", String(HORAS_ENLACE));
-  const datos = [["Usuario", d.acceso.usuario], ["Contraseña", d.acceso.clave]] as const;
-  const html = marcoHtml({
-    titulo: T.titulo, resumen: T.resumen[trato], pie,
-    cuerpo: parrafo(`¡Hola, ${fuerte(d.nombre)}!`) + parrafo(conMarca(T.tareas)) + parrafo(conMarca(plazo)) + parrafo(conMarca(T.prueba[trato])) + recuadroDatos(datos) + boton(T.boton, d.acceso.enlace) +
-      parrafo(`${conMarca(T.preguntas[trato])}${enlaceTexto(T.pagina, d.pagina)}${conMarca(despues)}`) + parrafo(conMarca(T.cuidado[trato])),
-  }, sitio);
-  const texto = [
-    T.titulo, "", `¡Hola, ${d.nombre}!`, "", T.tareas, "", plazo, "", T.prueba[trato], "", ...datos.map(([k, v]) => `${k}: ${v}`), `${T.boton}: ${d.acceso.enlace}`, "",
-    `${T.preguntas[trato]}${T.pagina}: ${d.pagina}`, despues.slice(2), "", T.cuidado[trato], pieTexto(pie, sitio),
-  ].join("\n");
-  return { para: d.para, asunto: trato === "vos" ? T.asuntoVos : T.asunto, html, texto, etiqueta: "fase2_acceso" };
+export type MensajeAcceso = { texto: Texto; dias: Dias };
+/** El correo con los accesos. Su texto se edita en el panel; el enlace de la prueba y el de la página los pone la app. */
+export function correoAcceso(d: Omit<Destino, "pais"> & { ciudad: string; acceso: Credenciales; mensaje: MensajeAcceso }, ahora = Date.now(), sitio = urlSitio()): Correo {
+  const { texto, dias } = d.mensaje;
+  return armarCorreo(ACCESO, texto, { nombre: d.nombre, ciudad: d.ciudad, "fecha límite": fechaHora(`${dias.fin}T23:59`), usuario: d.acceso.usuario, "contraseña": d.acceso.clave },
+    { para: d.para, enlace: d.acceso.enlace, pagina: d.pagina, ...(momentoFase2(dias, ahora) === "antes" ? { desde: diaDe(`${dias.inicio}T00:00`) } : {}) }, sitio);
 }
 
 export function correoEnlace(d: Destino, sitio = urlSitio()): Correo {

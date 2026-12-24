@@ -31,6 +31,15 @@ export async function personasPorIds(ids: string[]) {
   }));
 }
 
+/** Nombre y correo del acudiente de quienes lo registraron al inscribirse. */
+export async function acudientesPorIds(ids: string[]): Promise<Map<string, { nombre: string; correo: string }>> {
+  if (!ids.length) return new Map();
+  const docs = await (await coleccion())
+    .find({ _id: { $in: ids.map((id) => new ObjectId(id)) }, convocatoria: entorno().CONVOCATORIA_ID, acudiente: { $exists: true } }, { projection: { "acudiente.nombres": 1, "acudiente.correo": 1 } })
+    .toArray();
+  return new Map(docs.flatMap((d) => (d.acudiente ? [[d._id.toHexString(), { nombre: d.acudiente.nombres, correo: d.acudiente.correo }] as const] : [])));
+}
+
 export async function radicadosExistentes(radicados: string[]): Promise<Set<string>> {
   if (!radicados.length) return new Set();
   const docs = await (await coleccion()).find({ convocatoria: entorno().CONVOCATORIA_ID, radicado: { $in: radicados } }, { projection: { _id: 0, radicado: 1 } }).toArray();

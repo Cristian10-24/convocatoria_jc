@@ -4,12 +4,14 @@ import { Info, KeyRound, Search, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { aLocal, fechaHora } from "@/shared/config/calendario";
 import { NOMBRE_PAIS } from "@/shared/config/paises";
+import { EJEMPLO } from "@/shared/correos/armar";
 import FiltrosUrl from "@/shared/ui/panel/FiltrosUrl";
 import { ESTADO_ACCESO, ESTADOS, TAM_PAGINA_ACCESOS } from "../accesos/config";
 import { aQueryAccesos, type FiltrosAccesos } from "../accesos/filtros";
 import { listarAccesos } from "../accesos/service";
 import { ESTADO_CORREO, ESTADOS_CORREO } from "../fase2/config";
 import { correoAcceso } from "../fase2/correos";
+import { mensajeAcceso } from "../fase2/envio";
 import type { Personas } from "../tipos";
 import AccionesAccesos from "./AccionesAccesos";
 import { Marco, NadieEnLaFase, Proceso, RUTA_FASE2 as RUTA, type PropsVista } from "./MarcoFase2";
@@ -21,17 +23,17 @@ const cuando = (ms: number) => fechaHora(aLocal(ms, "col"));
 const porcentaje = (n: number, total: number) => { const p = total ? (n / total) * 100 : 0; return p > 0 && p < 1 ? "Menos de 1 %" : `${Math.round(p)} %`; };
 
 /** El correo real, con datos inventados. */
-const muestraCorreo = (v: PropsVista["v"]) => {
-  const { asunto, html } = correoAcceso({ para: "ejemplo@ejemplo.org", nombre: "Lucía", pais: "col", pagina: "#", acceso: { usuario: "ejemplo-1204", clave: "Clave-5821", enlace: "#" }, dias: v.dias });
+async function muestraCorreo() {
+  const { asunto, html } = correoAcceso({ para: "ejemplo@ejemplo.org", nombre: EJEMPLO.nombre!, ciudad: EJEMPLO.ciudad!, pagina: "#", acceso: { usuario: EJEMPLO.usuario!, clave: EJEMPLO["contraseña"]!, enlace: "#" }, mensaje: await mensajeAcceso() });
   return { asunto, html };
-};
+}
 
 export default async function ListaAccesos(p: PropsVista & { personas: Personas; filtros: FiltrosAccesos }) {
   const { personas, alcance, filtros, permisos, v } = p, gestiona = permisos.archivos;
   const d = await listarAccesos(personas, alcance, filtros, gestiona), faltan = d.correos.por + d.correos.fallido, mal = d.correos.fallido;
   return (
     <Marco {...p} activa="accesos" acciones={gestiona && !v.confirmada && d.enFase > 0 ? <AccionesAccesos sin={d.cifras.sin} con={d.cifras.con} repetidas={d.cifras.repetida} comparten={d.comparten} configurada={d.configurada} descargada={Boolean(d.descarga)} ultima={d.ultima}
-      correos={{ faltan, impedimento: d.impedimento, muestra: muestraCorreo(v) }} /> : null}>
+      correos={{ faltan, impedimento: d.impedimento, muestra: await muestraCorreo() }} /> : null}>
       {gestiona && !d.configurada ? (
         <div className="d-alerta" role="note"><TriangleAlert /><div><b>Falta una configuración para cargar accesos</b><p className="se-p">Hay que agregar la variable ACCESOS_CLAVE en Vercel y volver a desplegar. Con ella se cifran las contraseñas.</p></div></div>
       ) : null}

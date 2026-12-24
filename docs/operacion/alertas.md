@@ -44,5 +44,10 @@ detecta una base llena o en solo lectura.
    inscripción y sus datos no se afectan. Es mejor corregir hacia adelante que volver a una de esas versiones.
    **Formulario:** una versión anterior a la pantalla «Formulario» ignora lo que se publicó ahí y vuelve al formulario del
    código (decisión 94).
+   **Fase 2:** en una versión anterior a la página del postulante (decisión 95) no existe `/fase-2`: los enlaces ya enviados
+   dejan de abrir, y se pueden cambiar los accesos aunque la fase 2 esté confirmada. Desde que salga el primer correo con
+   accesos, corrige hacia adelante.
+   **Correos:** una versión anterior a «Correos» ignora las plantillas del panel y no sabe a quién ya se le escribió desde ahí.
+   Los registros se conservan y vuelven a contar al regresar a la versión nueva.
 4. Si va a tardar, pon el país en `mantenimiento`: quien está llenando el formulario conserva sus respuestas.
 5. Al terminar, haz una inscripción de prueba y anota qué pasó.

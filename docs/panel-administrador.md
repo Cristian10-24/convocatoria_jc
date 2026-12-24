@@ -30,6 +30,21 @@ formulario, ni las rutas de la API, ni los permisos por rol.
   `MenuExportar` y `MenuAcciones` (tres puntos).
 - **Iconos**: `lucide-react` (licencia ISC), solo donde ayudan a entender la acción.
 
+## Correos (rama `feature/correos`)
+
+Solo Administración (`gestionar_correos`); para los demás la sección no existe.
+
+| Pantalla | Qué hace |
+|---|---|
+| `/admin/correos` | Envíos de cada fase que ya empezó: cuántos son, cuántos salieron, cuántos no y cómo van. |
+| `/admin/correos/plantillas` | El texto de cada correo, con vista previa en computador y celular. |
+| `/admin/correos/preparar?envio=f1-no` | Cuatro pasos: destinatarios, mensaje, prueba y confirmar. |
+| `/admin/correos/envio/f1-no` | Avance por tandas, pausa, y los que no salieron, para corregirlos o intentarlo otra vez. |
+
+Los datos `{nombre}`, `{ciudad}`, `{fecha límite}` y los demás se llenan solos; las fechas salen de «Fases». El código está en
+`src/modules/correos` (reglas, registro y pantallas), `src/shared/correos` (textos y armado) y `src/app/_datos/correos.ts` (de dónde sale
+cada lista). Reglas en `DECISIONES.md`, 112 a 120. Con el correo sin configurar, las pantallas funcionan y avisan que no se puede enviar.
+
 ## Inicio, Estadísticas y ficha (rama `feature/inicio-ficha`)
 
 - **Inicio** (`/admin`): `src/app/_datos/inicio.ts` reúne los datos y `src/modules/inicio/armar.ts` decide, sin base de datos, qué fase se

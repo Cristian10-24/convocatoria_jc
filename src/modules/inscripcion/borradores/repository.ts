@@ -34,6 +34,8 @@ export type Borrador = {
   /** Recordatorios enviados con éxito (máximo 2) y el registro de cada intento. */
   recordatoriosEnviados: number;
   recordatorios?: EnvioRecordatorio[];
+  /** Último envío de «Correos» que le escribió: el mismo no le escribe dos veces. */
+  recordatorioLote?: string;
   primerRecordatorioEn?: Date;
   /** La persona pidió no recibir más recordatorios: se respeta siempre. */
   noRecordar?: boolean;
@@ -131,7 +133,7 @@ export async function porId(id: string): Promise<Borrador | null> {
 }
 
 /** Toma el borrador para enviarle un recordatorio, solo si corresponde. null = no corresponde o ya lo tiene otro. */
-export async function tomarParaRecordatorio(id: ObjectId, filtroAlcance: Filter<Borrador>, max: number, ahora: Date): Promise<Borrador | null> {
+export async function tomarParaRecordatorio(id: ObjectId, filtroAlcance: Filter<Borrador>, max: number, ahora: Date, lote?: string): Promise<Borrador | null> {
   return (await coleccionBorradores()).findOneAndUpdate(
     {
       ...filtroAlcance,
@@ -141,7 +143,7 @@ export async function tomarParaRecordatorio(id: ObjectId, filtroAlcance: Filter<
       recordatoriosEnviados: { $lt: max },
       $or: [{ enviandoHasta: { $exists: false } }, { enviandoHasta: { $lt: ahora } }],
     },
-    { $set: { enviandoHasta: new Date(ahora.getTime() + 60_000) } },
+    { $set: { enviandoHasta: new Date(ahora.getTime() + 60_000), ...(lote ? { recordatorioLote: lote } : {}) } },
     { returnDocument: "after" },
   );
 }

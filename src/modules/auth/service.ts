@@ -245,7 +245,7 @@ export async function registrarExportacion(actor: UsuarioSesion, detalle: string
   await registrarAuditoria({ accion: "exportacion", usuario: actor.usuario, usuarioId: new ObjectId(actor.id), detalle: detalle.slice(0, 500), ipHash: hashIp(ip) });
 }
 
-type CambioDelPanel = Extract<AccionAuditoria, `pais_${string}` | `fases_${string}` | `formulario_${string}` | `duplicado_${string}` | `acceso${string}` | `correo_${string}` | `fase1_${string}` | `fase2_${string}` | `inscrito_${string}`>;
+type CambioDelPanel = Extract<AccionAuditoria, `pais_${string}` | `fases_${string}` | `formulario_${string}` | `duplicado_${string}` | `acceso${string}` | `correo_${string}` | `correos_${string}` | `fase1_${string}` | `fase2_${string}` | `inscrito_${string}`>;
 /** Deja constancia de quién hizo (o intentó sin permiso) una acción delicada desde el panel. El detalle nunca lleva datos personales ni contraseñas. */
 export async function registrarCambio(actor: UsuarioSesion, accion: CambioDelPanel, detalle: string, ip: string): Promise<void> {
   await registrarAuditoria({ accion, usuario: actor.usuario, usuarioId: new ObjectId(actor.id), detalle: detalle.slice(0, 500), ipHash: hashIp(ip) });

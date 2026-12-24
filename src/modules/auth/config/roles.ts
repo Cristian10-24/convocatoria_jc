@@ -32,11 +32,13 @@ export const PERMISOS = [
   "editar_inscritos",
   /** Escribir comentarios en la ficha de una persona. */
   "comentar",
+  /** Plantillas, pruebas y envíos de los correos de cada fase. */
+  "gestionar_correos",
 ] as const;
 export type Permiso = (typeof PERMISOS)[number];
 
 export const PERMISOS_POR_ROL: Record<Rol, readonly Permiso[]> = {
-  admin: ["ver_panel", "ver_inscritos", "ver_detalle_sensible", "exportar", "gestionar_usuarios", "reenviar_correos", "enviar_recordatorios", "configurar_convocatoria", "decidir_duplicados", "gestionar_accesos", "gestionar_fase1", "gestionar_fase2", "editar_inscritos", "comentar"],
+  admin: ["ver_panel", "ver_inscritos", "ver_detalle_sensible", "exportar", "gestionar_usuarios", "reenviar_correos", "enviar_recordatorios", "configurar_convocatoria", "decidir_duplicados", "gestionar_accesos", "gestionar_fase1", "gestionar_fase2", "editar_inscritos", "comentar", "gestionar_correos"],
   coordinador: ["ver_panel", "ver_inscritos", "gestionar_fase1", "gestionar_fase2", "comentar"],
   lector: ["ver_panel", "ver_inscritos", "comentar"],
 };

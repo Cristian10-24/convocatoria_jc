@@ -81,7 +81,13 @@ export type AccionAuditoria =
   | "inscrito_editado"
   | "inscrito_comentado"
   | "inscrito_correo"
-  | "inscrito_denegado";
+  | "inscrito_denegado"
+  /** Correos por fase. */
+  | "correos_plantilla"
+  | "correos_prueba"
+  | "correos_envio"
+  | "correos_corregido"
+  | "correos_denegado";
 
 /**
  * Intentos fallidos de una clave ("u:<correo o usuario>" o "ip:<hash>"). Al llegar al máximo se bloquea un tiempo y

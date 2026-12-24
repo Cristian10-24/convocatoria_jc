@@ -347,3 +347,24 @@ La rama sale de `feature/meta-y-velocidad` (no estaba en main) para no perder la
     ninguna exportación y lo ve todo el equipo del país. Se guardan en `ficha_comentarios`.
 111. **La ficha no dice si alguien pasa hasta que la fase se confirma**: antes todavía puede cambiar. Entrevista y Contrato muestran sus fechas
     mientras no tengan pantalla propia.
+
+## Correos por fase (rama feature/correos)
+
+112. **Los destinatarios salen de lo decidido en la fase; nadie se elige a mano.** Cuatro grupos por fase: pasan, acudientes de menores que pasan,
+    no pasan y recordatorio. Quien queda por fuera se muestra con su motivo. Una inscripción repetida no recibe el correo dos veces.
+113. **Al acudiente se le escribe solo si la persona es menor de edad el día del envío y pasó.** Si usa el mismo correo que la persona, no se le
+    escribe. Nunca recibe el usuario, la contraseña ni el enlace a la página de la persona.
+114. **Los textos se editan en el panel** (`cor_correos`); los iniciales son genéricos y de «tú» en los cuatro países (Fundación, 22 dic. 2026). El
+    asunto no puede llevar el usuario ni la contraseña, y el correo de accesos no se guarda sin ellos en el mensaje. Todo valor se escapa.
+115. **No se envía sin una prueba de ese mismo texto y sin escribir cuántas personas lo reciben.** El servidor vuelve a calcular la lista: si cambió,
+    no envía. Un envío en curso conserva el texto que se probó aunque se edite la plantilla.
+116. **El envío avanza mientras su página está abierta**, en tandas de hasta 250. Si se cierra, se detiene; tras 10 minutos aparece «Pausado» y se
+    reanuda con quienes faltan. Con 10 fallos seguidos se detiene solo. Un proceso en segundo plano exigiría otra pieza de infraestructura.
+117. **Cada persona recibe cada correo una vez**, con un registro único por correo y persona tomado antes de enviar (`cor_mensajes`, sin la dirección
+    ni el texto). Si el servidor se apaga justo entre enviar y anotar, esa persona queda pendiente y podría recibirlo otra vez. Los recordatorios
+    salen máximo dos veces, con tres días entre ellos.
+118. **«Pasan» de la fase 1 es el correo con los accesos** y usa el registro de «Accesos»; el recordatorio de inscripciones sin terminar usa el de
+    «Incompletas». Enviar desde un lado cuenta en el otro.
+119. **Se dice «No salieron», no «Rebotados»**: la app sabe si Amazon SES aceptó el correo, no si llegó al buzón. Una dirección inválida no se
+    reintenta hasta corregirla, y al corregirla cambia también en la inscripción, con historial.
+120. **Las fases 3 a 5 ya tienen plantillas, pero no se pueden enviar** hasta que exista la pantalla que decide quién pasa.

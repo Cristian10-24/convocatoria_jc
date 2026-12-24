@@ -229,7 +229,7 @@ describe("correo con los accesos", () => {
       expect(parte).not.toContain(b.radicado);
     }
     expect(ca!.asunto).toContain("haz tu prueba");
-    expect(cb!.asunto).toContain("hacé tu prueba");
+    expect(cb!.asunto).toContain("haz tu prueba");
     const db = await getDb(), todo = JSON.stringify(await Promise.all((await db.listCollections().toArray()).map((c) => db.collection(c.name).find().toArray())));
     for (const s of [`u-${a.radicado}`, `clave-${a.radicado}`]) expect(todo).not.toContain(s);
     expect(correos.some((c) => c.texto.includes(sin.radicado))).toBe(false);

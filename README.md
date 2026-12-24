@@ -173,7 +173,7 @@ confirmar con la Fundación):
 | Consulta | solo los asignados (sin países = no ve nada) | no (solo agregado) | no | no |
 
 El alcance se aplica en el servidor en cada consulta y cada exportación queda registrada en `auth_auditoria`. Solo Administración envía
-recordatorios y reenvía correos.
+recordatorios, los correos de cada fase (`/admin/correos`) y reenvía correos.
 
 ## Arquitectura
 

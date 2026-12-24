@@ -109,7 +109,7 @@ confirmar con la Fundación):
 >
 > **Poner un país en `abierta` activa su formulario de inmediato.** Los cuatro formularios tienen
 > `habilitado: true` (`src/modules/inscripcion/paises/*.ts`): no hay otro paso antes de recibir inscripciones reales.
-> Confirma sus datos (sedes, ciudades) antes de abrirlo.
+> Confirma sus datos antes de abrirlo. Las ciudades se cambian en el panel, en «Ciudades», sin volver a publicar.
 
 - **Cambiar la variable en Vercel no tiene efecto hasta volver a desplegar** (*Redeploy*), tampoco en la API: cada
   despliegue conserva los valores con los que se creó. Después del despliegue nuevo:

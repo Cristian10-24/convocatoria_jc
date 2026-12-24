@@ -81,7 +81,7 @@ export default function DetalleFase1({ id, nombre, puede }: { id: string; nombre
             <Criterios titulo="Debe cumplir" lineas={d.debe} />
             <Criterios titulo="De dónde sale cada punto" lineas={d.suma} suma />
             {d.suma.length ? <div className="se-fila"><b>Total</b><span><b>{n(d.puntos)}</b> de {n(d.maximo)}{d.minimo ? `. Mínimo para pasar: ${n(d.minimo)}` : ""}</span></div> : null}
-            <section><h3 className="se-h3">Datos sensibles</h3><p className="ayuda">No cuentan en esta fase.</p>
+            <section><h3 className="se-h3">Género y poblaciones</h3><p className="ayuda">No cuentan en esta fase. Sus puntos adicionales se suman en la selección final.</p>
               {d.sensibles ? <dl className="se-acceso">{d.sensibles.map((s) => <div key={s.nombre}><dt>{s.nombre}</dt><dd>{s.valor}</dd></div>)}</dl> : <p className="f1-reservado"><Lock />Dato reservado</p>}</section>
             <p className="ayuda">Calculado el {cuando(d.en)} con la versión {d.version} de los criterios.</p>
           </>

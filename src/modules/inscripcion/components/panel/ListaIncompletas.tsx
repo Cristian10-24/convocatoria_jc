@@ -7,6 +7,7 @@ import { MAX_RECORDATORIOS, HORAS_SIN_ACTIVIDAD } from "../../borradores/contrat
 import { listarIncompletas, resumenIncompletas, type FiltrosIncompletas } from "../../borradores/service";
 import type { AlcancePanel } from "../../panel/filtros";
 import AccionesIncompletas from "./AccionesIncompletas";
+import { leerFormularios } from "../../formulario/leer";
 import { campoPais, campoSede, camposFecha } from "./camposFiltro";
 import "./tablero.css";
 import "./inscritos.css";
@@ -16,7 +17,7 @@ const formato = new Intl.NumberFormat("es", { useGrouping: "always" });
 type Props = { alcance: AlcancePanel; filtros: FiltrosIncompletas; consulta: string; puedeEnviar: boolean; puedeExportar: boolean };
 
 export default async function ListaIncompletas({ alcance, filtros, consulta, puedeEnviar, puedeExportar }: Props) {
-  const [filas, r] = await Promise.all([listarIncompletas(alcance, filtros, 1000), resumenIncompletas(alcance)]);
+  const [filas, r, formularios] = await Promise.all([listarIncompletas(alcance, filtros, 1000), resumenIncompletas(alcance), leerFormularios()]);
   const fecha = new Intl.DateTimeFormat("es", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Montevideo" });
   return (
     <>
@@ -39,7 +40,7 @@ export default async function ListaIncompletas({ alcance, filtros, consulta, pue
         valores={{ vista: filtros.pendientes ? "pendientes" : undefined, pais: filtros.pais, sede: filtros.sede, campana: filtros.campana, desde: filtros.desde, hasta: filtros.hasta }}
         grupos={[
           { titulo: "Recordatorios", campos: [{ nombre: "vista", etiqueta: "Estado", tipo: "lista", opciones: [{ id: "pendientes", nombre: "Pendientes de recordatorio" }] }] },
-          { titulo: "Lugar", campos: [campoPais(alcance), campoSede(alcance, true)] },
+          { titulo: "Lugar", campos: [campoPais(alcance), campoSede(alcance, formularios)] },
           { titulo: "Origen", campos: [{ nombre: "campana", etiqueta: "Campaña", tipo: "texto" }] },
           { titulo: "Última actividad", campos: camposFecha() },
         ]} />

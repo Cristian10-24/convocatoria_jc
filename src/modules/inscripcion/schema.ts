@@ -111,12 +111,25 @@ export function ciudadesDelPais(def: DefinicionPais): Array<{ ciudad: string; se
   return [...sedes, ...cercanas].sort((a, b) => a.ciudad.localeCompare(b.ciudad, "es"));
 }
 
+/** Una ciudad que vale para ese país: de las que se ofrecen o, si ya se quitó en el panel, de las que se ofrecieron. */
+export const ciudadValida = (def: DefinicionPais, ciudad: string) =>
+  ciudadesDelPais(def).find((c) => c.ciudad === ciudad) ?? def.config.ciudadesAnteriores?.find((c) => c.ciudad === ciudad);
+
+/** Las ciudades que se muestran para elegir. La que la persona ya tenía elegida sigue a la vista aunque se haya quitado. */
+export function ciudadesParaElegir(def: DefinicionPais, elegida: string): Array<{ ciudad: string; sede: string }> {
+  const lista = ciudadesDelPais(def), c = elegida && !lista.some((x) => x.ciudad === elegida) ? ciudadValida(def, elegida) : undefined;
+  return c ? [...lista, c].sort((a, b) => a.ciudad.localeCompare(b.ciudad, "es")) : lista;
+}
+
+/** Id y nombre de todas las sedes del país, también las que ya no se ofrecen. */
+export const todasLasSedes = (def: DefinicionPais): { id: string; nombre: string }[] => [...def.config.sedes, ...(def.config.sedesInactivas ?? [])];
+
 /**
  * Sede que corresponde a una ciudad del catálogo (la misma que guarda la inscripción). Sin ciudad, o con una ciudad
  * escrita a mano ("Mi ciudad no está en la lista"), no hay sede.
  */
 export function sedeDeCiudad(def: DefinicionPais, ciudad: unknown): string | undefined {
-  return typeof ciudad === "string" && ciudad ? ciudadesDelPais(def).find((c) => c.ciudad === ciudad)?.sede : undefined;
+  return typeof ciudad === "string" && ciudad ? ciudadValida(def, ciudad)?.sede : undefined;
 }
 
 const CAMPOS_ACUDIENTE = ["acudienteNombres", "acudienteApellidos", "acudienteCorreo", "acudienteTelefono", "acudienteRelacion", "acudienteRelacionOtra"];
@@ -317,8 +330,7 @@ export function revisar(def: DefinicionPais, d: EntradaInscripcion, hoy: string,
   // La persona elige su ciudad de la lista del país (o escribe la suya). La sede se deduce de la ciudad; si escribió
   // otra ciudad, queda sin sede. Compatibilidad: el formulario anterior de Uruguay también enviaba la sede elegida
   // (con "Otra" la persona la elegía a mano): si llega y es válida, se respeta en ese caso.
-  const lista = ciudadesDelPais(def);
-  const enLista = lista.find((c) => c.ciudad === d.ciudad);
+  const enLista = ciudadValida(def, d.ciudad);
   if (vacio(d.ciudad)) error("ciudad", m("elegir"));
   else if (d.ciudad !== CIUDAD_OTRA && !enLista) error("ciudad", m("elegir"));
   const ciudad = d.ciudad;

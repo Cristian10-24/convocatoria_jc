@@ -255,8 +255,8 @@ La rama sale de `feature/meta-y-velocidad` (no estaba en main) para no perder la
 
 ## Fase 1 de la selección (rama feature/fase-1)
 
-80. **Los criterios salen de las preguntas del formulario, y la app empieza sin ninguno** (`fase1/criterios.ts`). No se ofrecen los datos
-    sociodemográficos (sus puntos van en la selección final), «conocimiento» (el formulario promete que no descarta) ni las preguntas
+80. **Los criterios salen de las preguntas del formulario, y la app empieza sin ninguno** (`fase1/criterios.ts`). De los datos
+    sociodemográficos solo se ofrecen los ingresos (decisión 126); tampoco «conocimiento» (el formulario promete que no descarta) ni las preguntas
     que solo ve una parte de la gente. Quien no respondió, o es de un país que no hace la pregunta, no cumple, y el motivo lo dice.
     La nota se lleva a una escala de 0 a 100 con `escalaNotas`. La edad se cuenta al primer día de la fase 1, que se pone en
     «Fases» (decisión 87).
@@ -368,3 +368,23 @@ La rama sale de `feature/meta-y-velocidad` (no estaba en main) para no perder la
 119. **Se dice «No salieron», no «Rebotados»**: la app sabe si Amazon SES aceptó el correo, no si llegó al buzón. Una dirección inválida no se
     reintenta hasta corregirla, y al corregirla cambia también en la inscripción, con historial.
 120. **Las fases 3 a 5 ya tienen plantillas, pero no se pueden enviar** hasta que exista la pantalla que decide quién pasa.
+
+## Ciudades y criterios de la fase 1 (rama feature/ciudades)
+
+121. **Las ciudades se manejan en el panel** (`insc_ciudades`, un documento por convocatoria con su historial). Sin documento valen las del
+    código y cada país recibe exactamente su definición de siempre. `version` evita que dos personas se pisen. Solo Administración.
+122. **Una ciudad que se quita del formulario sigue valiendo para quien ya la había elegido**, también a medias: la ve en su lista y puede
+    enviar. Las inscripciones no cambian nunca por un cambio en «Ciudades». Las ciudades no van por versión del formulario.
+123. **Solo se elimina una ciudad sin inscripciones ni formularios sin terminar**; las demás se desactivan. Un país conserva al menos una activa.
+    La misma ciudad no puede estar dos veces en un país: no se sabría a qué sede va la persona.
+124. **Las landings de Colombia, Ecuador y Panamá nombran las ciudades del panel solo si cambiaron**; si no, conservan su texto. La de Uruguay
+    2027 no nombra las sedes en sus requisitos.
+125. **El puntaje de la fase 1 es opcional y no lleva puntos adicionales** (Fundación, 24 dic. 2026). La nota, las horas y otras respuestas pueden
+    sumar puntos, con un mínimo para pasar; sin ellos pasa quien cumple todo. Los puntos adicionales (género, poblaciones) se suman solo en la
+    selección final, después de la entrevista.
+126. **Los ingresos sirven como criterio, por rangos** (Fundación, 24 dic. 2026). No hay ninguno marcado de antemano. Panamá pregunta en dólares y
+    los demás en salarios mínimos: se eligen aparte, y la pantalla avisa si a un país le falta el suyo o si «Prefiero no responder» deja a
+    alguien por fuera. Es un dato sensible: quien no puede verlo lee «No cumple un criterio con datos reservados», no lo ve en el detalle ni
+    puede filtrar por él; por eso no suma puntos: el total lo revelaría. El formulario dice que ese dato ayuda «a asignar mejor el programa»: su uso para excluir está por revisar en lo legal.
+127. **Entre 901 y 1300 px el menú empieza contraído y se abre encima del contenido**, y las tablas parten el texto de sus celdas. Lo que la
+    persona eligió para el menú en pantallas grandes no cambia.

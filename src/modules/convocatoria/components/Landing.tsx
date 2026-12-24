@@ -17,7 +17,7 @@ import PantallaSistema from "@/shared/ui/PantallaSistema";
 import { destinoInscripcion, idBoton, rutaFormulario } from "../content/acciones";
 import ConservarUtm from "./ConservarUtm";
 import {
-  ACERCA, ALIADOS_PENDIENTES, BENEFICIOS, MOSTRAR_ALIADOS, APERTURA_INSCRIPCIONES, COHORTE, IMPACTO, INCLUYE, MOSTRAR_PENDIENTES, ORDEN_PAISES, PAISES, REDES, preguntas,
+  ACERCA, conSedes, ALIADOS_PENDIENTES, BENEFICIOS, MOSTRAR_ALIADOS, APERTURA_INSCRIPCIONES, COHORTE, IMPACTO, INCLUYE, MOSTRAR_PENDIENTES, ORDEN_PAISES, PAISES, REDES, preguntas,
   comoFunciona, diapositivas, fechaLarga, galeria, noIncluye, requisitos, rutas, testimoniosPara,
   type EstadoLanding, type Foto, type IconoLanding,
 } from "../content/contenido";
@@ -64,8 +64,8 @@ export function metadataLanding(pais: PaisSlug | null): Metadata {
   };
 }
 
-export default function Landing({ pais: slug, config: configEntorno = leerConfigEntorno() }: { pais: PaisSlug | null; config?: Configuracion }) {
-  const pais = slug ? PAISES[slug] : null;
+export default function Landing({ pais: slug, config: configEntorno = leerConfigEntorno(), sedes }: { pais: PaisSlug | null; config?: Configuracion; /** Ciudades del panel, si ya no son las del texto. */ sedes?: string[] | null }) {
+  const pais = slug ? conSedes(PAISES[slug], sedes) : null;
   const entorno = slug ? configEntorno[slug] : undefined;
   const config = slug ? estadoConvocatoria(slug, { entorno: configEntorno }) : { estado: "abierta" as const, cierra: undefined };
 

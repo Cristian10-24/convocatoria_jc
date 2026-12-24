@@ -119,6 +119,13 @@ export const PAISES: Record<PaisSlug, PaisLanding> = {
   }),
 };
 
+/** El país con las ciudades que se cambiaron en el panel («Ciudades»). Sin cambios, sus textos quedan como se escribieron. */
+export function conSedes(pais: PaisLanding, sedes: readonly string[] | null | undefined): PaisLanding {
+  if (!sedes?.length) return pais;
+  const conNota = sedes.map((s) => (s === "Medellín" ? "Medellín (incluido el Valle de Aburrá)" : s));
+  return { ...pais, ubicacion: `Vivir en ${conNota.join(", ")} o ciudades cercanas.`, sedes: new Intl.ListFormat("es", { type: "conjunction" }).format(sedes) };
+}
+
 /** Orden en que aparecen los países en la franja y en los requisitos. */
 export const ORDEN_PAISES: PaisSlug[] = ["col", "ecu", "pan", "uy"];
 

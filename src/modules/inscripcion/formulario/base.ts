@@ -13,7 +13,7 @@ import {
 } from "./modelo";
 
 const REPETIDAS = "La usamos para reconocer inscripciones repetidas.", IDENTIFICA = "Identifica a la persona en todo el proceso.", ADULTO = "La autorización de un menor necesita los datos de su acudiente.";
-const CIUDAD = "La ciudad tiene su propia pantalla en el formulario y todavía no se edita aquí. Con ella sabemos a qué sede va cada persona.";
+const CIUDAD = "Las opciones se cambian en Convocatoria, Ciudades. Con ella sabemos a qué sede va cada persona.";
 const FIJAS: Record<string, string> = {
   ciudad: "Con ella sabemos a qué sede va cada persona.", ciudadOtra: "Con ella sabemos dónde vive quien no encuentra su ciudad.", correo: "Por ese correo avisamos cada resultado.", nombres: IDENTIFICA, apellidos: IDENTIFICA,
   tipoDocumento: REPETIDAS, tipoDocumentoOtro: REPETIDAS, documento: REPETIDAS, fechaNacimiento: "Con ella sabemos quién es menor de edad.",

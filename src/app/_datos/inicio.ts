@@ -25,7 +25,7 @@ export async function datosInicio(u: UsuarioSesion, ahora = Date.now()): Promise
   const dup = duplicados && seleccion.fase1.confirmada === "no" ? await listarDuplicados(alcance, leerFiltrosDuplicados({})) : null;
   return armarInicio({
     ahora, fases, inscritos, correos, ...seleccion, duplicados: dup?.porRevisar ?? 0, paises: vista.paises.map((p) => p.pais).filter((p) => alcance.paises.includes(p)),
-    lugares: inscripciones.lugares().filter((l) => alcance.paises.includes(l.pais)),
+    lugares: (await inscripciones.lugares()).filter((l) => alcance.paises.includes(l.pais)),
     programacion: vista.paises.map((p) => ({ pais: p.pais, programacion: p.programacion, fase: faseDe(p.programacion, p.pais, ahora) })),
     puede: {
       fase1: puede(u.rol, "gestionar_fase1"), fase2: puede(u.rol, "gestionar_fase2"), accesos: puede(u.rol, "gestionar_accesos"), correos: puede(u.rol, "reenviar_correos"),

@@ -7,12 +7,12 @@ import type { PaisSlug } from "@/shared/config/paises";
 import { formatoNumero } from "./fase1/config";
 import { maximoPosible, textoMotivo } from "./fase1/criterios";
 import { decisionesVigentes, leerFase1, leerResultado } from "./fase1/repository";
+import { reservados, type AlcanceSensible } from "./fase1/service";
 import { leerFase2 } from "./fase2/estado";
 import { ESTADO_AVANCE } from "./fase2/filtros";
 import { minimoDe } from "./fase2/regla";
 import { leerCorreo } from "./fase2/repository";
 import { verPersonaFase2, type DetalleFase2, type Fuentes } from "./fase2/service";
-import type { Alcance } from "./tipos";
 
 /** ok: pasó. no: no pasó. curso: está en esa fase. espera: falta decidir. nada: no ha llegado o no llegó. */
 export type EstadoPaso = "ok" | "no" | "curso" | "espera" | "nada";
@@ -31,7 +31,7 @@ const cuando = (ms: number) => fechaHora(aLocal(ms, "col"));
 /** "Fase 1: filtro y puntaje" → "Fase 1" */
 export const nombreCorto = (nombre: string): string => nombre.split(":")[0]!.trim();
 
-export async function recorridoDe(fuentes: Fuentes, alcance: Alcance, persona: { id: string; pais: PaisSlug; lugar: string }, todas: readonly Fase[], ahora = Date.now()): Promise<Recorrido> {
+export async function recorridoDe(fuentes: Fuentes, alcance: AlcanceSensible, persona: { id: string; pais: PaisSlug; lugar: string }, todas: readonly Fase[], ahora = Date.now()): Promise<Recorrido> {
   const fases = todas.filter((f) => f.activa), [f1, f2] = await Promise.all([leerFase1(), leerFase2()]);
   const s1 = f1.simulacion, c1 = f1.confirmada, c2 = f2.confirmada;
   const [r1, manos, correo, d] = await Promise.all([s1 && c1 ? leerResultado(s1.id, persona.id) : null, decisionesVigentes(f1), c1 ? leerCorreo(persona.id) : null, c1 ? verPersonaFase2(fuentes, alcance, persona.id, new Date(ahora)) : null]);
@@ -51,7 +51,7 @@ export async function recorridoDe(fuentes: Fuentes, alcance: Alcance, persona: {
         sigue = false;
       } else {
         const mano = manos.get(persona.id), pasa = mano ? Boolean(mano.pasa) : r1.pasa, max = maximoPosible(s1.ajustes.criterios);
-        const motivo = mano ? `Cambiado a mano: ${mano.motivo}` : pasa ? "" : textoMotivo(r1, s1.ajustes);
+        const motivo = mano ? `Cambiado a mano: ${mano.motivo}` : pasa ? "" : textoMotivo(r1, s1.ajustes, reservados(s1, alcance));
         const quien = mano?.por ?? c1.por, fecha = cuando((mano?.en ?? c1.en).getTime());
         pasos.push({ ...p, estado: pasa ? "ok" : "no", resultado: pasa ? "Pasa" : "No pasa", ...(max ? { puntos: `${formatoNumero.format(r1.puntos)} de ${formatoNumero.format(max)}` } : {}), ...(motivo ? { motivo } : {}), fecha, quien });
         if (!pasa) { fuera = { fase: "la fase 1", motivo, quien, fecha }; sigue = false; }

@@ -1,10 +1,11 @@
 // Criterios de la fase 1 y su evaluación. Funciones puras: con los mismos criterios y respuestas siempre dan lo mismo. Un
-// criterio une una pregunta del formulario con una condición: «debe cumplir» (quien no cumple, sale) o «suma puntos».
+// criterio une una pregunta del formulario con una condición: «debe cumplir» (quien no cumple, sale) o «suma puntos» (optativo). Los
+// puntos adicionales (género, poblaciones) no van aquí: se suman en la selección final, después de la entrevista (24 dic. 2026).
 import { z } from "zod";
 import { listaPaises } from "@/shared/config/calendario";
 import { PAISES, type PaisSlug } from "@/shared/config/paises";
 import { edad } from "@/shared/validation/fechas";
-import { formatoNumero, MAX_CRITERIOS } from "./config";
+import { formatoNumero, MAX_CRITERIOS, PREFIERE_NO } from "./config";
 
 /** Pregunta del formulario que sirve como criterio. La arma el módulo de inscripción con las definiciones de cada país. */
 export type Pregunta = {
@@ -13,7 +14,10 @@ export type Pregunta = {
   tipo: "una" | "varias" | "edad" | "nota";
   /** Países que la hacen. En los demás, nadie la respondió. */
   paises: PaisSlug[];
-  opciones: { id: string; etiqueta: string }[];
+  /** `paises`: dónde se ofrece esa respuesta. */
+  opciones: { id: string; etiqueta: string; paises?: PaisSlug[] }[];
+  /** Dato sensible: la respuesta y el motivo de cada persona solo los ve quien tiene ese permiso. No suma puntos: el total lo revelaría. */
+  sensible?: boolean;
   /** Escala de cada país (solo «nota»). */
   escala?: Partial<Record<PaisSlug, { min: number; max: number }>>;
 };
@@ -59,6 +63,7 @@ export function erroresCriterio(k: Criterio, preguntas: readonly Pregunta[]): Er
     if (q.tipo !== "nota" || k.grupo !== "suma") e.condicion = "La proporción solo sirve para sumar puntos con la nota.";
   } else if (c.tipo === "opciones" || !(c.valor > 0)) e.condicion = "Escribe un número mayor que 0.";
   else if (q.tipo === "nota" && c.valor > 100) e.condicion = "La nota va de 0 a 100.";
+  if (q.sensible && k.grupo === "suma") e.pregunta = "Este dato es sensible: solo puede usarse en «Debe cumplir».";
   if (k.grupo === "suma" ? !(k.puntos > 0) : k.puntos !== 0) e.puntos = "Escribe cuántos puntos suma.";
   return e;
 }
@@ -144,17 +149,26 @@ export function textoCondicion(k: Pick<Criterio, "condicion">, q: Pregunta | und
   const sentido = c.tipo === "max" ? "menos" : "más";
   return q.tipo === "edad" ? `${c.valor} años o ${sentido}` : `Nota de ${c.valor} o ${sentido}, de 0 a 100`;
 }
-export function textoMotivo(r: Pick<Resultado, "fallos" | "sinRespuesta" | "corte">, a: Pick<Ajustes, "criterios" | "minimo">): string {
-  const partes = r.fallos.map((id) => `${r.sinRespuesta.includes(id) ? "No respondió" : "No cumple"}: ${minuscula(a.criterios.find((k) => k.id === id)?.nombre ?? id)}`);
+/** `reservados`: criterios que quien mira no puede ver persona por persona. Se dicen todos juntos y sin nombre. */
+export function textoMotivo(r: Pick<Resultado, "fallos" | "sinRespuesta" | "corte">, a: Pick<Ajustes, "criterios" | "minimo">, reservados: ReadonlySet<string> = new Set()): string {
+  const partes = r.fallos.filter((id) => !reservados.has(id)).map((id) => `${r.sinRespuesta.includes(id) ? "No respondió" : "No cumple"}: ${minuscula(a.criterios.find((k) => k.id === id)?.nombre ?? id)}`);
+  if (r.fallos.some((id) => reservados.has(id))) partes.push("No cumple un criterio con datos reservados");
   if (r.corte) partes.push(`No llega a ${formatoNumero.format(a.minimo)} puntos`);
   return partes.join(". ") || "Cumple todo";
 }
 export function textoQuienesPasan(a: Pick<Ajustes, "criterios" | "minimo">): string {
   const max = maximoPosible(a.criterios);
-  if (!max) return "Pasa quien cumple todo. Agrega criterios que sumen puntos para usar un mínimo.";
+  if (!max) return "Pasa quien cumple todo. El puntaje es opcional: agrega criterios que sumen puntos si quieres usar un mínimo.";
   return a.minimo ? `Pasa quien cumple todo y tiene ${formatoNumero.format(a.minimo)} puntos o más, de ${formatoNumero.format(max)}.` : "Pasa quien cumple todo, sin puntaje mínimo.";
 }
-export function avisoPaises(q: Pregunta | undefined, grupo: Criterio["grupo"]): string | null {
-  const faltan = q ? PAISES.filter((p) => !q.paises.includes(p)) : [];
-  return faltan.length ? `Esta pregunta no se hace en ${listaPaises(faltan)}. Allí nadie ${grupo === "suma" ? "sumará estos puntos" : "cumplirá"}.` : null;
+/** Lo que conviene saber antes de guardar un criterio: a quiénes deja por fuera sin que se note. */
+export function avisosCriterio(q: Pregunta | undefined, k: Pick<Criterio, "grupo" | "condicion">): string[] {
+  if (!q) return [];
+  const c = k.condicion, efecto = k.grupo === "suma" ? "sumará estos puntos" : "cumplirá";
+  const faltan = PAISES.filter((p) => !q.paises.includes(p)), avisos = faltan.length ? [`Esta pregunta no se hace en ${listaPaises(faltan)}. Allí nadie ${efecto}.`] : [];
+  if (c.tipo !== "opciones" || !c.opciones.length) return avisos;
+  const sin = q.paises.filter((p) => !q.opciones.some((o) => c.opciones.includes(o.id) && (o.paises ?? q.paises).includes(p)));
+  if (sin.length) avisos.push(`Ninguna de las respuestas elegidas existe en ${listaPaises(sin)}. Allí nadie ${efecto}: elige también las de ${sin.length === 1 ? "ese país" : "esos países"}.`);
+  if (q.opciones.some((o) => o.id === PREFIERE_NO) && !c.opciones.includes(PREFIERE_NO)) avisos.push("Quien eligió «Prefiero no responder» no cumplirá. Si no quieres que salga por eso, marca también esa respuesta.");
+  return avisos;
 }

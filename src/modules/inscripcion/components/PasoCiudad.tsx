@@ -12,7 +12,7 @@ import { IU } from "../config/interfaz";
 import { txt } from "../config/textos";
 import type { DefinicionPais } from "../config/tipos";
 import { preguntaDe } from "../mostrar";
-import { CIUDAD_OTRA, ciudadesDelPais, type Borrador, type Errores } from "../schema";
+import { CIUDAD_OTRA, ciudadesParaElegir, type Borrador, type Errores } from "../schema";
 
 const normal = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
@@ -26,9 +26,9 @@ type Props = {
 
 export default function PasoCiudad({ def, datos, errores, paisMed, cambiar }: Props) {
   const tr = def.config.trato;
-  const ciudades = useMemo(() => ciudadesDelPais(def), [def]);
   const [busqueda, setBusqueda] = useState("");
   const elegida = datos.ciudad ?? "";
+  const ciudades = useMemo(() => ciudadesParaElegir(def, elegida), [def, elegida]);
   const otra = elegida === CIUDAD_OTRA;
   // La ciudad elegida sigue a la vista aunque no coincida con lo que se escribe en el buscador.
   const visibles = busqueda ? ciudades.filter((c) => normal(c.ciudad).includes(normal(busqueda)) || c.ciudad === elegida) : ciudades;

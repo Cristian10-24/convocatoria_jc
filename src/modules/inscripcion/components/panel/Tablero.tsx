@@ -51,7 +51,7 @@ export default async function Tablero({ alcance, filtros }: { alcance: AlcancePa
       <FiltrosUrl accion="/admin/estadisticas" cuenta={e.total} unidad={["inscrito", "inscritos"]}
         valores={{ pais: filtros.pais, sede: filtros.sede, ciudad: filtros.ciudad, desde: filtros.desde, hasta: filtros.hasta }}
         grupos={[
-          { titulo: "Lugar", campos: [campoPais(alcance), campoSede(alcance), campoCiudad(alcance)] },
+          { titulo: "Lugar", campos: [campoPais(alcance), campoSede(alcance, formularios), campoCiudad(alcance, formularios)] },
           { titulo: "Fecha de inscripción", campos: camposFecha() },
         ]} />
 

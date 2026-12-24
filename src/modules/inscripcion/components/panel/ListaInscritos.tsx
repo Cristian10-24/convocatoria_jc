@@ -8,6 +8,7 @@ import MenuExportar from "@/shared/ui/panel/MenuExportar";
 import RefrescoAutomatico from "@/shared/ui/RefrescoAutomatico";
 import { ALERTAS } from "../../config/alertas";
 import { TEXTO_FILTRO_ALERTA, TEXTOS_PANEL as T, TAM_PAGINA, ZONAS } from "../../config/panel";
+import { leerFormularios } from "../../formulario/leer";
 import { listarInscritos } from "../../panel/consultas";
 import { aQuery, hayFiltros, type AlcancePanel, type Filtros } from "../../panel/filtros";
 import { nombreCiudad, nombreSede, nombreTipoDocumento, textoAlerta } from "../../panel/presentacion";
@@ -24,7 +25,7 @@ const fecha = (iso: string, zona: string) =>
 type Props = { alcance: AlcancePanel; filtros: Filtros; puedeExportar: boolean };
 
 export default async function ListaInscritos({ alcance, filtros, puedeExportar }: Props) {
-  const { filas, total, pagina, paginas } = await listarInscritos(alcance, filtros);
+  const [{ filas, total, pagina, paginas }, formularios] = await Promise.all([listarInscritos(alcance, filtros), leerFormularios()]);
   const exportar = (tipo: "xlsx" | "csv") => {
     const q = aQuery({ ...filtros, pagina: 1 });
     return `/api/admin/exportar${q ? `${q}&` : "?"}formato=${tipo}`;
@@ -54,7 +55,7 @@ export default async function ListaInscritos({ alcance, filtros, puedeExportar }
         orden={{ nombre: "orden", defecto: "recientes", opciones: [{ id: "recientes", nombre: "Más recientes" }, { id: "antiguos", nombre: "Más antiguos" }, { id: "apellido", nombre: "Apellido (A–Z)" }] }}
         valores={{ q: filtros.q, pais: filtros.pais, sede: filtros.sede, ciudad: filtros.ciudad, vive: filtros.vive, desde: filtros.desde, hasta: filtros.hasta, menor: filtros.menor, alerta: filtros.alerta, correo: filtros.correo, orden: filtros.orden === "recientes" ? undefined : filtros.orden }}
         grupos={[
-          { titulo: "Lugar", campos: [campoPais(alcance), campoSede(alcance), campoCiudad(alcance), { nombre: "vive", etiqueta: "Dónde vive", tipo: "lista", opciones: [{ id: "sede", nombre: "En la ciudad sede" }, { id: "otra", nombre: "En otra ciudad" }] }] },
+          { titulo: "Lugar", campos: [campoPais(alcance), campoSede(alcance, formularios), campoCiudad(alcance, formularios), { nombre: "vive", etiqueta: "Dónde vive", tipo: "lista", opciones: [{ id: "sede", nombre: "En la ciudad sede" }, { id: "otra", nombre: "En otra ciudad" }] }] },
           { titulo: "Fecha de inscripción", campos: camposFecha() },
           { titulo: "Persona", campos: [{ nombre: "menor", etiqueta: "Edad", tipo: "lista", opciones: [{ id: "si", nombre: "Menores de edad" }, { id: "no", nombre: "Mayores de edad" }] }, { nombre: "alerta", etiqueta: "Alertas", tipo: "lista", opciones: alertas }, { nombre: "correo", etiqueta: "Correo de confirmación", tipo: "lista", opciones: [{ id: "fallido", nombre: "No salió" }] }] },
         ]} />
@@ -96,7 +97,7 @@ export default async function ListaInscritos({ alcance, filtros, puedeExportar }
                       {f.documento}
                       <span className="sub-celda">{nombreTipoDocumento(f.pais, f.tipoDocumento)}</span>
                     </td>
-                    <td>{NOMBRE_PAIS[f.pais]} · {f.sede ? nombreSede(f.pais, f.sede) : "sin sede"}</td>
+                    <td>{NOMBRE_PAIS[f.pais]} · {f.sede ? nombreSede(f.pais, f.sede, formularios) : "sin sede"}</td>
                     <td>
                       <span className="tb-et">Vive en: </span>{nombreCiudad(f)}
                       {f.enSede ? null : <span className="sub-celda">otra ciudad</span>}

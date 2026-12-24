@@ -1,9 +1,10 @@
 "use client";
 // Panel para agregar o editar un criterio de la fase 1.
-import { LoaderCircle, Plus, Save, TriangleAlert } from "lucide-react";
+import { LoaderCircle, Lock, Plus, Save, TriangleAlert } from "lucide-react";
 import { useId, useState } from "react";
+import { listaPaises } from "@/shared/config/calendario";
 import Cajon from "@/shared/ui/panel/Cajon";
-import { avisoPaises, erroresCriterio, type Criterio, type ErrorCriterio, type Pregunta } from "../fase1/criterios";
+import { avisosCriterio, erroresCriterio, type Criterio, type ErrorCriterio, type Pregunta } from "../fase1/criterios";
 
 /** «k0»: todavía no existe. Su identificador se asigna al guardar. */
 export const criterioNuevo = (grupo: Criterio["grupo"]): Criterio => ({ id: "k0", grupo, pregunta: "", nombre: "", condicion: { tipo: "opciones", opciones: [] }, puntos: grupo === "suma" ? 10 : 0, activo: true });
@@ -13,6 +14,17 @@ function condicionInicial(q: Pregunta | undefined, grupo: Criterio["grupo"]): Cr
   if (q?.tipo === "nota") return grupo === "suma" ? { tipo: "proporcion" } : { tipo: "min", valor: 0 };
   return { tipo: "opciones", opciones: [] };
 }
+/** Los ingresos se preguntan distinto en Panamá: sus respuestas van en un grupo aparte y las de todos, al final.
+ * Si la misma respuesta se redacta distinto en un país, aquí basta con una de las dos. */
+function gruposDe(q: Pregunta): { titulo: string; opciones: Pregunta["opciones"] }[] {
+  if (q.id !== "ingresos") return [{ titulo: "", opciones: q.opciones }];
+  const grupos = new Map<string, Pregunta["opciones"]>();
+  for (const o of q.opciones) {
+    const titulo = o.paises && o.paises.length < q.paises.length ? listaPaises(o.paises) : "", etiqueta = titulo ? o.etiqueta.replace(` (${titulo})`, "").split(" / ")[0]! : o.etiqueta;
+    grupos.set(titulo, [...(grupos.get(titulo) ?? []), { ...o, etiqueta }]);
+  }
+  return [...grupos].map(([titulo, opciones]) => ({ titulo, opciones })).sort((x, y) => Number(!x.titulo) - Number(!y.titulo));
+}
 const digitos = (v: string, largo: number) => Number(v.replace(/\D/g, "").slice(0, largo));
 
 type Props = { inicial: Criterio; preguntas: Pregunta[]; ocupado: boolean; error: string; alCerrar: () => void; alGuardar: (k: Criterio) => void };
@@ -20,8 +32,12 @@ export default function EditarCriterio({ inicial, preguntas, ocupado, error, alC
   const id = useId();
   const [k, setK] = useState(inicial);
   const [errores, setErrores] = useState<ErrorCriterio>({});
-  const q = preguntas.find((x) => x.id === k.pregunta), c = k.condicion, suma = k.grupo === "suma", nuevo = k.id === "k0", aviso = avisoPaises(q, k.grupo);
+  const q = preguntas.find((x) => x.id === k.pregunta), c = k.condicion, suma = k.grupo === "suma", nuevo = k.id === "k0", avisos = avisosCriterio(q, k);
   const pon = (x: Partial<Criterio>) => { setK({ ...k, ...x }); setErrores({}); };
+  function elegir(pregunta: string) {
+    const nueva = preguntas.find((x) => x.id === pregunta), grupo = nueva?.sensible ? "debe" : k.grupo;
+    pon({ pregunta, grupo, puntos: grupo === "debe" ? 0 : k.puntos, condicion: condicionInicial(nueva, grupo) });
+  }
   function guardar() {
     const e = erroresCriterio(k, preguntas);
     if (!k.nombre.trim()) e.nombre = "Escribe un nombre corto.";
@@ -35,20 +51,26 @@ export default function EditarCriterio({ inicial, preguntas, ocupado, error, alC
       pie={<><button type="button" className="btn btn-borde" onClick={alCerrar}>Cancelar</button><button type="button" className="btn btn-primario" disabled={ocupado} onClick={guardar}>{ocupado ? <LoaderCircle className="giro" /> : nuevo ? <Plus /> : <Save />}{nuevo ? "Agregar criterio" : "Guardar criterio"}</button></>}>
       {error ? <div className="aviso-err" role="alert"><TriangleAlert /><span>{error}</span></div> : null}
       <label className="campo"><span className="lbl">Pregunta del formulario</span>
-        <select className="input input-sm" value={k.pregunta} {...marca("pregunta")} onChange={(e) => pon({ pregunta: e.target.value, condicion: condicionInicial(preguntas.find((x) => x.id === e.target.value), k.grupo) })}>
+        <select className="input input-sm" value={k.pregunta} {...marca("pregunta")} onChange={(e) => elegir(e.target.value)}>
           <option value="">Elige una pregunta</option>{preguntas.map((x) => <option key={x.id} value={x.id}>{x.texto}</option>)}</select>{falla("pregunta")}</label>
-      {aviso ? <div className="d-alerta" role="note"><TriangleAlert /><span>{aviso}</span></div> : null}
       <label className="campo"><span className="lbl">Nombre corto</span><input className="input input-sm" maxLength={60} value={k.nombre} {...marca("nombre")} onChange={(e) => pon({ nombre: e.target.value })} />
         <span className="ayuda">Así aparece en los motivos y en el detalle de cada persona.</span>{falla("nombre")}</label>
-      <label className="campo"><span className="lbl">Para qué sirve</span>
+      {q?.sensible ? null : <label className="campo"><span className="lbl">Para qué sirve</span>
         <select className="input input-sm" value={k.grupo} onChange={(e) => { const grupo = e.target.value as Criterio["grupo"]; pon({ grupo, puntos: grupo === "suma" ? k.puntos || 10 : 0, condicion: grupo === "debe" && c.tipo === "proporcion" ? { tipo: "min", valor: 0 } : c }); }}>
-          <option value="debe">Debe cumplir: quien no cumple, sale</option><option value="suma">Suma puntos</option></select></label>
+          <option value="debe">Debe cumplir: quien no cumple, sale</option><option value="suma">Suma puntos para pasar a la fase 2</option></select></label>}
       {q && c.tipo === "opciones" ? (
         <fieldset className="se-campo" {...marca("condicion")}><legend>Cumple si respondió</legend>
-          <div className="se-opciones">{q.opciones.map((o) => { const si = c.opciones.includes(o.id); return (
-            <label key={o.id} className={si ? "se-opcion elegida" : "se-opcion"}><input type="checkbox" checked={si} onChange={() => pon({ condicion: { tipo: "opciones", opciones: si ? c.opciones.filter((x) => x !== o.id) : [...c.opciones, o.id] } })} /><span>{o.etiqueta}</span></label>); })}</div>
+          {gruposDe(q).map((g) => (
+            <div key={g.titulo} className="f1-grupo">
+              {g.titulo ? <p className="lbl">{g.titulo}</p> : null}
+              <div className="se-opciones">{g.opciones.map((o) => { const si = c.opciones.includes(o.id); return (
+                <label key={o.id} className={si ? "se-opcion elegida" : "se-opcion"}><input type="checkbox" checked={si} onChange={() => pon({ condicion: { tipo: "opciones", opciones: si ? c.opciones.filter((x) => x !== o.id) : [...c.opciones, o.id] } })} /><span>{o.etiqueta}</span></label>); })}</div>
+            </div>
+          ))}
           {falla("condicion")}</fieldset>
       ) : null}
+      {avisos.map((t) => <div key={t} className="d-alerta" role="note"><TriangleAlert /><span>{t}</span></div>)}
+      {q?.sensible ? <div className="aviso-info"><Lock /><span>Es un dato sensible: no suma puntos. Quien no puede verlo sabrá que la persona no cumplió un criterio reservado, sin saber cuál.</span></div> : null}
       {q && c.tipo !== "opciones" ? (
         <>
           <label className="campo"><span className="lbl">Condición</span>

@@ -54,6 +54,8 @@ export type AccionAuditoria =
   | "formulario_cambiado"
   | "formulario_publicado"
   | "formulario_denegado"
+  | "ciudades_cambiadas"
+  | "ciudades_denegado"
   | "duplicado_decidido"
   | "duplicado_denegado"
   | "accesos_importados"

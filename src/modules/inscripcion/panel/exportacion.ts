@@ -5,7 +5,7 @@ import "server-only";
 import ExcelJS from "exceljs";
 import { NOMBRE_PAIS } from "@/shared/config/paises";
 import { celdaCsv, celdaSegura } from "@/shared/security/exportacion";
-import type { Formularios } from "../formulario/versiones";
+import { DEL_CODIGO, type Formularios } from "../formulario/versiones";
 import type { Inscripcion } from "../repository";
 import { columnasExportacion, nombreCiudad, nombreSede, textoAlerta, type ValorCelda } from "./presentacion";
 
@@ -35,7 +35,7 @@ export async function generarXlsx(
   libro.created = opciones.ahora ?? new Date();
 
   const hoja = libro.addWorksheet("Inscritos", { views: [{ state: "frozen", ySplit: 1 }] });
-  const columnas = columnasExportacion(opciones.verSensibles, opciones.formularios);
+  const formularios = opciones.formularios ?? DEL_CODIGO, columnas = columnasExportacion(opciones.verSensibles, formularios);
   hoja.columns = columnas.map((c, i) => ({ header: c.titulo, key: `c${i}`, width: c.ancho ?? 20 }));
   hoja.getRow(1).font = { bold: true };
   for (const d of docs) hoja.addRow(columnas.map((c) => seguro(c.valor(d))));
@@ -60,9 +60,9 @@ export async function generarXlsx(
   titulo("Por país");
   for (const [k, n] of conteo(docs, (d) => NOMBRE_PAIS[d.pais] ?? d.pais)) resumen.addRow([seguro(k), n]);
   titulo("Por sede");
-  for (const [k, n] of conteo(docs, (d) => `${NOMBRE_PAIS[d.pais] ?? d.pais} · ${nombreSede(d.pais, d.sede)}`)) resumen.addRow([seguro(k), n]);
+  for (const [k, n] of conteo(docs, (d) => `${NOMBRE_PAIS[d.pais] ?? d.pais} · ${nombreSede(d.pais, d.sede, formularios)}`)) resumen.addRow([seguro(k), n]);
   titulo("Por ciudad");
-  for (const [k, n] of conteo(docs, (d) => `${nombreSede(d.pais, d.sede)} · ${nombreCiudad(d)}`)) resumen.addRow([seguro(k), n]);
+  for (const [k, n] of conteo(docs, (d) => `${nombreSede(d.pais, d.sede, formularios)} · ${nombreCiudad(d)}`)) resumen.addRow([seguro(k), n]);
   titulo("Alertas");
   const alertas = docs.flatMap((d) => (d.alertas ?? []).map((a) => a.codigo));
   for (const [k, n] of conteo(alertas, (c) => textoAlerta(c))) resumen.addRow([seguro(k), n]);

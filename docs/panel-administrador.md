@@ -17,6 +17,8 @@ formulario, ni las rutas de la API, ni los permisos por rol.
 - **Usuarios**: lista simple con «Editar»; crear, cambiar, restablecer contraseña y desactivar pasan en un panel lateral.
 - **Convocatoria › Países y fechas** (`src/modules/paises`, solo Administración): abrir, pausar, cerrar o programar cada país,
   con vista previa, confirmación e historial. Cerrar pide escribir el nombre del país. Reglas en DECISIONES 59 a 64.
+- **Convocatoria › Ciudades** (`src/modules/inscripcion/ciudades`, solo Administración): las sedes de cada país y sus ciudades cercanas.
+  `modelo.ts` tiene las reglas (puras) y `almacen.ts` guarda. Reglas en DECISIONES 121 a 124.
 - **Convocatoria › Fases** (`src/modules/fases`, reglas en `shared/config/fases.ts`, solo Administración): fechas, orden, tipo y
   requisito de cada fase, y ampliar el cierre de una que ya empezó. Reglas en DECISIONES 86 a 88.
 - **Convocatoria › Formulario** (`src/modules/inscripcion/formulario`, solo Administración): preguntas por paso, borrador, vista previa y

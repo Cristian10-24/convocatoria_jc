@@ -18,7 +18,7 @@ import { COL_DUPLICADOS, guardarDecision } from "@/modules/inscripcion/panel/dec
 import { preguntasDeCriterios } from "@/modules/inscripcion/panel/paraSeleccion";
 import { COLECCION } from "@/modules/inscripcion/repository";
 import Fase1 from "@/modules/seleccion/components/Fase1";
-import { aCien, evaluar, evaluarPersona, maximoPosible, type Ajustes, type Criterio, type Pregunta } from "@/modules/seleccion/fase1/criterios";
+import { aCien, avisosCriterio, erroresCriterio, evaluar, evaluarPersona, maximoPosible, type Ajustes, type Criterio, type Pregunta } from "@/modules/seleccion/fase1/criterios";
 import { leerFiltrosFase1 } from "@/modules/seleccion/fase1/filtros";
 import { COL_DECISIONES, COL_FASE1, COL_RESULTADOS, leerFase1 } from "@/modules/seleccion/fase1/repository";
 import { confirmar, decidir, guardarAjustes, listarResultado, resumir, simular, verFase1, verPersona } from "@/modules/seleccion/fase1/service";
@@ -43,6 +43,7 @@ const INTERNET: Criterio = { id: "k1", grupo: "debe", pregunta: "internet", nomb
 const EDAD: Criterio = { id: "k2", grupo: "debe", pregunta: "fechaNacimiento", nombre: "Edad máxima", condicion: { tipo: "max", valor: 25 }, puntos: 0, activo: true };
 const NOTA: Criterio = { id: "k3", grupo: "suma", pregunta: "promedio", nombre: "Nota promedio", condicion: { tipo: "proporcion" }, puntos: 60, activo: true };
 const HORAS: Criterio = { id: "k4", grupo: "suma", pregunta: "horas", nombre: "Horas disponibles", condicion: { tipo: "opciones", opciones: ["mas15", "10a15"] }, puntos: 40, activo: true };
+const INGRESOS: Criterio = { id: "k5", grupo: "debe", pregunta: "ingresos", nombre: "Ingresos del hogar", condicion: { tipo: "opciones", opciones: ["menos1", "1a2"] }, puntos: 0, activo: true };
 const AJUSTES: Ajustes = { criterios: [INTERNET, EDAD, NOTA, HORAS], minimo: 50, estimado: {} };
 
 async function inscrita(pais: PaisSlug = "col", extra: Record<string, unknown> = {}): Promise<string> {
@@ -130,9 +131,28 @@ describe("evaluación", () => {
   it("sin criterios que sumen, el mínimo no deja a todos por fuera", () => {
     expect(evaluarPersona({ criterios: [INTERNET], minimo: 50 }, catalogo, { id: "x", pais: "col", lugar: "l", valores: { internet: "si" } }, INICIO).pasa).toBe(true);
   });
-  it("no ofrece datos sociodemográficos ni la pregunta que promete no descartar", () => {
-    for (const id of ["genero", "poblaciones", "estrato", "ingresos", "vivienda", "conocimiento", "tipoDocumento"]) expect(catalogo.has(id)).toBe(false);
+  it("de los datos sociodemográficos solo ofrece los ingresos, y nunca la pregunta que promete no descartar", () => {
+    for (const id of ["genero", "poblaciones", "estrato", "vivienda", "conocimiento", "tipoDocumento"]) expect(catalogo.has(id)).toBe(false);
     expect(catalogo.get("internet")!.opciones.map((o) => o.id)).toEqual(["si", "no"]);
+    expect([...catalogo.values()].filter((q) => q.sensible).map((q) => q.id)).toEqual(["ingresos"]);
+  });
+  it("los ingresos se eligen por rangos: en salarios mínimos en tres países y en dólares en Panamá", () => {
+    const q = catalogo.get("ingresos")!;
+    expect(q.paises).toEqual([...PAISES]);
+    expect(q.opciones.filter((o) => !o.paises?.includes("pan")).map((o) => o.id)).toEqual(["menos1", "1a2", "mas2"]);
+    expect(q.opciones.filter((o) => o.paises?.join() === "pan")).toHaveLength(5);
+    const pasa = (pais: PaisSlug, ingresos?: string) => evaluar(INGRESOS, q, con(pais, { ingresos }), INICIO).cumple;
+    expect([pasa("col", "menos1"), pasa("ecu", "1a2"), pasa("uy", "mas2"), pasa("pan", "usd_345"), pasa("col", "prefiero_no"), pasa("col")]).toEqual([true, true, false, false, false, false]);
+  });
+  it("avisa a quiénes deja por fuera un criterio sin que se note", () => {
+    const q = catalogo.get("ingresos")!, avisos = (opciones: string[]) => avisosCriterio(q, { grupo: "debe", condicion: { tipo: "opciones", opciones } }).join(" ");
+    expect(avisos([])).toBe("");
+    expect(avisos(["menos1"])).toMatch(/existe en Panamá.*Prefiero no responder/);
+    expect(avisos(["menos1", "usd_345", "prefiero_no"])).toBe("");
+  });
+  it("un dato sensible no puede sumar puntos: el total lo revelaría", () => {
+    expect(erroresCriterio(INGRESOS, [...catalogo.values()])).toEqual({});
+    expect(erroresCriterio({ ...INGRESOS, grupo: "suma", puntos: 10 }, [...catalogo.values()])).toHaveProperty("pregunta");
   });
 });
 
@@ -174,7 +194,7 @@ describe("simulación", () => {
     await inscrita("ecu", { sede: "otra" });
     await guardarDecision({ ancla: a, version: 1, ids: [a, b], tipo: "misma", personas: [{ ids: [a, b], conserva: a }], por: "Ana", usuarioId: "a", creadoEn: new Date() });
     expect(await preparada({ estimado: { "col|bogota": 3 } })).toMatchObject({ total: 4, pasan: 2 });
-    const f = await leerFase1(), r = resumir(f, fuentes.inscripciones.lugares(), 0)!;
+    const f = await leerFase1(), r = resumir(f, await fuentes.inscripciones.lugares(), 0)!;
     expect(r).toMatchObject({ repetidas: 1, anterior: null, todo: { total: 4, pasan: 2, estimado: 3 } });
     expect(r.motivos.map((m) => [m.id, m.cuantos])).toEqual([["k1", 1], ["k2", 1], ["corte", 1]]);
     expect(r.paises.find((p) => p.pais === "ecu")!.ciudades).toMatchObject([{ nombre: "Otra ciudad", total: 1 }]);
@@ -217,7 +237,7 @@ describe("simulación", () => {
     await preparada({ minimo: 20 });
     await preparada({ minimo: 80 });
     const f = await leerFase1();
-    expect(resumir(f, fuentes.inscripciones.lugares(), 0)!.todo).toMatchObject({ pasan: 1, antes: { total: 2, pasan: 2 } });
+    expect(resumir(f, await fuentes.inscripciones.lugares(), 0)!.todo).toMatchObject({ pasan: 1, antes: { total: 2, pasan: 2 } });
     const col = (await getDb()).collection(COL_RESULTADOS);
     expect([await col.countDocuments(), await col.countDocuments({ simulacion: f.simulacion!.id })]).toEqual([2, 2]);
   });
@@ -353,6 +373,22 @@ describe("rutas y permisos", () => {
     expect(a.sensibles[0]).toMatchObject({ nombre: expect.any(String), valor: expect.stringMatching(/\S/) });
     expect(c.sensibles).toBeNull();
     expect((await verDetalle("no-es-un-id", admin)).status).toBe(404);
+  });
+  it("quien no ve datos sensibles no sabe quién salió por sus ingresos", async () => {
+    const id = await inscrita("uy", { ingresos: "mas2", internet: false }), otra = await inscrita("uy", { ingresos: "menos1", internet: false });
+    await preparada({ criterios: [INTERNET, INGRESOS], minimo: 0 });
+    const motivo = async (alcance: Alcance) => (await lista({}, alcance)).filas.find((f) => f.id === id)!.motivo;
+    expect(await motivo(TODO)).toBe("No cumple: acceso a internet. No cumple: ingresos del hogar");
+    expect(await motivo(SOLO_UY)).toBe("No cumple: acceso a internet. No cumple un criterio con datos reservados");
+    expect((await lista({ motivo: "k5" })).filas.map((f) => f.id)).toEqual([id]);
+    expect((await lista({ motivo: "k5" }, SOLO_UY)).cuenta).toBe(0);
+    for (const x of [id, otra]) {
+      const d = await verPersona(fuentes, SOLO_UY, x);
+      expect(d!.debe.map((k) => k.nombre)).toEqual(["Acceso a internet"]);
+      expect(JSON.stringify(d)).not.toMatch(/ingresos|salario/i);
+    }
+    const html = renderToStaticMarkup(await Fase1({ fuentes, alcance: SOLO_UY, filtros: leerFiltrosFase1({ paso: "3" }), gestiona: false, exporta: false }));
+    expect(html).not.toMatch(/ingresos del hogar/i);
   });
   it("solo administración exporta, sin fórmulas ni datos sensibles", async () => {
     await inscrita("uy", { nombres: "=HYPERLINK(1)" });

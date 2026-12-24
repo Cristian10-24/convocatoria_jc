@@ -4,21 +4,21 @@ import { ObjectId } from "mongodb";
 import { entorno } from "@/shared/config/env";
 import { listaPaises } from "@/shared/config/calendario";
 import { PAISES, type PaisSlug } from "@/shared/config/paises";
-import { DEFINICIONES } from "../config/paises";
 import type { IdCampo } from "../config/preguntas";
 import { txt } from "../config/textos";
 import { leerFormularios } from "../formulario/leer";
 import { DEL_CODIGO, type Formularios } from "../formulario/versiones";
 import { opcionesAceptadas } from "../opciones";
 import { coleccion } from "../repository";
-import { sedesReales } from "../schema";
+import { todasLasSedes } from "../schema";
 import { filtroBase } from "./consultas";
 import { leerDecisiones } from "./decisiones";
 import { leerFiltros } from "./filtros";
-import { etiquetaPregunta, nombreTipoDocumento, valorCampo } from "./presentacion";
+import { esSensible, etiquetaPregunta, nombreTipoDocumento, valorCampo } from "./presentacion";
 
 export async function personasPorIds(ids: string[]) {
   if (!ids.length) return [];
+  const lugares = await leerLugares();
   const docs = await (await coleccion())
     .find(
       { _id: { $in: ids.filter((id) => ObjectId.isValid(id)).map((id) => new ObjectId(id)) }, convocatoria: entorno().CONVOCATORIA_ID },
@@ -26,7 +26,7 @@ export async function personasPorIds(ids: string[]) {
     )
     .toArray();
   return docs.map((d) => ({
-    id: d._id.toHexString(), radicado: d.radicado, nombres: d.nombres, apellidos: d.apellidos, correo: d.correo, pais: d.pais, ciudad: NOMBRE_LUGAR.get(lugarDe(d.pais, d.sede))!, lugar: lugarDe(d.pais, d.sede),
+    id: d._id.toHexString(), radicado: d.radicado, nombres: d.nombres, apellidos: d.apellidos, correo: d.correo, pais: d.pais, ciudad: lugares.nombre(lugares.de(d.pais, d.sede))!, lugar: lugares.de(d.pais, d.sede),
     tipoDocumento: nombreTipoDocumento(d.pais, d.tipoDocumento), documento: d.documento, fechaNacimiento: d.fechaNacimiento, whatsapp: d.whatsapp,
   }));
 }
@@ -49,18 +49,18 @@ export async function radicadosExistentes(radicados: string[]): Promise<Set<stri
 // ---------- Fase 1 ----------
 
 /**
- * Preguntas que sirven como criterio. Quedan fuera los datos sociodemográficos (al inscribirse se dijo que solo ayudan a
- * asignar mejor el programa), «conocimiento» (la pregunta promete que no descarta) y las que solo ve una parte de la gente.
+ * Preguntas que sirven como criterio. De los datos sociodemográficos solo están los ingresos (Fundación, 24 dic. 2026): género y
+ * poblaciones cuentan después, en la selección final. Quedan fuera «conocimiento» (la pregunta promete que no descarta) y las que solo ve una parte de la gente.
  */
 const CRITERIOS = {
   internet: "una", fechaNacimiento: "edad", promedio: "nota", grado: "una", horas: "una", computadora: "una", autonomia: "una",
-  ocupacion: "varias", emprendimiento: "una", otrasPostulaciones: "una", aplicoAntes: "una", ingles: "una",
+  ocupacion: "varias", emprendimiento: "una", otrasPostulaciones: "una", aplicoAntes: "una", ingles: "una", ingresos: "una",
 } as const satisfies Partial<Record<IdCampo, "una" | "varias" | "edad" | "nota">>;
 
 export function preguntasDeCriterios(formularios: Formularios = DEL_CODIGO) {
   const def = formularios.actual;
   return Object.entries(CRITERIOS).map(([id, tipo]) => {
-    const paises = PAISES.filter((p) => def(p).pasos.some((paso) => paso.id !== "sociodemograficos" && paso.campos.includes(id)));
+    const paises = PAISES.filter((p) => def(p).pasos.some((paso) => (paso.id !== "sociodemograficos" || id === "ingresos") && paso.campos.includes(id)));
     // La misma opción puede llamarse distinto en cada país, o existir solo en algunos: se dice en la etiqueta.
     const opciones = new Map<string, { etiquetas: Set<string>; paises: PaisSlug[] }>();
     for (const p of tipo === "una" || tipo === "varias" ? paises : []) {
@@ -73,33 +73,39 @@ export function preguntasDeCriterios(formularios: Formularios = DEL_CODIGO) {
     }
     return {
       id, tipo, paises, texto: etiquetaPregunta(id as IdCampo),
-      opciones: [...opciones].map(([valor, x]) => ({ id: valor, etiqueta: `${[...x.etiquetas].join(" / ")}${x.paises.length < paises.length ? ` (${listaPaises(x.paises)})` : ""}` })),
+      opciones: [...opciones].map(([valor, x]) => ({ id: valor, etiqueta: `${[...x.etiquetas].join(" / ")}${x.paises.length < paises.length ? ` (${listaPaises(x.paises)})` : ""}`, paises: x.paises })),
+      ...(esSensible(id as IdCampo) ? { sensible: true } : {}),
       ...(tipo === "nota" ? { escala: Object.fromEntries(paises.map((p) => [p, def(p).config.escalaNotas])) } : {}),
     };
   }).filter((q) => q.paises.length);
 }
 
 const SIN_SEDE = "otra";
-/** Sede en la que participa, con el país: «col|bogota». Una ciudad escrita a mano no tiene sede. */
-export function lugarDe(pais: PaisSlug, sede: string): string {
-  const s = DEFINICIONES[pais].config.sedes.find((x) => x.id === sede);
-  return `${pais}|${s ? (s.sede ?? s.id) : SIN_SEDE}`;
-}
-export function lugaresDeSeleccion() {
-  return PAISES.flatMap((pais) => [
-    ...sedesReales(DEFINICIONES[pais]).map((s) => ({ id: `${pais}|${s.id}`, pais, nombre: s.nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
+export type Lugares = {
+  /** Ciudades sede de todos los países, en el orden en que se muestran. También las que ya no se ofrecen: conservan a su gente. */
+  lista: { id: string; pais: PaisSlug; nombre: string }[];
+  /** Sede en la que participa, con el país: «col|bogota». Una ciudad escrita a mano no tiene sede. */
+  de(pais: PaisSlug, sede: string): string;
+  nombre(id: string): string | undefined;
+};
+export function armarLugares(formularios: Formularios): Lugares {
+  const lista = PAISES.flatMap((pais) => [
+    ...todasLasSedes(formularios.actual(pais)).map((s) => ({ id: `${pais}|${s.id}`, pais, nombre: s.nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
     { id: `${pais}|${SIN_SEDE}`, pais, nombre: "Otra ciudad" },
   ]);
+  const nombres = new Map(lista.map((l) => [l.id, l.nombre]));
+  return { lista, de: (pais, sede) => (nombres.has(`${pais}|${sede}`) ? `${pais}|${sede}` : `${pais}|${SIN_SEDE}`), nombre: (id) => nombres.get(id) };
 }
-export const NOMBRE_LUGAR = new Map(lugaresDeSeleccion().map((l) => [l.id, l.nombre]));
+export const leerLugares = async (): Promise<Lugares> => armarLugares(await leerFormularios());
 
 export async function respuestasParaCriterios(campos: string[]) {
   const pedidos = campos.filter((c) => c in CRITERIOS);
+  const lugares = await leerLugares();
   const docs = await (await coleccion())
     .find({ convocatoria: entorno().CONVOCATORIA_ID }, { projection: { pais: 1, sede: 1, ...Object.fromEntries(pedidos.map((c) => [c, 1])) }, batchSize: 5000 })
     .toArray();
   return docs.map((d) => ({
-    id: d._id.toHexString(), pais: d.pais, lugar: lugarDe(d.pais, d.sede),
+    id: d._id.toHexString(), pais: d.pais, lugar: lugares.de(d.pais, d.sede),
     valores: Object.fromEntries(pedidos.map((c) => {
       const v = (d as unknown as Record<string, unknown>)[c];
       return [c, typeof v === "boolean" ? (v ? "si" : "no") : (v ?? undefined)] as [string, string | string[] | number | undefined];
@@ -122,8 +128,8 @@ export async function inscritosPorLugar(paises: readonly PaisSlug[]): Promise<Re
   const grupos = await (await coleccion())
     .aggregate<{ _id: { pais: PaisSlug; sede: string }; n: number }>([{ $match: { convocatoria: entorno().CONVOCATORIA_ID, pais: { $in: [...paises] } } }, { $group: { _id: { pais: "$pais", sede: "$sede" }, n: { $sum: 1 } } }])
     .toArray();
-  const r: Record<string, number> = {};
-  for (const g of grupos) { const l = lugarDe(g._id.pais, g._id.sede); r[l] = (r[l] ?? 0) + g.n; }
+  const r: Record<string, number> = {}, lugares = await leerLugares();
+  for (const g of grupos) { const l = lugares.de(g._id.pais, g._id.sede); r[l] = (r[l] ?? 0) + g.n; }
   return r;
 }
 

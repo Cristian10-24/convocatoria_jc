@@ -4,7 +4,7 @@
 // el módulo auth). Parte del sistema `.ad`; todo lo propio cuelga de `.ad.marco`, así no toca el acceso ni el sitio.
 import { Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import NavPanel, { paginaActual, type SeccionPanel } from "./NavPanel";
 import Cajon from "./panel/Cajon";
 import { COOKIE_MENU, COOKIE_TEMA, guardarPreferencia, type Tema } from "./panel/preferencias";
@@ -22,11 +22,13 @@ type Props = {
 };
 
 const OSCURO = "(prefers-color-scheme: dark)";
-const suscribir = (f: () => void) => {
-  const m = window.matchMedia(OSCURO);
+const MEDIANA = "(min-width: 901px) and (max-width: 1300px)";
+const suscribirA = (consulta: string) => (f: () => void) => {
+  const m = window.matchMedia(consulta);
   m.addEventListener("change", f);
   return () => m.removeEventListener("change", f);
 };
+const suscribir = suscribirA(OSCURO), suscribirMediana = suscribirA(MEDIANA);
 
 const Marca = () => (
   <span className="marco-marca">
@@ -37,7 +39,25 @@ const Marca = () => (
 
 export default function MarcoPanel({ secciones, nombre, rol, salir, temaInicial, contraidoInicial = false, children }: Props) {
   const [tema, setTema] = useState(temaInicial);
-  const [contraido, setContraido] = useState(contraidoInicial);
+  const [elegido, setElegido] = useState(contraidoInicial);
+  // En una pantalla mediana el menú abierto tapa el contenido: empieza contraído, sin tocar lo que la persona eligió.
+  const mediana = useSyncExternalStore(suscribirMediana, () => window.matchMedia(MEDIANA).matches, () => false);
+  const [abre, setAbre] = useState(false);
+  const encima = mediana && abre, contraido = mediana ? !abre : elegido;
+  const lateral = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!encima) return;
+    const fuera = (e: Event) => { if (!lateral.current?.contains(e.target as Node)) setAbre(false); };
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") setAbre(false); };
+    document.addEventListener("pointerdown", fuera);
+    document.addEventListener("focusin", fuera);
+    document.addEventListener("keydown", tecla);
+    return () => {
+      document.removeEventListener("pointerdown", fuera);
+      document.removeEventListener("focusin", fuera);
+      document.removeEventListener("keydown", tecla);
+    };
+  }, [encima]);
   const [menu, setMenu] = useState(false);
   const delDispositivo = useSyncExternalStore(suscribir, () => window.matchMedia(OSCURO).matches, () => false);
   const oscuro = tema ? tema === "oscuro" : delDispositivo;
@@ -50,7 +70,8 @@ export default function MarcoPanel({ secciones, nombre, rol, salir, temaInicial,
     guardarPreferencia(COOKIE_TEMA, nuevo);
   };
   const contraer = (v: boolean) => {
-    setContraido(v);
+    if (mediana) return setAbre(!v);
+    setElegido(v);
     guardarPreferencia(COOKIE_MENU, v ? "contraido" : "abierto");
   };
   const textoTema = oscuro ? "Modo claro" : "Modo oscuro";
@@ -66,7 +87,7 @@ export default function MarcoPanel({ secciones, nombre, rol, salir, temaInicial,
 
   return (
     <div className="ad marco" data-tema={tema}>
-      <aside className={contraido ? "marco-lateral contraido" : "marco-lateral"} aria-label="Menú">
+      <aside ref={lateral} className={contraido ? "marco-lateral contraido" : encima ? "marco-lateral abre" : "marco-lateral"} aria-label="Menú">
         <div className="marco-cab">
           {contraido ? null : <Marca />}
           <button type="button" className="btn-ico" aria-label={contraido ? "Abrir el menú" : "Contraer el menú"} title={contraido ? "Abrir el menú" : "Contraer el menú"}
@@ -75,7 +96,7 @@ export default function MarcoPanel({ secciones, nombre, rol, salir, temaInicial,
           </button>
         </div>
         {/* Una sección con páginas abre el menú: contraído no se verían. */}
-        <NavPanel secciones={secciones} alElegir={(conPaginas) => { if (conPaginas && contraido) contraer(false); }} />
+        <NavPanel secciones={secciones} alElegir={(conPaginas) => { if (conPaginas && contraido) contraer(false); else if (!conPaginas) setAbre(false); }} />
         {pie}
       </aside>
       <div className="marco-cuerpo">

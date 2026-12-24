@@ -50,7 +50,7 @@ export async function verFase1({ inscripciones }: Fuentes, alcance: Alcance, aho
   return {
     fase,
     vista: {
-      revision: fase.revision, version: fase.version, inicio, preguntas: await inscripciones.preguntas(), lugares: inscripciones.lugares().filter((l) => alcance.paises.includes(l.pais)),
+      revision: fase.revision, version: fase.version, inicio, preguntas: await inscripciones.preguntas(), lugares: (await inscripciones.lugares()).filter((l) => alcance.paises.includes(l.pais)),
       ajustes: { criterios: fase.criterios, minimo: fase.minimo, estimado: fase.estimado },
       confirmada: c ? { por: c.por, en: c.en.getTime(), lista: c.lista } : null,
       viejo: vejez(fase, estado.huella, inicio), versionSimulada: fase.simulacion?.version ?? null,
@@ -74,7 +74,7 @@ export async function guardarAjustes({ inscripciones }: Fuentes, alcance: Alcanc
   if (mensaje) return { ok: false, error: "datos", mensaje };
   if (reglas.minimo !== f.minimo && minimoInalcanzable(reglas)) return { ok: false, error: "datos", mensaje: `El máximo posible es ${maximoPosible(reglas.criterios)} puntos.` };
   // El estimado de un país que la persona no ve se conserva: su pantalla no lo recibió.
-  const conocidos = new Set(inscripciones.lugares().map((l) => l.id));
+  const conocidos = new Set((await inscripciones.lugares()).map((l) => l.id));
   const visible = (lugar: string) => { const p = lugar.split("|")[0]!; return esPais(p) && alcance.paises.includes(p); };
   const estimado = Object.fromEntries([...Object.entries(f.estimado).filter(([l]) => !visible(l)), ...Object.entries(nuevos.estimado).filter(([l]) => conocidos.has(l) && visible(l))]);
   const cambia = !igual(reglas, { criterios: f.criterios, minimo: f.minimo });
@@ -164,6 +164,13 @@ export const contarDecisiones = async (f: Fase1, alcance: Alcance): Promise<numb
 
 // ---------- Resultado ----------
 
+export type AlcanceSensible = Alcance & { verSensibles: boolean };
+/** Criterios sobre un dato sensible, si quien mira no puede verlo: no se le dice quién lo cumple y quién no. */
+export const reservados = (s: Simulacion | undefined, a: AlcanceSensible): ReadonlySet<string> => {
+  const q = new Set(a.verSensibles ? [] : s?.preguntas.filter((x) => x.sensible).map((x) => x.id));
+  return new Set(s?.ajustes.criterios.filter((k) => q.has(k.pregunta)).map((k) => k.id));
+};
+
 type ConDecision = ResultadoCorto & { mano: Decision | undefined; queda: boolean };
 /** Resultado de cada persona con la decisión que vale: la del sistema, o la cambiada a mano. */
 export async function conDecisiones(f: Fase1, alcance: Alcance): Promise<ConDecision[]> {
@@ -173,28 +180,28 @@ export async function conDecisiones(f: Fase1, alcance: Alcance): Promise<ConDeci
 }
 const ordenar = (a: ConDecision, b: ConDecision) => Number(b.queda) - Number(a.queda) || b.puntos - a.puntos || (a.inscripcion < b.inscripcion ? -1 : 1);
 
-async function filtrar({ inscripciones }: Fuentes, lista: ConDecision[], f: FiltrosFase1): Promise<ConDecision[]> {
+async function filtrar({ inscripciones }: Fuentes, lista: ConDecision[], f: FiltrosFase1, ocultos: ReadonlySet<string>): Promise<ConDecision[]> {
   const halladas = f.q ? await inscripciones.buscar(f.q) : null;
   return lista.filter((r) =>
     (!f.pais || r.pais === f.pais) && (!f.ciudad || r.lugar === f.ciudad) && (!f.decision || (f.decision === "si") === r.queda) &&
-    (!f.motivo || (f.motivo === "corte" ? r.corte : r.fallos.includes(f.motivo))) && (!f.mano || r.mano) && (!halladas || halladas.has(r.inscripcion))).sort(ordenar);
+    (!f.motivo || (f.motivo === "corte" ? r.corte : !ocultos.has(f.motivo) && r.fallos.includes(f.motivo))) && (!f.mano || r.mano) && (!halladas || halladas.has(r.inscripcion))).sort(ordenar);
 }
 
 export type FilaResultado = { id: string; nombre: string; radicado: string; pais: PaisSlug; ciudad: string; puntos: number; pasa: boolean; aMano: boolean; motivo: string };
 export type Confirmable = { total: number; pasan: number; aMano: number; estimado: number; paises: { pais: PaisSlug; pasan: number }[] };
 export type ListaResultado = { filas: FilaResultado[]; cuenta: number; pagina: number; paginas: number; resumen: Confirmable };
 
-export async function listarResultado(fuentes: Fuentes, alcance: Alcance, f: Fase1, filtros: FiltrosFase1): Promise<ListaResultado> {
-  const todas = await conDecisiones(f, alcance), lista = await filtrar(fuentes, todas, filtros);
+export async function listarResultado(fuentes: Fuentes, alcance: AlcanceSensible, f: Fase1, filtros: FiltrosFase1): Promise<ListaResultado> {
+  const ocultos = reservados(f.simulacion, alcance), todas = await conDecisiones(f, alcance), lista = await filtrar(fuentes, todas, filtros, ocultos);
   const paginas = Math.max(1, Math.ceil(lista.length / TAM_PAGINA_FASE1)), pagina = Math.min(filtros.pagina, paginas);
   const visibles = lista.slice((pagina - 1) * TAM_PAGINA_FASE1, pagina * TAM_PAGINA_FASE1);
   const gente = new Map((await fuentes.personas.porIds(visibles.map((r) => r.inscripcion))).map((p) => [p.id, p]));
-  const lugares = fuentes.inscripciones.lugares().filter((l) => alcance.paises.includes(l.pais)), nombres = new Map(lugares.map((l) => [l.id, l.nombre]));
+  const lugares = (await fuentes.inscripciones.lugares()).filter((l) => alcance.paises.includes(l.pais)), nombres = new Map(lugares.map((l) => [l.id, l.nombre]));
   return {
     cuenta: lista.length, pagina, paginas,
     filas: visibles.map((r) => {
       const p = gente.get(r.inscripcion);
-      return { id: r.inscripcion, nombre: p ? `${p.nombres} ${p.apellidos}`.trim() : "Inscripción borrada", radicado: p?.radicado ?? "", pais: r.pais, ciudad: nombres.get(r.lugar) ?? "Otra ciudad", puntos: r.puntos, pasa: r.queda, aMano: Boolean(r.mano), motivo: r.mano?.motivo ?? textoMotivo(r, f.simulacion!.ajustes) };
+      return { id: r.inscripcion, nombre: p ? `${p.nombres} ${p.apellidos}`.trim() : "Inscripción borrada", radicado: p?.radicado ?? "", pais: r.pais, ciudad: nombres.get(r.lugar) ?? "Otra ciudad", puntos: r.puntos, pasa: r.queda, aMano: Boolean(r.mano), motivo: r.mano?.motivo ?? textoMotivo(r, f.simulacion!.ajustes, ocultos) };
     }),
     resumen: {
       total: todas.length, pasan: todas.filter((r) => r.queda).length, aMano: todas.filter((r) => r.mano).length,
@@ -212,13 +219,13 @@ export type DetallePersona = {
   sensibles: { nombre: string; valor: string }[] | null;
   mano: { motivo: string; por: string; en: number } | null;
 };
-export async function verPersona({ inscripciones, personas }: Fuentes, alcance: Alcance & { verSensibles: boolean }, id: string, hoy = new Date()): Promise<DetallePersona | null> {
+export async function verPersona({ inscripciones, personas }: Fuentes, alcance: AlcanceSensible, id: string, hoy = new Date()): Promise<DetallePersona | null> {
   const f = await leerFase1(), s = f.simulacion;
   const r = s && (await leerResultado(s.id, id));
   if (!s || !r || !alcance.paises.includes(r.pais)) return null;
   const [[p], manos, sensibles] = await Promise.all([personas.porIds([id]), decisionesVigentes(f), alcance.verSensibles ? inscripciones.reservados(id) : null]);
   if (!p) return null;
-  const preguntas = new Map(s.preguntas.map((q) => [q.id, q])), mano = manos.get(id);
+  const preguntas = new Map(s.preguntas.map((q) => [q.id, q])), mano = manos.get(id), ocultos = reservados(s, alcance);
   const linea = (k: Criterio): LineaDetalle => {
     const e: Evaluado | undefined = r.detalle[k.id];
     return { nombre: k.nombre, condicion: textoCondicion(k, preguntas.get(k.pregunta)), valor: e?.texto ?? "No respondió", cumple: e?.cumple ?? false, puntos: e?.puntos ?? 0, de: k.puntos };
@@ -227,8 +234,8 @@ export async function verPersona({ inscripciones, personas }: Fuentes, alcance: 
   const adulto = new Date(hoy); adulto.setFullYear(adulto.getFullYear() - 18);
   return {
     id, nombre: `${p.nombres} ${p.apellidos}`.trim(), radicado: p.radicado, pais: p.pais, ciudad: p.ciudad, menor: p.fechaNacimiento > adulto.toISOString().slice(0, 10),
-    pasa: mano ? Boolean(mano.pasa) : r.pasa, sistema: r.pasa, motivo: textoMotivo(r, s.ajustes),
-    debe: activos.filter((k) => k.grupo === "debe").map(linea), suma: activos.filter((k) => k.grupo === "suma").map(linea),
+    pasa: mano ? Boolean(mano.pasa) : r.pasa, sistema: r.pasa, motivo: textoMotivo(r, s.ajustes, ocultos),
+    debe: activos.filter((k) => k.grupo === "debe" && !ocultos.has(k.id)).map(linea), suma: activos.filter((k) => k.grupo === "suma").map(linea),
     puntos: r.puntos, maximo: maximoPosible(s.ajustes.criterios), minimo: minimoVigente(s.ajustes), en: s.en.getTime(), version: s.version, sensibles,
     mano: mano ? { motivo: mano.motivo, por: mano.por, en: mano.en.getTime() } : null,
   };
@@ -282,10 +289,10 @@ export async function confirmar({ inscripciones }: Fuentes, alcance: Alcance, ac
 // ---------- Exportación ----------
 
 export type FilaExportada = { persona: Persona; ciudad: string; puntos: number; pasa: boolean; aMano: boolean; motivo: string };
-export async function resultadoParaExportar(fuentes: Fuentes, alcance: Alcance, filtros: FiltrosFase1): Promise<FilaExportada[]> {
+export async function resultadoParaExportar(fuentes: Fuentes, alcance: AlcanceSensible, filtros: FiltrosFase1): Promise<FilaExportada[]> {
   const f = await leerFase1();
   if (!f.simulacion) return [];
-  const lista = await filtrar(fuentes, await conDecisiones(f, alcance), filtros);
+  const ocultos = reservados(f.simulacion, alcance), lista = await filtrar(fuentes, await conDecisiones(f, alcance), filtros, ocultos);
   const gente = new Map((await fuentes.personas.porIds(lista.map((r) => r.inscripcion))).map((p) => [p.id, p]));
-  return lista.flatMap((r) => { const persona = gente.get(r.inscripcion); return persona ? [{ persona, ciudad: persona.ciudad, puntos: r.puntos, pasa: r.queda, aMano: Boolean(r.mano), motivo: r.mano?.motivo ?? textoMotivo(r, f.simulacion!.ajustes) }] : []; });
+  return lista.flatMap((r) => { const persona = gente.get(r.inscripcion); return persona ? [{ persona, ciudad: persona.ciudad, puntos: r.puntos, pasa: r.queda, aMano: Boolean(r.mano), motivo: r.mano?.motivo ?? textoMotivo(r, f.simulacion!.ajustes, ocultos) }] : []; });
 }

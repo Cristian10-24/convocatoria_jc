@@ -9,7 +9,7 @@ import { MensajeError } from "@/shared/ui/Campos";
 import Icono from "@/shared/ui/Icono";
 import { IU } from "../config/interfaz";
 import type { DefinicionPais, InicioPais, TextoRico } from "../config/tipos";
-import { CIUDAD_OTRA, ciudadesDelPais, type Borrador, type Errores } from "../schema";
+import { CIUDAD_OTRA, ciudadesDelPais, ciudadesParaElegir, type Borrador, type Errores } from "../schema";
 
 const normal = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
@@ -49,11 +49,13 @@ type Props = {
 };
 
 export default function PasoInicio({ def, inicio, datos, errores, paisMed, titulo, cambiar }: Props) {
-  const ciudades = useMemo(() => ciudadesDelPais(def), [def]);
-  // Las ciudades destacadas salen de `inicio.principales` (en su orden); el resto va en "Vivo en otra ciudad".
-  const principales = inicio.principales.flatMap((n) => ciudades.filter((c) => c.ciudad === n));
-  const otras = ciudades.filter((c) => !inicio.principales.includes(c.ciudad));
   const elegida = datos.ciudad ?? "";
+  const ciudades = useMemo(() => ciudadesParaElegir(def, elegida), [def, elegida]);
+  // Las ciudades destacadas salen de `inicio.principales` (en su orden) y, después, las sedes agregadas en el panel; el resto
+  // va en "Vivo en otra ciudad".
+  const destacadas = useMemo(() => [...new Set([...inicio.principales, ...ciudadesDelPais(def).filter((c) => c.esSede).map((c) => c.ciudad)])], [def, inicio]);
+  const principales = destacadas.flatMap((n) => ciudades.filter((c) => c.ciudad === n));
+  const otras = ciudades.filter((c) => !destacadas.includes(c.ciudad));
   const noListada = elegida === CIUDAD_OTRA;
   const esPrincipal = principales.some((c) => c.ciudad === elegida);
   const esOtra = !!elegida && !esPrincipal;

@@ -125,6 +125,23 @@ html:has(dialog.cajon[open]) { overflow: hidden; }
 .tb-paginas { display: flex; align-items: center; gap: 4px; }
 .tb-paginas > span:first-child { margin-right: 8px; }
 
+@media (min-width: 901px) {
+  .ad.marco .tb .num { text-align: right; font-variant-numeric: tabular-nums; }
+}
+/* Pantallas medianas, o una grande con aumento: los encabezados y las celdas parten el texto para que la tabla quepa. */
+@media (min-width: 901px) and (max-width: 1500px) {
+  .ad.marco .tbl th { white-space: normal; vertical-align: bottom; }
+  .ad.marco .tbl :is(th, td) { padding-left: 8px; padding-right: 8px; }
+  .ad.marco .tb td:not(.tb-fin, .num, .n-num) { white-space: normal; }
+  .ad.marco .tb td.tb-pri { min-width: 160px; }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .ad.marco .tbl :is(th, td) { padding-left: 6px; padding-right: 6px; font-size: 14px; }
+  .ad.marco .tbl th { font-size: 13px; }
+  .ad.marco .tb :is(th, td):first-child { padding-left: 16px; }
+  .ad.marco .tb td.tb-pri { min-width: 120px; }
+  .ad.marco .tb td .btn:not(.btn-ico) { height: auto; min-height: 44px; padding: 6px; white-space: normal; font-size: 14px; text-align: left; }
+}
 @media (max-width: 900px) {
   .filtros-barra { flex-wrap: nowrap; }
   .busqueda { flex: 1 1 170px; }

@@ -19,7 +19,7 @@ import { leerFormularios } from "@/modules/inscripcion/formulario/leer";
 import { opcionesDe } from "@/modules/inscripcion/mostrar";
 import { repetidasEntre } from "@/modules/inscripcion/panel/decisiones";
 import { editablesDe } from "@/modules/inscripcion/panel/editar";
-import { lugarDe, NOMBRE_LUGAR } from "@/modules/inscripcion/panel/paraSeleccion";
+import { armarLugares } from "@/modules/inscripcion/panel/paraSeleccion";
 import { nombreCiudad, nombreCompleto, valorCampo } from "@/modules/inscripcion/panel/presentacion";
 import type { Inscripcion } from "@/modules/inscripcion/repository";
 import FichaFase2 from "@/modules/seleccion/components/FichaFase2";
@@ -37,11 +37,12 @@ export function correoEn(doc: Pick<Inscripcion, "correo" | "cambios">, en: numbe
 }
 
 export async function datosFicha(u: UsuarioSesion, doc: Inscripcion): Promise<DatosFicha> {
-  const alcance = alcanceDe(u), id = doc._id!.toHexString(), lugar = lugarDe(doc.pais, doc.sede), edita = puede(u.rol, "editar_inscritos");
+  const alcance = alcanceDe(u), id = doc._id!.toHexString(), edita = puede(u.rol, "editar_inscritos");
   const [formularios, { fases }, registros, repetidas, mensajes] = await Promise.all([leerFormularios(), leerFases(), correosDeInscripcion(doc._id!), repetidasEntre([id]), mensajesDe(id)]);
+  const lugares = armarLugares(formularios), lugar = lugares.de(doc.pais, doc.sede);
   const r = await recorridoDe({ inscripciones, personas }, alcance, { id, pais: doc.pais, lugar }, fases);
   const cuando = (en: Date | number) => fechaHora(aLocal(typeof en === "number" ? en : en.getTime(), doc.pais));
-  const def = formularios.de(doc), ciudad = NOMBRE_LUGAR.get(lugar) ?? nombreCiudad(doc);
+  const def = formularios.de(doc), ciudad = lugares.nombre(lugar) ?? nombreCiudad(doc);
 
   // Si el acudiente usa el mismo buzón que la persona, le basta un solo correo.
   const adulto = doc.acudiente?.correo, direccion: Record<TipoCorreo, string | null> = { confirmacion: doc.correo, confirmacion_adulto: adulto && adulto.toLowerCase() !== doc.correo.toLowerCase() ? adulto : null };

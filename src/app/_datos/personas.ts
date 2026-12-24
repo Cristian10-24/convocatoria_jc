@@ -2,12 +2,12 @@
 import "server-only";
 import { leerFormularios } from "@/modules/inscripcion/formulario/leer";
 import { repetidasEntre } from "@/modules/inscripcion/panel/decisiones";
-import { datosReservados, estadoInscripciones, idsQueCoinciden, lugaresDeSeleccion, personasPorIds, preguntasDeCriterios, radicadosExistentes, respuestasParaCriterios } from "@/modules/inscripcion/panel/paraSeleccion";
+import { datosReservados, estadoInscripciones, idsQueCoinciden, leerLugares, personasPorIds, preguntasDeCriterios, radicadosExistentes, respuestasParaCriterios } from "@/modules/inscripcion/panel/paraSeleccion";
 import { corregirCorreo } from "@/modules/inscripcion/panel/editar";
 import type { Inscripciones, Personas } from "@/modules/seleccion/tipos";
 
 export const personas: Personas = { porIds: personasPorIds, existentes: radicadosExistentes, repetidas: repetidasEntre };
 export const inscripciones: Inscripciones = {
-  preguntas: async () => preguntasDeCriterios(await leerFormularios()), lugares: lugaresDeSeleccion, respuestas: respuestasParaCriterios, estado: estadoInscripciones, buscar: idsQueCoinciden, reservados: datosReservados,
+  preguntas: async () => preguntasDeCriterios(await leerFormularios()), lugares: async () => (await leerLugares()).lista, respuestas: respuestasParaCriterios, estado: estadoInscripciones, buscar: idsQueCoinciden, reservados: datosReservados,
 };
 export { corregirCorreo };

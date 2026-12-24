@@ -36,6 +36,10 @@ export type ConfigPaisInscripcion = {
   telefono: CodigoTelefono;
   /** Si hay una sola, se asigna sola y no se pregunta. */
   sedes: Sede[];
+  /** Solo si se cambiaron las ciudades en el panel (ciudades/modelo.ts). Sedes que ya no se ofrecen, para leer lo guardado. */
+  sedesInactivas?: { id: string; nombre: string }[];
+  /** Ciudades que ya no se ofrecen: quien las había elegido puede terminar con ellas. */
+  ciudadesAnteriores?: { ciudad: string; sede: string; esSede: boolean }[];
   tiposDocumento: TipoDocumento[];
   /** Grados que se pueden cursar + la opción de "ya terminé" (id "egresado"). */
   grados: Opcion[];

@@ -9,7 +9,7 @@ import Cajon from "@/shared/ui/panel/Cajon";
 import Confirmacion from "@/shared/ui/panel/Confirmacion";
 import MenuAcciones from "@/shared/ui/panel/MenuAcciones";
 import { cuantas, formatoNumero, MAX_CRITERIOS } from "../fase1/config";
-import { avisoPaises, maximoPosible, minimoInalcanzable, textoCondicion, textoQuienesPasan, type Ajustes, type Criterio } from "../fase1/criterios";
+import { avisosCriterio, maximoPosible, minimoInalcanzable, textoCondicion, textoQuienesPasan, type Ajustes, type Criterio } from "../fase1/criterios";
 import type { VistaFase1 } from "../fase1/service";
 import EditarCriterio, { criterioNuevo } from "./EditarCriterio";
 import { enviarJson } from "./peticiones";
@@ -56,11 +56,11 @@ export default function CriteriosFase1({ vista, puede }: { vista: VistaFase1; pu
             <table className="tbl tb">
               <thead><tr><th scope="col">Criterio</th><th scope="col">Condición</th>{suma ? <th scope="col" className="num">Puntos</th> : null}<th scope="col">Estado</th>{puede ? <th scope="col"><span className="solo-lector">Acciones</span></th> : null}</tr></thead>
               <tbody>{lista.map((k) => {
-                const q = preguntas.find((x) => x.id === k.pregunta), aviso = avisoPaises(q, k.grupo);
+                const q = preguntas.find((x) => x.id === k.pregunta), avisos = avisosCriterio(q, k);
                 return (
                   <tr key={k.id} className={k.activo ? undefined : "f1-apagado"}>
                     <td className="tb-pri"><b>{k.nombre}</b><span className="sub-celda">{q?.texto ?? "La pregunta ya no existe"}</span></td>
-                    <td>{textoCondicion(k, q)}{aviso ? <span className="f1-falta"><TriangleAlert />{aviso}</span> : null}</td>
+                    <td>{textoCondicion(k, q)}{avisos.map((t) => <span key={t} className="f1-falta"><TriangleAlert />{t}</span>)}</td>
                     {suma ? <td className="num"><span className="tb-et">Puntos: </span>{k.condicion.tipo === "proporcion" ? `Hasta ${n(k.puntos)}` : n(k.puntos)}</td> : null}
                     <td><span className={k.activo ? "chip c-si" : "chip c-no"}>{k.activo ? "Activo" : "Apagado"}</span></td>
                     {puede ? <td className="tb-fin"><span className="f1-fin f1-edita">
@@ -88,7 +88,7 @@ export default function CriteriosFase1({ vista, puede }: { vista: VistaFase1; pu
       ) : (
         <>
           {tabla("debe", "Debe cumplir", "Quien no cumple uno de estos criterios, sale.", "Nadie sale por un criterio: todavía no hay ninguno obligatorio.")}
-          {tabla("suma", "Suma puntos", `Ordenan a las personas. Máximo posible: ${n(maximo)} puntos.`, "Todavía no hay criterios que sumen puntos.")}
+          {tabla("suma", "Puntaje para pasar a la fase 2", `Opcional.${maximo ? ` Hasta ${n(maximo)} puntos.` : ""} Los puntos adicionales no cuentan aquí: se suman en la selección final, después de la entrevista.`, "Sin puntaje: pasa quien cumple todo.")}
           <section className="caja se-caja" aria-label="Quiénes pasan">
             <div className="f1-corte"><div><h2 className="h-caja">Quiénes pasan</h2><p>{textoQuienesPasan(a)}</p>
               <p className="ayuda">{estimado ? `Estimado: ${cuantas(estimado)} entre todas las ciudades. Es una referencia: nadie sale por superarlo.` : "Sin estimado por ciudad."}</p></div>
@@ -98,7 +98,7 @@ export default function CriteriosFase1({ vista, puede }: { vista: VistaFase1; pu
           <p className="se-suave f1-linea">Versión {vista.version} de los criterios.</p>
         </>
       )}
-      <div className="aviso-info"><Info /><span>El género y las poblaciones no están aquí: sus puntos van en la selección final. Quien no respondió la pregunta no cumple el criterio. Ese motivo queda a la vista para revisarlo a mano.</span></div>
+      <div className="aviso-info"><Info /><span>El género y las poblaciones no están aquí: son puntos adicionales de la selección final. Quien no respondió la pregunta no cumple el criterio. Ese motivo queda a la vista para revisarlo a mano.</span></div>
 
       {edita ? <EditarCriterio inicial={edita} preguntas={preguntas} ocupado={ocupado} error={error} alCerrar={() => { setEdita(null); setError(""); }} alGuardar={(k) => void guardarCriterio(k)} /> : null}
       {borra ? <Confirmacion titulo={`¿Eliminar «${borra.nombre}»?`} texto="Deja de contar en la próxima simulación. Si solo quieres probar sin él, puedes apagarlo." boton="Eliminar criterio" icono={<Trash2 />} peligro ocupado={ocupado} error={error || undefined}

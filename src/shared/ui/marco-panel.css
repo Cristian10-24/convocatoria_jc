@@ -67,6 +67,15 @@ body:has(> .ad.marco[data-tema="oscuro"]) { background: #000000; }
 .marco-lateral.contraido .marco-sub { display: none; }
 .marco-lateral.contraido .marco-texto { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+/* Entre el celular y un computador grande el menú empieza contraído y, al abrirlo, queda encima del contenido. */
+@media (min-width: 901px) and (max-width: 1300px) {
+  .marco-lateral:not(.abre) { width: 76px; overflow: hidden; }
+  .marco-lateral.abre { z-index: 16; margin-right: -188px; box-shadow: 8px 0 24px var(--sombra); }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .marco-contenido { padding-left: 20px; padding-right: 20px; }
+}
+
 /* ---------- Contenido ---------- */
 .marco-cuerpo { flex: 1 1 auto; min-width: 0; }
 .marco-contenido { padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 24px; }

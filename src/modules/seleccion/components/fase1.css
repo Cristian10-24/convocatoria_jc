@@ -56,3 +56,6 @@
   .ad.marco .tb td.f1-ciudad { padding-left: 0; }
   .ad .f1-motivo { max-width: none; }
 }
+.ad .f1-grupo { display: flex; flex-direction: column; gap: 8px; }
+.ad .f1-grupo + .f1-grupo { margin-top: 16px; }
+.ad .f1-grupo .lbl { margin: 0; }

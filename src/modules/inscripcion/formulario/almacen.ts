@@ -8,6 +8,8 @@ import { MongoServerError } from "mongodb";
 import { entorno } from "@/shared/config/env";
 import type { PaisSlug } from "@/shared/config/paises";
 import { getDb } from "@/shared/db/mongo";
+import { leerCiudades } from "../ciudades/almacen";
+import { conCiudades, type Catalogo } from "../ciudades/modelo";
 import type { DefinicionPais } from "../config/tipos";
 import { cargarDefinicion } from "../paises/cargar";
 import { aplicarAjustes, type Retiradas } from "./aplicar";
@@ -74,26 +76,46 @@ async function versionPublicada(n: number): Promise<Version | null> {
   return buena;
 }
 
-const con = (def: DefinicionPais, v: Version | null): DefinicionPais => (v ? aplicarAjustes(def, v.ajustes, v.n, v.retiradas) : def);
+const con = (def: DefinicionPais, v: Version | null, c: Catalogo | null): DefinicionPais => conCiudades(v ? aplicarAjustes(def, v.ajustes, v.n, v.retiradas) : def, c);
 
-/** La definición del país como era en esa versión. Sin número, la del código; si el número no existe, la última publicada. */
+/**
+ * La definición del país como era en esa versión. Sin número, la del código; si el número no existe, la última publicada.
+ * Las ciudades no van por versión: son las de hoy, y las que ya no se ofrecen siguen valiendo para quien las eligió.
+ */
 export async function definicionEnVersion(def: DefinicionPais, n: number | undefined): Promise<DefinicionPais> {
-  return n ? con(def, (await versionPublicada(n)) ?? (await ultima())) : def;
+  const [v, c] = await Promise.all([n ? versionPublicada(n).then(async (x) => x ?? (await ultima())) : null, leerCiudades()]);
+  return con(def, v, c);
+}
+
+/** ¿Es una sede del país, de hoy o de antes? La base solo se consulta si no está en el código. */
+export async function esSede(pais: PaisSlug, sede: string): Promise<boolean> {
+  if ((await cargarDefinicion(pais).catch(() => null))?.config.sedes.some((s) => s.id === sede)) return true;
+  return Boolean((await leerCiudades())?.sedes.some((s) => s.pais === pais && s.id === sede));
 }
 
 /** Para la página del formulario, que se rehace cada 20 segundos. Si la base no responde, igual que `configDePaginas`. */
 export async function definicionDePagina(pais: PaisSlug): Promise<DefinicionPais | null> {
   const def = await cargarDefinicion(pais);
   if (!def) return null;
-  let v: Version | null;
+  let v: Version | null, c: Catalogo | null;
   try {
-    v = await ultima();
+    [v, c] = await Promise.all([ultima(), leerCiudades()]);
   } catch (e) {
     if (process.env.NEXT_PHASE !== "phase-production-build" && process.env.NODE_ENV === "production") throw e;
     console.warn("[formulario] Sin base de datos: la página usa el formulario del código.", e instanceof Error ? e.name : "");
     return def;
   }
-  return con(def, v);
+  return con(def, v, c);
+}
+
+/**
+ * Nombres de las sedes que se ofrecen hoy, si ya no son las que trae el código. null: siguen siendo las mismas. Es para las
+ * landings, que nombran las ciudades en sus textos.
+ */
+export async function sedesCambiadas(pais: PaisSlug): Promise<string[] | null> {
+  const [base, hoy] = await Promise.all([cargarDefinicion(pais), definicionDePagina(pais)]);
+  const nombres = (d: DefinicionPais | null) => (d?.config.sedes ?? []).map((s) => s.nombre), antes = nombres(base), ahora = nombres(hoy);
+  return antes.length === ahora.length && antes.every((n) => ahora.includes(n)) ? null : ahora;
 }
 
 export async function publicadas(): Promise<Version[]> {

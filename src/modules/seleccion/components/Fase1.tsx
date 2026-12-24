@@ -4,11 +4,10 @@ import { CircleCheck, Info, Lock, Monitor, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { aLocal, diaDe, fechaHora, listaPaises } from "@/shared/config/calendario";
 import MenuExportar from "@/shared/ui/panel/MenuExportar";
-import type { Alcance } from "../tipos";
 import { PASOS_FASE1 } from "../fase1/config";
 import { textoQuienesPasan } from "../fase1/criterios";
 import { aQueryFase1, type FiltrosFase1 } from "../fase1/filtros";
-import { contarDecisiones, listarResultado, resumir, verFase1, type Fuentes, type VistaFase1 } from "../fase1/service";
+import { contarDecisiones, listarResultado, reservados, resumir, verFase1, type AlcanceSensible, type Fuentes, type VistaFase1 } from "../fase1/service";
 import { ConfirmarFase1, Simular } from "./AccionesFase1";
 import CriteriosFase1 from "./CriteriosFase1";
 import ResultadoFase1 from "./ResultadoFase1";
@@ -19,7 +18,7 @@ import "./fase1.css";
 const RUTA = "/admin/seleccion/fase-1";
 const cuando = (ms: number) => fechaHora(aLocal(ms, "col"));
 
-type Props = { fuentes: Fuentes; alcance: Alcance; filtros: FiltrosFase1; gestiona: boolean; exporta: boolean };
+type Props = { fuentes: Fuentes; alcance: AlcanceSensible; filtros: FiltrosFase1; gestiona: boolean; exporta: boolean };
 
 export default async function Fase1({ fuentes, alcance, filtros, gestiona, exporta }: Props) {
   const { vista, fase } = await verFase1(fuentes, alcance);
@@ -27,6 +26,7 @@ export default async function Fase1({ fuentes, alcance, filtros, gestiona, expor
   const puede = gestiona && !bloqueada;
   const resultado = paso === 3 && simulada ? await listarResultado(fuentes, alcance, fase, filtros) : null;
   const resumen = paso === 2 && simulada ? resumir(fase, vista.lugares, await contarDecisiones(fase, alcance)) : null;
+  const ocultos = reservados(fase.simulacion, alcance), visibles = (fase.simulacion?.ajustes.criterios ?? []).filter((k) => !ocultos.has(k.id));
   const sinActivos = !vista.ajustes.criterios.some((k) => k.activo);
   const exportar = (formato: string) => { const q = aQueryFase1({ ...filtros, paso: 1, pagina: 1 }); return `/api/admin/seleccion/fase-1/exportar${q ? `${q}&` : "?"}formato=${formato}`; };
   return (
@@ -61,7 +61,7 @@ export default async function Fase1({ fuentes, alcance, filtros, gestiona, expor
       {paso === 1 ? <CriteriosFase1 key={vista.revision} vista={vista} puede={puede} />
         : !simulada ? <SinSimulacion puede={puede && !sinActivos} revision={vista.revision} />
         : resumen ? <SimulacionFase1 r={resumen} ruta={RUTA} />
-        : resultado ? <ResultadoFase1 r={resultado} filtros={filtros} alcance={alcance} vista={vista} criterios={fase.simulacion!.ajustes.criterios} puede={puede} ruta={RUTA} /> : null}
+        : resultado ? <ResultadoFase1 r={resultado} filtros={filtros} alcance={alcance} vista={vista} criterios={visibles} puede={puede} ruta={RUTA} /> : null}
     </>
   );
 }

@@ -10,7 +10,7 @@ import { PASOS, PREGUNTAS, type IdCampo } from "../config/preguntas";
 import { txt } from "../config/textos";
 import { DEL_CODIGO, type Formularios } from "../formulario/versiones";
 import { aBorrador, preguntaDe, textoRespuesta } from "../mostrar";
-import type { Borrador } from "../schema";
+import { todasLasSedes, type Borrador } from "../schema";
 import type { Inscripcion } from "../repository";
 
 const SENSIBLES = new Set<IdCampo>(CAMPOS_SENSIBLES);
@@ -19,8 +19,8 @@ export const esSensible = (campo: IdCampo): boolean => SENSIBLES.has(campo);
 /** Etiqueta de una pregunta en el panel (siempre con tuteo). */
 export const etiquetaPregunta = (campo: IdCampo): string => txt(PREGUNTAS[campo].etiqueta, "tu");
 
-export const nombreSede = (pais: PaisSlug, sede: string): string =>
-  CONFIG_PAISES[pais]?.sedes.find((s) => s.id === sede)?.nombre ?? sede;
+export const nombreSede = (pais: PaisSlug, sede: string, formularios: Formularios): string =>
+  todasLasSedes(formularios.actual(pais)).find((s) => s.id === sede)?.nombre ?? sede;
 
 export const nombreTipoDocumento = (pais: PaisSlug, id: string): string =>
   CONFIG_PAISES[pais]?.tiposDocumento.find((t) => t.id === id)?.etiqueta ?? id;
@@ -36,7 +36,7 @@ export const textoAlerta = (codigo: string): string => ALERTAS[codigo as CodigoA
 export function valorCampo(doc: Inscripcion, campo: IdCampo, b = aBorrador(doc), formularios = DEL_CODIGO): string {
   const cfg = formularios.de(doc);
   if (!cfg) return "";
-  if (campo === "sede") return nombreSede(doc.pais, doc.sede);
+  if (campo === "sede") return nombreSede(doc.pais, doc.sede, formularios);
   return textoRespuesta(cfg, campo, b);
 }
 
@@ -181,7 +181,7 @@ export function columnasExportacion(verSensibles: boolean, formularios: Formular
 /** Etiqueta de una opción de una pregunta (para las gráficas). `pais` hace falta para sedes y grados. */
 export function etiquetaOpcion(campo: IdCampo, id: string, pais: PaisSlug = "col", formularios = DEL_CODIGO): string {
   const cfg = formularios.actual(pais);
-  if (campo === "sede") return nombreSede(pais, id);
+  if (campo === "sede") return nombreSede(pais, id, formularios);
   const valor = ["internet", "aplicoAntes", "seleccionadoAntes"].includes(campo) ? id === "true" : id;
   const texto = textoRespuesta(cfg, campo, { [campo]: valor } as Borrador);
   return texto || "Sin respuesta";

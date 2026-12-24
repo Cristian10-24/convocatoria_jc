@@ -1,7 +1,8 @@
 // Campos que comparten los filtros del panel (inicio, inscritos, incompletas y embudo). Solo ofrecen los países del alcance.
 import { NOMBRE_PAIS } from "@/shared/config/paises";
 import type { CampoFiltro } from "@/shared/ui/panel/BarraFiltros";
-import { CONFIG_PAISES } from "../../config/paises";
+import type { Formularios } from "../../formulario/versiones";
+import { ciudadesDelPais, todasLasSedes } from "../../schema";
 import type { AlcancePanel } from "../../panel/filtros";
 
 export function campoPais(alcance: AlcancePanel): CampoFiltro {
@@ -10,16 +11,16 @@ export function campoPais(alcance: AlcancePanel): CampoFiltro {
   return { nombre: "pais", etiqueta: "País", tipo: "lista", opciones: paises.map((p) => ({ id: p, nombre: NOMBRE_PAIS[p] })) };
 }
 
-/** `soloReales`: sin las opciones que no son una sede (las usan los borradores y el seguimiento). */
-export function campoSede(alcance: AlcancePanel, soloReales = false): CampoFiltro {
+/** También las sedes que ya no se ofrecen: puede haber personas inscritas en ellas. */
+export function campoSede(alcance: AlcancePanel, formularios: Formularios): CampoFiltro {
   return {
     nombre: "sede", etiqueta: "Sede", tipo: "lista", depende: "pais",
-    opciones: alcance.paises.flatMap((p) => CONFIG_PAISES[p].sedes.filter((s) => !soloReales || !s.sede).map((s) => ({ id: s.id, nombre: s.nombre, grupo: p }))),
+    opciones: alcance.paises.flatMap((p) => todasLasSedes(formularios.actual(p)).map((s) => ({ id: s.id, nombre: s.nombre, grupo: p }))),
   };
 }
 
-export function campoCiudad(alcance: AlcancePanel): CampoFiltro {
-  const ciudades = [...new Set(alcance.paises.flatMap((p) => CONFIG_PAISES[p].sedes.flatMap((s) => s.ciudades)))].sort((a, b) => a.localeCompare(b, "es"));
+export function campoCiudad(alcance: AlcancePanel, formularios: Formularios): CampoFiltro {
+  const ciudades = [...new Set(alcance.paises.flatMap((p) => [...ciudadesDelPais(formularios.actual(p)), ...(formularios.actual(p).config.ciudadesAnteriores ?? [])].map((c) => c.ciudad)))].sort((a, b) => a.localeCompare(b, "es"));
   return { nombre: "ciudad", etiqueta: "Ciudad", tipo: "texto", sugerencias: ciudades };
 }
 

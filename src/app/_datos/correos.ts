@@ -21,7 +21,7 @@ import type { Canal, Contexto, Destinatario, Fuente, Fuera, Persona, Registro } 
 import { HORAS_SIN_ACTIVIDAD } from "@/modules/inscripcion/borradores/contrato";
 import type { Borrador } from "@/modules/inscripcion/borradores/repository";
 import { borradoresIncompletos, recordar } from "@/modules/inscripcion/borradores/service";
-import { acudientesPorIds, lugarDe, NOMBRE_LUGAR } from "@/modules/inscripcion/panel/paraSeleccion";
+import { acudientesPorIds, leerLugares } from "@/modules/inscripcion/panel/paraSeleccion";
 import { decididas, enlacePagina, incompletosFase2, paraAccesos, type Decididas } from "@/modules/seleccion/avisos";
 import type { Persona as PersonaSeleccion } from "@/modules/seleccion/tipos";
 import { personas } from "./personas";
@@ -94,8 +94,8 @@ async function incompletas(c: Contexto, ahora: number): Promise<Canal> {
     const plazo = plazoConvocatoria(p, { entorno: config, ahora });
     if (plazo.fase === "abierta") cierre.set(p, plazo.cierraEn ? fechaHora(limiteALocal(plazo.cierraEn, "col")) : null);
   }
-  const todos = await borradoresIncompletos([...cierre.keys()]);
-  const persona = (b: Borrador): Persona => ({ id: b._id.toHexString(), radicado: "Sin número todavía", nombre: [b.nombres, b.apellidos].filter(Boolean).join(" ") || "Sin nombre", pais: b.pais, ciudad: (b.sede && NOMBRE_LUGAR.get(lugarDe(b.pais, b.sede))) || "Sin ciudad" });
+  const [todos, lugares] = await Promise.all([borradoresIncompletos([...cierre.keys()]), leerLugares()]);
+  const persona = (b: Borrador): Persona => ({ id: b._id.toHexString(), radicado: "Sin número todavía", nombre: [b.nombres, b.apellidos].filter(Boolean).join(" ") || "Sin nombre", pais: b.pais, ciudad: (b.sede && lugares.nombre(lugares.de(b.pais, b.sede))) || "Sin ciudad" });
   const saca = (motivo: string, l: Borrador[]): Fuera[] => (l.length ? [{ motivo, personas: l.map(persona) }] : []);
   const [a, baja] = separar(todos, (b) => Boolean(b.noRecordar));
   const [b, recientes] = separar(a, (x) => x.ultimaActividad.getTime() > ahora - HORAS_SIN_ACTIVIDAD * 3_600_000);

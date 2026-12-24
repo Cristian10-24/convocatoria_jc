@@ -5,6 +5,7 @@ import FiltrosUrl from "@/shared/ui/panel/FiltrosUrl";
 import RefrescoAutomatico from "@/shared/ui/RefrescoAutomatico";
 import { embudo, type FiltrosEmbudo } from "../../panel/embudo";
 import type { AlcancePanel } from "../../panel/filtros";
+import { leerFormularios } from "../../formulario/leer";
 import { campoPais, campoSede, camposFecha } from "./camposFiltro";
 import { Caja } from "./Graficas";
 import "./tablero.css";
@@ -13,7 +14,7 @@ const formato = new Intl.NumberFormat("es", { useGrouping: "always" });
 const porc = (n: number) => `${new Intl.NumberFormat("es", { maximumFractionDigits: 1 }).format(n)} %`;
 
 export default async function EmbudoPanel({ alcance, filtros }: { alcance: AlcancePanel; filtros: FiltrosEmbudo }) {
-  const e = await embudo(alcance, filtros);
+  const [e, formularios] = await Promise.all([embudo(alcance, filtros), leerFormularios()]);
   // La campaña elegida se ofrece siempre, aunque los demás filtros la dejen sin sesiones: así se puede quitar.
   const campanas = [...new Set([...(filtros.campana ? [filtros.campana] : []), ...e.campanas])];
   const tope = Math.max(1, ...e.pasos.map((p) => p.llegaron));
@@ -31,7 +32,7 @@ export default async function EmbudoPanel({ alcance, filtros }: { alcance: Alcan
       <FiltrosUrl accion="/admin/embudo"
         valores={{ pais: filtros.pais, sede: filtros.sede, campana: filtros.campana, desde: filtros.desde, hasta: filtros.hasta }}
         grupos={[
-          { titulo: "Lugar", campos: [campoPais(alcance), campoSede(alcance, true)] },
+          { titulo: "Lugar", campos: [campoPais(alcance), campoSede(alcance, formularios)] },
           { titulo: "Origen", campos: [{ nombre: "campana", etiqueta: "Campaña (utm_campaign)", tipo: "lista", opciones: campanas.map((c) => ({ id: c, nombre: c })) }] },
           { titulo: "Fecha", campos: camposFecha() },
         ]} />

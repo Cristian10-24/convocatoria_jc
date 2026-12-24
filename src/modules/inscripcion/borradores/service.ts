@@ -17,7 +17,7 @@ import { limpiarEspacios, nombrePropio } from "@/shared/validation/textos";
 import { correoRecordatorio, mensajeWhatsapp } from "../config/correoRecordatorio";
 import { DEFINICIONES } from "../config/paises";
 import { txt } from "../config/textos";
-import { cargarDefinicion } from "../paises/cargar";
+import { esSede } from "../formulario/almacen";
 import { firmarPase } from "../plazo";
 import { ZONA_VARIOS_PAISES, ZONAS } from "../config/panel";
 import type { AlcancePanel } from "../panel/filtros";
@@ -40,9 +40,7 @@ export async function guardarBorrador(c: CuerpoBorrador, ahora = new Date()): Pr
   const correo = normalizarCorreo(c.correo);
   if (!correoValido(correo)) return { ok: false, error: "datos_invalidos" };
   const whatsapp = c.whatsapp ? validarCelular(c.whatsapp, TELEFONO_DE_PAIS[c.pais]) : null;
-  // Solo la definición de ese país (si está rota, ese borrador va sin sede y los demás países no se enteran).
-  const def = await cargarDefinicion(c.pais).catch(() => null);
-  const sede = c.sede && def?.config.sedes.some((s) => s.id === c.sede) ? c.sede : undefined;
+  const sede = c.sede && (await esSede(c.pais, c.sede)) ? c.sede : undefined;
   const o = c.origen ?? {};
   const utm = Object.fromEntries(([["source", o.utm_source], ["medium", o.utm_medium], ["campaign", o.utm_campaign], ["content", o.utm_content], ["term", o.utm_term], ["id", o.utm_id]] as const).filter(([, v]) => v));
   await repo.guardar(

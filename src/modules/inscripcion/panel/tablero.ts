@@ -69,9 +69,9 @@ export function seriesTablero(e: Estadisticas, formularios: Formularios = DEL_CO
   return {
     porDia: serieDiaria(e.porDia),
     porPais: e.porPais.map((d) => ({ etiqueta: NOMBRE_PAIS[d.id as PaisSlug] ?? d.id, n: d.n })),
-    porSede: conPais(e.porSede, (d) => (d.id ? nombreSede(d.pais, d.id) : "Sin sede (otra ciudad)")),
-    porCiudad: e.porCiudad.map((d) => ({ etiqueta: `${d.id} (${nombreSede(d.pais, d.sede)})`, n: d.n })),
-    sedeVsOtra: e.sedeVsOtra.map((d) => ({ id: `${d.pais}|${d.id}`, etiqueta: `${d.id ? nombreSede(d.pais, d.id) : "Sin sede"}, ${NOMBRE_PAIS[d.pais]}`, sede: d.sede, otra: d.otra })),
+    porSede: conPais(e.porSede, (d) => (d.id ? nombreSede(d.pais, d.id, formularios) : "Sin sede (otra ciudad)")),
+    porCiudad: e.porCiudad.map((d) => ({ etiqueta: `${d.id} (${nombreSede(d.pais, d.sede, formularios)})`, n: d.n })),
+    sedeVsOtra: e.sedeVsOtra.map((d) => ({ id: `${d.pais}|${d.id}`, etiqueta: `${d.id ? nombreSede(d.pais, d.id, formularios) : "Sin sede"}, ${NOMBRE_PAIS[d.pais]}`, sede: d.sede, otra: d.otra })),
     porHora: e.porHora,
     edad: e.edad.map((d) => ({ etiqueta: d.id, n: d.n })),
     genero: opcion("genero", e.genero),

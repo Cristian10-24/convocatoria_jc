@@ -52,7 +52,7 @@ export async function verFase2Panel(fuentes: Fuentes, alcance: Alcance, ahora = 
   return {
     fase,
     vista: {
-      revision: fase.revision, version: fase.version, regla: fase.regla, estimado: fase.estimado, lugares: fuentes.inscripciones.lugares().filter((l) => alcance.paises.includes(l.pais)),
+      revision: fase.revision, version: fase.version, regla: fase.regla, estimado: fase.estimado, lugares: (await fuentes.inscripciones.lugares()).filter((l) => alcance.paises.includes(l.pais)),
       dias, momento, cierraEn: plazoFase(dias)!.cierraEn, quedan: quedan(dias, ahora), confirmada: c ? { por: c.por, en: c.en.getTime(), lista: c.lista } : null, viejo, versionSimulada: s?.version ?? null,
       todosLosPaises: cubreTodo(alcance), pendientes: s && !c ? (await conDecisiones(fase, alcance)).filter(sinRevisar).length : 0,
     },
@@ -158,7 +158,7 @@ export async function guardarRegla({ inscripciones }: Fuentes, alcance: Alcance,
   if (f.confirmada) return { ok: false, error: "confirmada" };
   if (f.revision !== revision) return { ok: false, error: "conflicto" };
   // Lo de un país que la persona no ve se conserva: su pantalla no lo recibió.
-  const conocidos = new Set(inscripciones.lugares().map((l) => l.id)), visible = (l: string) => { const p = l.split("|")[0]!; return esPais(p) && alcance.paises.includes(p); };
+  const conocidos = new Set((await inscripciones.lugares()).map((l) => l.id)), visible = (l: string) => { const p = l.split("|")[0]!; return esPais(p) && alcance.paises.includes(p); };
   const mezclar = (antes: Record<string, number>, ahoraV: Record<string, number>, sirve: (v: number) => boolean) =>
     Object.fromEntries([...Object.entries(antes).filter(([l]) => !visible(l)), ...Object.entries(ahoraV).filter(([l, v]) => conocidos.has(l) && visible(l) && sirve(v))].sort(([a], [b]) => (a < b ? -1 : 1)));
   const regla: Regla = { minimo: nueva.regla.minimo, cumplir: nueva.regla.cumplir, ciudades: mezclar(f.regla?.ciudades ?? {}, nueva.regla.ciudades, (v) => v !== nueva.regla.minimo) };
@@ -246,7 +246,7 @@ export type Confirmable2 = { total: number; pasan: number; aMano: number; estima
 export async function listarResultado2(fuentes: Fuentes, alcance: Alcance, f: Fase2, filtros: FiltrosFase2): Promise<Lista<FilaResultado2> & { resumen: Confirmable2 }> {
   const todas = await conDecisiones(f, alcance), l = paginar(await filtrar(fuentes, todas, filtros), todas.length, filtros), { regla } = f.simulacion!;
   const gente = new Map((await fuentes.personas.porIds(l.filas.map((r) => r.inscripcion))).map((p) => [p.id, p]));
-  const lugares = fuentes.inscripciones.lugares().filter((x) => alcance.paises.includes(x.pais)), nombres = new Map(lugares.map((x) => [x.id, x.nombre]));
+  const lugares = (await fuentes.inscripciones.lugares()).filter((x) => alcance.paises.includes(x.pais)), nombres = new Map(lugares.map((x) => [x.id, x.nombre]));
   return {
     ...l,
     filas: l.filas.map((r) => {

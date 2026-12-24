@@ -7,6 +7,8 @@ import { entorno } from "@/shared/config/env";
 import { PAISES, type PaisSlug } from "@/shared/config/paises";
 import { configVigente } from "@/shared/convocatoria/almacen";
 import { coleccionBorradores } from "../borradores/repository";
+import { leerCiudades } from "../ciudades/almacen";
+import { conCiudades } from "../ciudades/modelo";
 import { DEFINICIONES } from "../config/paises";
 import { txt } from "../config/textos";
 import type { Condicion, DefinicionPais } from "../config/tipos";
@@ -87,13 +89,13 @@ const publicadaDe = (v: Version[]): Ajustes => v.at(-1)?.ajustes ?? SIN_AJUSTES;
 
 export async function vistaFormulario(criterios: Criterios, ahora = Date.now()): Promise<VistaFormulario> {
   const doc = await leerFormulario(), publicada = publicadaDe(doc.publicadas), borrador = doc.borrador ?? publicada;
-  const [uso, abiertos] = await Promise.all([leerUso(criterios, [publicada, borrador]), paisesAbiertos(ahora)]);
+  const [uso, abiertos, ciudades] = await Promise.all([leerUso(criterios, [publicada, borrador]), paisesAbiertos(ahora), leerCiudades()]);
   const preguntas = preguntasCon(borrador), v = doc.publicadas.at(-1);
   return {
     version: doc.version, anio: /(\d{4})/.exec(entorno().CONVOCATORIA_ID)?.[1] ?? "", preguntas, uso, abiertos,
     diferencias: diferencias(preguntasCon(publicada), preguntas, (id) => cuantas(uso, id)),
     publicada: v ? { en: v.en.getTime(), por: v.por } : null,
-    previa: Object.fromEntries(ORDEN_PAISES.map((p) => [p, previaDe(aplicarAjustes(DEFINICIONES[p], borrador, 0), preguntas)])) as VistaFormulario["previa"],
+    previa: Object.fromEntries(ORDEN_PAISES.map((p) => [p, previaDe(conCiudades(aplicarAjustes(DEFINICIONES[p], borrador, 0), ciudades), preguntas)])) as VistaFormulario["previa"],
   };
 }
 

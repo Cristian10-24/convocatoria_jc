@@ -497,7 +497,7 @@ describe("simulación, decisiones y confirmación", () => {
     expect(await simular()).toMatchObject({ ok: false, error: "datos" });
     await conRegla({}, { "col|bogota": 10 });
     expect(await simular()).toMatchObject({ ok: true, total: 6, pasan: 2 });
-    const lugares = fuentes.inscripciones.lugares(), r = resumirFase2(await leerFase2(), lugares, 0)!;
+    const lugares = await fuentes.inscripciones.lugares(), r = resumirFase2(await leerFase2(), lugares, 0)!;
     expect(r.todo).toMatchObject({ ahora: { total: 6, completos: 5, pasan: 2 }, antes: null, estimado: 10 });
     expect(r.paises.map((p) => [p.pais, p.ahora.pasan])).toEqual([["col", 1], ["uy", 1]]);
     expect(Object.fromEntries(r.motivos.map((m) => [m.id, m.cuantos]))).toEqual({ prueba: 1, preguntas: 1, minimo: 1, nota: 1, sin_revisar: 1 });

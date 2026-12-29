@@ -414,3 +414,26 @@ La rama sale de `feature/meta-y-velocidad` (no estaba en main) para no perder la
 
 134. **Una consulta sobre un índice parcial con `$type` repite el `$type`**, o Mongo no usa el índice y recorre la colección. Afectaba la búsqueda
     por envío repetido y por documento. No cambia ningún índice. Resultados y límites en `docs/operacion/prueba-de-carga.md`.
+
+## Entrevistas (rama feature/entrevistas-hojas)
+
+135. **Las entrevistas funcionan como las hojas de cálculo de siempre.** Una jornada es un día en la mañana (egresados) o en la tarde (colegio),
+     de una o varias ciudades, con hasta cuatro paneles de once turnos de cuatro personas. Cada puesto (Capitán, Jurado 1, Jurado 2, Soporte)
+     tiene su tabla. La disponibilidad para clases la anota el Capitán en la entrevista: ya no se pregunta en la fase 2.
+136. **La agenda es un solo documento con `revision`** (`ent_agenda`): cada cambio lo reemplaza completo y solo si nadie lo cambió antes. Las notas
+     van aparte (`ent_notas`), un documento por persona y puesto. La propuesta se calcula otra vez al guardar y debe ser idéntica a la que se vio.
+137. **Cada casilla se guarda sola y nunca pisa otra.** El equipo del jurado envía el valor que estaba viendo; si la casilla ya decía otra cosa, lo
+     que llegó queda «por revisar» junto a lo que había. Cada cambio lleva un `id` puesto en el equipo: si llega dos veces se guarda una. El
+     historial de cada casilla no se borra.
+138. **Ninguna nota se descarta en silencio.** Sin conexión queda en el equipo, una clave por cambio, hasta que el servidor confirme que la tiene. Si
+     cuando llega el jurado ya no está en ese puesto, la persona salió del panel o la jornada está cerrada, la decide el equipo organizador.
+139. **Puntaje = (Capitán + Jurado 1 + Jurado 2) / 45 × 100.** El Soporte marca la asistencia y no suma; si un jurado no da señales durante cinco
+     minutos puede cubrirlo, y ahí sí. Sobre 9 da el promedio de 1 a 5 que usa la selección final. Solo hay puntaje con las nueve notas.
+140. **La hoja de papel siempre cabe en una carta horizontal.** El alto de las filas se reparte según cuántas personas hay (`hoja.ts`); la vista para
+     imprimir y el PDF usan las mismas medidas. Lleva una versión que sube con cada cambio visible: si alguien imprimió una anterior, se le avisa.
+     El PDF se escribe sin librerías (`shared/pdf`), con las letras que trae todo lector.
+141. **El correo y el celular de las personas solo los ve el Soporte del panel**, en pantalla y en papel. Nadie ve las notas de otro puesto. El Excel
+     con las hojas de siempre (con fórmulas, sirve de plan de emergencia) es solo de Administración y queda en el registro de exportaciones.
+142. **La cita va en el correo** (`f3-rec`, campo `{cita}`), cinco minutos antes del turno y con la hora del país si es distinta a la de Colombia; el
+     botón abre la videollamada de su panel. Si cambian la hora o el enlace, a esa persona le vuelve a tocar el correo aunque ya tenga dos. Crear o
+     mover jornadas no envía nada. Un turno empezado o con notas no se mueve.

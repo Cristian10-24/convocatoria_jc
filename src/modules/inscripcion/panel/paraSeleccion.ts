@@ -14,7 +14,7 @@ import { todasLasSedes } from "../schema";
 import { filtroBase } from "./consultas";
 import { leerDecisiones } from "./decisiones";
 import { leerFiltros } from "./filtros";
-import { esSensible, etiquetaPregunta, nombreTipoDocumento, valorCampo } from "./presentacion";
+import { esSensible, etiquetaOpcion, etiquetaPregunta, nombreTipoDocumento, valorCampo } from "./presentacion";
 
 export async function personasPorIds(ids: string[]) {
   if (!ids.length) return [];
@@ -28,6 +28,18 @@ export async function personasPorIds(ids: string[]) {
   return docs.map((d) => ({
     id: d._id.toHexString(), radicado: d.radicado, nombres: d.nombres, apellidos: d.apellidos, correo: d.correo, pais: d.pais, ciudad: lugares.nombre(lugares.de(d.pais, d.sede))!, lugar: lugares.de(d.pais, d.sede),
     tipoDocumento: nombreTipoDocumento(d.pais, d.tipoDocumento), documento: d.documento, fechaNacimiento: d.fechaNacimiento, whatsapp: d.whatsapp,
+  }));
+}
+
+/** Grado e institución, para organizar las entrevistas. */
+export async function estudiosPorIds(ids: string[]): Promise<Map<string, { grado: string; egresado: boolean; institucion: string }>> {
+  if (!ids.length) return new Map();
+  const [docs, formularios] = await Promise.all([
+    (await coleccion()).find({ _id: { $in: ids.filter((id) => ObjectId.isValid(id)).map((id) => new ObjectId(id)) }, convocatoria: entorno().CONVOCATORIA_ID }, { projection: { pais: 1, grado: 1, institucion: 1 } }).toArray(), leerFormularios(),
+  ]);
+  return new Map(docs.map((d) => {
+    const egresado = d.grado === "egresado";
+    return [d._id.toHexString(), { egresado, grado: egresado ? "Bachiller" : etiquetaOpcion("grado", d.grado, d.pais, formularios).replace(/ de (bachillerato|liceo)$/, ""), institucion: d.institucion ?? "" }];
   }));
 }
 

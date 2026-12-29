@@ -19,6 +19,6 @@ export type DatosFicha = {
   correos: FilaCorreo[];
   /** Cuándo son las fases que todavía no tienen pantalla: «Las entrevistas van del 23 feb al 5 mar 2027.» */
   entrevistas: string; contratos: string;
-  /** Contenido de otros módulos. `fase2` es null si no llegó a esa fase. */
-  datos: ReactNode; fase2: ReactNode | null; editar: ReactNode | null; comenta: boolean;
+  /** Contenido de otros módulos. `fase2` y `entrevista` son null si no llegó a esa fase. */
+  datos: ReactNode; fase2: ReactNode | null; entrevista: ReactNode | null; editar: ReactNode | null; comenta: boolean;
 };

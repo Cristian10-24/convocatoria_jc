@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { NOMBRE_PAIS, PAISES } from "@/shared/config/paises";
 import BarraFiltros, { type GrupoFiltros, type ValoresFiltros } from "@/shared/ui/panel/BarraFiltros";
-import { conPaises, NOMBRE_ROL, ROLES } from "../config/roles";
+import { conPaises, NOMBRE_ROL, ROLES, textoPaises } from "../config/roles";
 import type { VistaUsuario } from "../service";
 import ExigirSegundo from "./ExigirSegundo";
 import EditorUsuario, { type AvisoUsuario } from "./EditorUsuario";
@@ -15,7 +15,7 @@ import "./usuarios.css";
 
 const fecha = new Intl.DateTimeFormat("es", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "America/Bogota" });
 const iniciales = (nombre: string) => nombre.split(/\s+/).slice(0, 2).map((p) => p[0] ?? "").join("").toUpperCase();
-const paisesDe = (u: VistaUsuario) => (conPaises(u.rol) ? u.paises.map((p) => NOMBRE_PAIS[p]).join(", ") || "Ninguno" : "Todos");
+const paisesDe = (u: VistaUsuario) => textoPaises(u.rol, u.paises.map((p) => NOMBRE_PAIS[p]));
 const sinTildes = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 const GRUPOS: GrupoFiltros[] = [

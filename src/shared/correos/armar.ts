@@ -70,5 +70,5 @@ export function armarCorreo(clave: Clave, t: Texto, d: Datos, x: Extras & { para
 }
 
 /** Datos inventados para la vista previa y la prueba. */
-export const EJEMPLO: Datos = { nombre: "Lucía", acudiente: "Marta", ciudad: "Cali", usuario: "ejemplo-1204", "contraseña": "Clave-5821" };
+export const EJEMPLO: Datos = { nombre: "Lucía", acudiente: "Marta", ciudad: "Cali", cita: "jueves 25 de febrero a las 8:20\u00a0a.\u00a0m. (hora de Colombia)", usuario: "ejemplo-1204", "contraseña": "Clave-5821" };
 export const EXTRAS_EJEMPLO = (clave: Clave, enlace: string): Extras => ({ enlace, ...(clave === ACCESO ? { pagina: enlace } : {}), ...(clave === "f1-rec" ? { baja: enlace } : {}) });

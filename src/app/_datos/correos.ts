@@ -1,6 +1,7 @@
 // Conecta «Correos» con la selección y las inscripciones (un módulo no importa de otro: se unen aquí, en `app`): quién recibe
 // cada correo, quién queda por fuera y por qué. Lo pesado se lee una vez por petición.
 import "server-only";
+import { createHash } from "node:crypto";
 import { ObjectId } from "mongodb";
 import type { NextResponse } from "next/server";
 import { aLocal, fechaHora, limiteALocal } from "@/shared/config/calendario";
@@ -9,7 +10,7 @@ import { entorno } from "@/shared/config/env";
 import { FASE_1, FASE_2 } from "@/shared/config/fases";
 import { PAISES, type PaisSlug } from "@/shared/config/paises";
 import { armarCorreo } from "@/shared/correos/armar";
-import { INCOMPLETAS, partes, usaCampo, type Grupo } from "@/shared/correos/plantillas";
+import { CITA, INCOMPLETAS, partes, usaCampo, type Grupo } from "@/shared/correos/plantillas";
 import { configVigente } from "@/shared/convocatoria/almacen";
 import { errorJson, ipCliente, mismoOrigen } from "@/shared/http/peticion";
 import { enviarConReintento } from "@/shared/notificaciones/tanda";
@@ -17,6 +18,9 @@ import { puede } from "@/modules/auth/permisos";
 import { registrarCambio, type UsuarioSesion } from "@/modules/auth/service";
 import { exigirApi } from "@/modules/auth/servidor";
 import { DIAS_ENTRE_RECORDATORIOS } from "@/modules/correos/reglas";
+import { citaHora, inicioTurno } from "@/modules/entrevistas/agenda";
+import { citaDe } from "@/modules/entrevistas/config";
+import { contexto, sinTurno, ultimoTurno, type SinTurno } from "@/modules/entrevistas/service";
 import type { Canal, Contexto, Destinatario, Fuente, Fuera, Persona, Registro } from "@/modules/correos/tipos";
 import { HORAS_SIN_ACTIVIDAD } from "@/modules/inscripcion/borradores/contrato";
 import type { Borrador } from "@/modules/inscripcion/borradores/repository";
@@ -24,6 +28,7 @@ import { borradoresIncompletos, recordar } from "@/modules/inscripcion/borradore
 import { acudientesPorIds, leerLugares } from "@/modules/inscripcion/panel/paraSeleccion";
 import { decididas, enlacePagina, incompletosFase2, paraAccesos, type Decididas } from "@/modules/seleccion/avisos";
 import type { Persona as PersonaSeleccion } from "@/modules/seleccion/tipos";
+import { fuenteEntrevistas } from "./entrevistas";
 import { personas } from "./personas";
 
 const NADIE: Canal = { decidido: false, lista: [], fuera: [] };
@@ -45,6 +50,7 @@ export function fuenteCorreos(): Fuente {
   return async (clave, _fases, c, ahora) => {
     const { fase, grupo } = partes(clave);
     if (clave === INCOMPLETAS) return incompletas(c, ahora);
+    if (clave === CITA) return citas(ahora);
     if (fase !== FASE_1 && fase !== FASE_2) return NADIE;
     if (fase === FASE_2 && grupo === "rec") return (await d1()) ? recordatorioFase2(ahora) : NADIE;
     const d = await (fase === FASE_1 ? d1 : d2)();
@@ -84,6 +90,22 @@ async function recordatorioFase2(ahora: number): Promise<Canal> {
   return {
     decidido: true, lista: r.personas.map(aEllos), fuera: [], extras: (d, en) => ({ enlace: enlacePagina(de.get(d.id)!, en) }),
     ...(r.abierta ? {} : { bloqueo: { titulo: "La fase 2 no está abierta", detalle: "Este recordatorio solo sirve mientras se puede completar.", enlace: { href: "/admin/fases", texto: "Ir a Fases" } } }),
+  };
+}
+
+/** Quienes tienen una entrevista por delante. La cita va escrita en el correo: si cambia, le toca otra vez. */
+async function citas(ahora: number): Promise<Canal> {
+  const c = await contexto(fuenteEntrevistas, ahora);
+  if (!c.agenda.jornadas || !c.personas) return NADIE;
+  const gente = new Map((await personas.porIds([...c.personas.keys()])).map((p) => [p.id, p]));
+  const deLista = (l: SinTurno[]) => l.flatMap((x) => gente.get(x.p.id) ?? []);
+  const van = [...c.personas.values()].flatMap(({ id, repetida }) => { const p = gente.get(id), t = ultimoTurno(c, id); return p && t && !repetida && inicioTurno(t) > ahora ? [{ p, dia: t.j.dia, hora: citaHora(c.w.config, t.hora), enlace: t.j.paneles[t.p]!.enlace }] : []; });
+  const [con, sin] = separar(van, (x) => !x.enlace), enlaces = new Map(con.map((x) => [x.p.id, x.enlace]));
+  return {
+    decidido: true,
+    lista: con.map(({ p, dia, hora, enlace }) => { const d = aEllos(p); return { ...d, datos: { ...d.datos, cita: citaDe(dia, hora, p.pais) }, sobre: createHash("sha256").update(`${dia}T${hora} ${enlace}`).digest("base64url").slice(0, 16) }; }),
+    fuera: [...fuera("Su panel todavía no tiene enlace de videollamada", sin.map((x) => x.p)), ...fuera("Todavía sin turno", deLista(sinTurno(c, { paises: PAISES })))],
+    extras: (d) => ({ enlace: enlaces.get(d.id) }),
   };
 }
 

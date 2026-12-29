@@ -1,0 +1,36 @@
+/* La hoja de papel (diseño aprobado, dic. 2026). Es una página carta horizontal exacta: 263,4 × 199,9 mm dentro de 8 mm de margen. */
+.en-papeles { display: flex; flex-direction: column; gap: 20px; padding: 20px; overflow-x: auto; background: var(--gris-relleno); }
+.en-papel { width: 263.4mm; height: 199.8mm; flex: none; margin: 0 auto; padding: 8mm; box-sizing: content-box; overflow: hidden; display: flex; flex-direction: column; background: #fff; color: #111; font-family: Arial, Helvetica, sans-serif; line-height: 1.2; }
+.en-papel header { flex: none; height: var(--cabeza); display: flex; align-items: flex-start; gap: 6mm; overflow: hidden; }
+.en-papel header > div:first-child { flex: 1 1 auto; min-width: 0; }
+.en-papel header b, .en-papel header span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.en-papel header > div:first-child b { font-size: 14pt; font-weight: 600; }
+.en-papel header > div:first-child span { font-size: 9.5pt; }
+.en-papel header .de { flex: none; min-width: 72mm; max-width: 110mm; box-sizing: border-box; padding: 1.2mm 3.5mm; border: .5mm solid #111; border-radius: 1.5mm; }
+.en-papel header .de span { font-size: 8pt; }
+.en-papel header .de b { font-size: 11.5pt; font-weight: 600; }
+.en-papel table { flex: none; width: 263.4mm; border-collapse: collapse; table-layout: fixed; }
+.en-papel th { box-sizing: border-box; height: var(--titulos); padding: 0 1mm; border: .25mm solid #5b5b5b; background: #0c175d; color: #fff; font-size: 7.5pt; font-weight: 600; text-align: left; white-space: nowrap; overflow: hidden; }
+.en-papel th.c { text-align: center; padding: 0; }
+.en-papel td { box-sizing: border-box; height: var(--fila); padding: 0; border: .25mm solid #5b5b5b; }
+/* El alto lo pone este bloque, no el texto: así ninguna fila crece. */
+.en-papel td > div { box-sizing: border-box; height: calc(var(--fila) - .3mm); line-height: calc(var(--fila) - .3mm); padding: 0 1mm; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.en-papel td.f > div { font-weight: 600; }
+.en-papel tr.gris td { background: #dcdcdc; }
+.en-papel td.total, .en-papel tr td.total { background: #fbd3d3; }
+.en-papel tr.gris td.total { background: #f6b8b8; }
+.en-papel footer { flex: none; height: var(--pie); display: flex; gap: 6mm; padding-top: 2mm; box-sizing: border-box; overflow: hidden; font-size: 8pt; }
+.en-papel footer > div:first-child { flex: 1 1 auto; min-width: 0; }
+.en-papel footer .der { flex: none; text-align: right; }
+.en-papel footer p { margin: 0; }
+.en-papel footer b { font-weight: 600; }
+
+@page { size: letter landscape; margin: 8mm; }
+@media print {
+  body:has(.en-papeles) { background: #fff !important; }
+  /* Solo se imprimen las hojas: todo lo demás se quita sin dejar espacio. */
+  body:has(.en-papeles) :not(:has(.en-papel)):not(.en-papel):not(.en-papel *) { display: none !important; }
+  body:has(.en-papeles) :has(.en-papel) { display: block !important; position: static !important; margin: 0 !important; padding: 0 !important; border: 0 !important; width: auto !important; max-width: none !important; min-height: 0 !important; height: auto !important; overflow: visible !important; background: #fff !important; box-shadow: none !important; transform: none !important; }
+  .en-papel { margin: 0 !important; padding: 0 !important; break-inside: avoid; break-after: page; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .en-papel:last-child { break-after: auto; }
+}

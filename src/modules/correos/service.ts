@@ -10,7 +10,7 @@ import { estadoFase, sumarDias, type Fase } from "@/shared/config/fases";
 import { urlSitio } from "@/shared/config/sitio";
 import { cambiarDoc, leerDoc, leerDocs, marcarEnvio, soltarEnvio, textoDe, textoEnUso, tomarEnvio, type DocCorreo, type TandaHecha } from "@/shared/correos/almacen";
 import { armarCorreo, EJEMPLO, EXTRAS_EJEMPLO } from "@/shared/correos/armar";
-import { CLAVE, clavesDe, errorTexto, fechaLimite, INCOMPLETAS, nombreClave, partes, usaCampo, type Clave, type ErrorTexto, type Grupo, type Texto } from "@/shared/correos/plantillas";
+import { CITA, CLAVE, clavesDe, errorTexto, fechaLimite, INCOMPLETAS, nombreClave, partes, usaCampo, type Clave, type ErrorTexto, type Grupo, type Texto } from "@/shared/correos/plantillas";
 import { leerFases } from "@/shared/convocatoria/fases";
 import { notificador } from "@/shared/notificaciones/notificador";
 import { enviarConReintento, hacerTanda, PLAZO_ENVIO_MS } from "@/shared/notificaciones/tanda";
@@ -49,7 +49,7 @@ function contar({ canal, registros, grupo }: Todo, ahora: number): Cifras {
   for (const d of canal.lista) {
     const r = registros.get(d.id);
     if (r?.estado === "fallido") c.fallidos++;
-    else if (leFalta(r, grupo, ahora)) c.pendientes++;
+    else if (leFalta(r, grupo, ahora, d.sobre)) c.pendientes++;
     else c.enviados++;
   }
   return c;
@@ -128,7 +128,7 @@ export async function prepararEnvio(fuente: Fuente, clave: string, ahora = Date.
   const b = await buscarFase(clave);
   if (!b) return null;
   const doc = (await leerDoc(b.clave)) ?? undefined, t = await reunir(fuente, b, doc, ahora), cifras = contar(t, ahora);
-  const van = t.canal.lista.filter((d) => leFalta(t.registros.get(d.id), t.grupo, ahora));
+  const van = t.canal.lista.filter((d) => leFalta(t.registros.get(d.id), t.grupo, ahora, d.sobre));
   const deLista = new Set(van.map((d) => d.id)), recibieron = t.canal.lista.filter((d) => !deLista.has(d.id));
   const fuera: Fuera[] = [...(recibieron.length ? [{ motivo: t.grupo === "rec" ? "Recibieron uno hace poco, o ya recibieron dos" : "Ya recibieron este correo, o no salió y está en el seguimiento", personas: recibieron }] : []), ...t.canal.fuera];
   const ciudades = new Map<string, Preparacion["ciudades"][number]>();
@@ -140,7 +140,7 @@ export async function prepararEnvio(fuente: Fuente, clave: string, ahora = Date.
     ciudades: [...ciudades.values()].sort((x, y) => x.pais.localeCompare(y.pais) || y.reciben - x.reciben || x.nombre.localeCompare(y.nombre, "es")),
     fuera: fuera.map((f) => ({ motivo: f.motivo, total: f.personas.length, personas: f.personas.slice(0, MUESTRA).map(soloPersona) })),
     prueba: doc?.prueba ? { en: cuando(doc.prueba.en), vigente: probada(doc) } : null, faseNombre: b.fase.nombre,
-    rutaFase: b.fase.id === "f1" ? "/admin/seleccion/fase-1" : b.fase.id === "f2" ? "/admin/seleccion/fase-2" : null,
+    rutaFase: b.fase.id === "f1" ? "/admin/seleccion/fase-1" : b.fase.id === "f2" ? "/admin/seleccion/fase-2" : b.clave === CITA ? "/admin/seleccion/entrevistas" : null,
   };
 }
 
@@ -210,7 +210,7 @@ export const CuerpoEnvio = z.discriminatedUnion("accion", [
 const aQuienes = (t: Todo, quienes: "pendientes" | "fallidos", ahora: number, lote?: string): Destinatario[] => t.canal.lista.filter((d) => {
   const r = t.registros.get(d.id);
   if (lote && r?.lote === lote) return false;
-  return quienes === "fallidos" ? r?.estado === "fallido" && !faltaCorregir(d, r) : leFalta(r, t.grupo, ahora);
+  return quienes === "fallidos" ? r?.estado === "fallido" && !faltaCorregir(d, r) : leFalta(r, t.grupo, ahora, d.sobre);
 });
 
 export async function iniciarEnvio(fuente: Fuente, d: { clave: string; version: number; quienes: "pendientes" | "fallidos"; cuantos: number }, actor: Actor, ahora = new Date()): Promise<{ ok: true; lote: string; total: number; nombre: string } | Fallo> {
@@ -235,7 +235,7 @@ export async function iniciarEnvio(fuente: Fuente, d: { clave: string; version: 
 async function enviarA(t: Todo, d: Destinatario, lote: string, por: string): Promise<boolean | null> {
   if (t.canal.propio) return t.canal.propio.enviar(d.id, lote, por, t.contexto);
   const inicio = new Date();
-  if (!(await tomarMensaje({ clave: t.clave, inscripcion: d.id, lote, por, huella: huellaDe(d.para), recordatorio: t.grupo === "rec" }, inicio, PLAZO_ENVIO_MS))) return null;
+  if (!(await tomarMensaje({ clave: t.clave, inscripcion: d.id, lote, por, huella: huellaDe(d.para), recordatorio: t.grupo === "rec", ...(d.sobre ? { sobre: d.sobre } : {}) }, inicio, PLAZO_ENVIO_MS))) return null;
   const correo = armarCorreo(t.clave, t.contexto.texto, { ...d.datos, ...(t.contexto.fecha ? { "fecha límite": t.contexto.fecha } : {}) }, { ...t.canal.extras?.(d, inicio.getTime()), para: d.para });
   const r = await enviarConReintento(correo);
   await cerrarMensaje(t.clave, d.id, lote, r, new Date());

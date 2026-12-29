@@ -66,7 +66,7 @@
 .filtros-orden-movil { display: none; }
 
 /* ---------- Panel lateral y confirmación ---------- */
-.cajon { position: fixed; inset: 0 0 0 auto; width: min(480px, 100%); max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: var(--blanco); color: var(--texto); overflow: hidden; overscroll-behavior: contain; }
+.cajon { white-space: normal; position: fixed; inset: 0 0 0 auto; width: min(480px, 100%); max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: var(--blanco); color: var(--texto); text-align: left; overflow: hidden; overscroll-behavior: contain; }
 .cajon::backdrop, .confirmacion::backdrop { background: var(--velo, rgba(0, 0, 0, .5)); }
 .cajon-i { height: 100%; display: flex; flex-direction: column; }
 .cajon-cab { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 14px 14px 24px; border-bottom: 1px solid var(--borde-suave); }
@@ -78,7 +78,7 @@
 .cajon-menu { width: min(320px, 86%); }
 .cajon-menu .cajon-cab { padding: 12px 8px 12px 14px; border-bottom: 0; }
 .cajon-menu .cajon-cuerpo { padding: 0; gap: 0; }
-.confirmacion { width: 480px; max-width: calc(100vw - 32px); padding: 28px; border: 1px solid var(--borde-suave); border-radius: 16px; background: var(--blanco); color: var(--texto); }
+.confirmacion { text-align: left; white-space: normal; width: 480px; max-width: calc(100vw - 32px); padding: 28px; border: 1px solid var(--borde-suave); border-radius: 16px; background: var(--blanco); color: var(--texto); }
 .confirmacion.con-detalle { width: 560px; max-height: calc(100dvh - 32px); overflow-y: auto; }
 .confirmacion h2 { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .confirmacion p { margin: 12px 0 0; font-size: 15px; line-height: 1.5; color: var(--texto-cuerpo); }

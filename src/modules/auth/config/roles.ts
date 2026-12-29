@@ -1,10 +1,10 @@
 // Roles del panel y qué puede hacer cada uno. Es la única tabla de permisos: la lógica (permisos.ts) solo la consulta.
-// Datos sensibles (decisión F14 de PLAN.md): poblaciones, ingresos y género. Solo admin ve el detalle individual;
-// los demás roles los ven agregados.
+// Datos sensibles: poblaciones, ingresos y género. Administración y Dirección ven el detalle individual; los demás roles los
+// ven agregados (F14 de PLAN.md, y decisión de la Fundación del 21 dic. 2026).
 // Exportar datos y enviar correos es solo de administración (decisión de la Fundación, 21 dic. 2026): saca datos
 // personales del sistema o escribe a los postulantes. Coordinación y consulta trabajan dentro del panel.
 
-export const ROLES = ["admin", "coordinador", "lector"] as const;
+export const ROLES = ["admin", "direccion", "coordinador", "lector", "jurado"] as const;
 export type Rol = (typeof ROLES)[number];
 
 export const PERMISOS = [
@@ -34,13 +34,21 @@ export const PERMISOS = [
   "comentar",
   /** Plantillas, pruebas y envíos de los correos de cada fase. */
   "gestionar_correos",
+  /** Asignar, mover y reemplazar en la agenda de entrevistas, con los países de cada quien. Verla solo pide `ver_inscritos`. */
+  "organizar_entrevistas",
+  /** Días, horas, paneles y preguntas de las entrevistas: valen para los cuatro países. */
+  "configurar_entrevistas",
+  /** Calificar en su propio panel de jurados. No da entrada al resto del panel. */
+  "calificar_entrevistas",
 ] as const;
 export type Permiso = (typeof PERMISOS)[number];
 
 export const PERMISOS_POR_ROL: Record<Rol, readonly Permiso[]> = {
-  admin: ["ver_panel", "ver_inscritos", "ver_detalle_sensible", "exportar", "gestionar_usuarios", "reenviar_correos", "enviar_recordatorios", "configurar_convocatoria", "decidir_duplicados", "gestionar_accesos", "gestionar_fase1", "gestionar_fase2", "editar_inscritos", "comentar", "gestionar_correos"],
-  coordinador: ["ver_panel", "ver_inscritos", "gestionar_fase1", "gestionar_fase2", "comentar"],
+  admin: ["ver_panel", "ver_inscritos", "ver_detalle_sensible", "exportar", "gestionar_usuarios", "reenviar_correos", "enviar_recordatorios", "configurar_convocatoria", "decidir_duplicados", "gestionar_accesos", "gestionar_fase1", "gestionar_fase2", "editar_inscritos", "comentar", "gestionar_correos", "organizar_entrevistas", "configurar_entrevistas"],
+  direccion: ["ver_panel", "ver_inscritos", "ver_detalle_sensible", "gestionar_fase1", "gestionar_fase2", "comentar", "organizar_entrevistas", "configurar_entrevistas"],
+  coordinador: ["ver_panel", "ver_inscritos", "gestionar_fase1", "gestionar_fase2", "comentar", "organizar_entrevistas"],
   lector: ["ver_panel", "ver_inscritos", "comentar"],
+  jurado: ["calificar_entrevistas"],
 };
 
 /**
@@ -49,17 +57,24 @@ export const PERMISOS_POR_ROL: Record<Rol, readonly Permiso[]> = {
  */
 export const ALCANCE_POR_ROL: Record<Rol, "todos" | "asignados"> = {
   admin: "todos",
+  direccion: "todos",
   coordinador: "asignados",
   // Decisión de la fase 0 (diseño AdminUsuarios): Consulta también ve solo sus países.
   lector: "asignados",
+  // Sin países: solo ve los grupos de su panel.
+  jurado: "asignados",
 };
 
 /** Roles que necesitan al menos un país asignado. */
 export const ROLES_CON_PAISES: readonly Rol[] = ["coordinador", "lector"];
+/** Los países de una cuenta, para mostrarlos. */
+export const textoPaises = (rol: Rol, nombres: readonly string[]): string => (rol === "jurado" ? "Solo su panel" : conPaises(rol) ? nombres.join(", ") || "Ninguno" : "Todos");
 export const conPaises = (rol: Rol): boolean => ROLES_CON_PAISES.includes(rol);
 
 export const NOMBRE_ROL: Record<Rol, string> = {
   admin: "Administración",
+  direccion: "Dirección",
   coordinador: "Coordinación de país",
   lector: "Consulta",
+  jurado: "Jurado",
 };

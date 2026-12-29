@@ -7,8 +7,9 @@ export const MAX_RECORDATORIOS = 2;
 export const DIAS_ENTRE_RECORDATORIOS = 3;
 const ESPERA_MS = DIAS_ENTRE_RECORDATORIOS * 86_400_000;
 /** Los demás correos se envían una sola vez por persona. */
-export function leFalta(r: Registro | undefined, grupo: Grupo, ahora: number): boolean {
+export function leFalta(r: Registro | undefined, grupo: Grupo, ahora: number, sobre?: string): boolean {
   if (!r || r.estado !== "enviado") return r?.estado !== "fallido";
+  if (sobre && r.sobre !== sobre) return true;
   return grupo === "rec" && r.envios < MAX_RECORDATORIOS && r.en <= ahora - ESPERA_MS;
 }
 

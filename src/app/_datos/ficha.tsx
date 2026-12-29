@@ -9,6 +9,8 @@ import { alcanceDe, puede } from "@/modules/auth/permisos";
 import type { UsuarioSesion } from "@/modules/auth/service";
 import { MOTIVO, motivoDe } from "@/modules/correos/reglas";
 import { mensajesDe } from "@/modules/correos/repository";
+import FichaEntrevista from "@/modules/entrevistas/components/FichaEntrevista";
+import { entrevistasDe } from "@/modules/entrevistas/ficha";
 import { chipDe } from "@/modules/ficha/textos";
 import type { Chip, DatosFicha, FilaCorreo } from "@/modules/ficha/tipos";
 import DatosInscrito from "@/modules/inscripcion/components/panel/DatosInscrito";
@@ -74,7 +76,7 @@ export async function datosFicha(u: UsuarioSesion, doc: Inscripcion): Promise<Da
     const f = fases.find((x) => x.activa && x.tipo === tipo && x.inicio && x.fin);
     return f ? `${que} van del ${rango(f).replace(" – ", " al ")}.` : "";
   };
-  const a = doc.acudiente;
+  const a = doc.acudiente, entrevistas = await entrevistasDe(id, doc.pais, fases.find((f) => f.activa && f.tipo === "entrevista"));
   return {
     id, nombre: nombreCompleto(doc), radicado: doc.radicado, lugar: `${ciudad}, ${NOMBRE_PAIS[doc.pais]}`, edad: `${doc.edad} años al inscribirse`, menor: Boolean(a),
     chip: chipDe(r.actual, r.fuera), repetida: repetidas.has(id), fuera: r.fuera, alertas: doc.alertas.map((x) => x.motivo),
@@ -83,6 +85,7 @@ export async function datosFicha(u: UsuarioSesion, doc: Inscripcion): Promise<Da
     correos, entrevistas: plazo("entrevista", "Las entrevistas"), contratos: plazo("contrato", "Los contratos"),
     datos: <DatosInscrito doc={doc} verSensibles={alcance.verSensibles} verCambios={edita} formularios={formularios} />,
     fase2: r.fase2 ? <FichaFase2 fase2={r.fase2} ciudad={ciudad} /> : null,
+    entrevista: entrevistas.length ? <FichaEntrevista entrevistas={entrevistas} /> : null,
     editar: edita ? <EditarDatos id={id} radicado={doc.radicado} edicion={doc.edicion ?? 0} datos={editablesDe(doc)} conAcudiente={Boolean(a)} relaciones={opcionesDe(def, "acudienteRelacion") ?? []} /> : null,
     comenta: puede(u.rol, "comentar"),
   };

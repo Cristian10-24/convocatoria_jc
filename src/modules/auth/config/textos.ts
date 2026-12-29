@@ -94,4 +94,6 @@ export const TEXTO_ROL = {
   admin: "Ve todos los países y los datos sensibles, y gestiona usuarios.",
   coordinador: "Ve los inscritos de sus países. Los datos sensibles, solo sumados.",
   lector: "Consulta los inscritos de sus países. Los datos sensibles, solo sumados.",
+  direccion: "Ve todos los países y los datos sensibles. Decide las fases y organiza las entrevistas.",
+  jurado: "Solo entra a calificar las entrevistas de su panel. No ve el resto del panel. Solo quien es Soporte ve el correo y el celular de esas personas.",
 } as const;

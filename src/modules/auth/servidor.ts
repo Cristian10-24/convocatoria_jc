@@ -6,7 +6,7 @@ import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import type { NextResponse } from "next/server";
 import { errorJson } from "@/shared/http/peticion";
-import { RUTA_CAMBIO, RUTA_INICIO, RUTA_LOGIN, RUTA_SEGUNDO } from "./config/acceso";
+import { RUTA_CAMBIO, RUTA_INICIO, RUTA_JURADO, RUTA_LOGIN, RUTA_SEGUNDO } from "./config/acceso";
 import type { Permiso } from "./config/roles";
 import { puede } from "./permisos";
 import { verificarSesion, type UsuarioSesion } from "./service";
@@ -27,7 +27,10 @@ export async function exigirPagina(permiso?: Permiso): Promise<UsuarioSesion> {
   // Con contraseña temporal, lo único que puede ver es la pantalla de cambio.
   if (u.debeCambiarClave) redirect(RUTA_CAMBIO);
   if (u.debeActivarSegundo) redirect(RUTA_SEGUNDO);
-  if (permiso && !puede(u.rol, permiso)) notFound();
+  if (permiso && !puede(u.rol, permiso)) {
+    if (permiso === "ver_panel" && puede(u.rol, "calificar_entrevistas")) redirect(RUTA_JURADO);
+    notFound();
+  }
   return u;
 }
 

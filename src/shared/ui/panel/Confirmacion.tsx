@@ -9,6 +9,8 @@ type Props = {
   texto: string;
   /** Sin botón, solo informa: queda «Entendido». */
   boton?: string;
+  /** Texto del botón que solo cierra. */
+  textoCerrar?: string;
   icono?: ReactNode;
   peligro?: boolean;
   ocupado?: boolean;
@@ -21,7 +23,7 @@ type Props = {
   alCerrar: () => void;
 };
 
-export default function Confirmacion({ titulo, texto, boton, icono, peligro, ocupado, error, children, bloqueado, alConfirmar, alCerrar }: Props) {
+export default function Confirmacion({ titulo, texto, boton, textoCerrar, icono, peligro, ocupado, error, children, bloqueado, alConfirmar, alCerrar }: Props) {
   const id = useId();
   const ref = useRef<HTMLDialogElement>(null);
   const volver = useRef<HTMLButtonElement>(null);
@@ -39,7 +41,7 @@ export default function Confirmacion({ titulo, texto, boton, icono, peligro, ocu
       {children}
       {error ? <p className="err" role="alert">{error}</p> : null}
       <div className="confirmacion-pie">
-        <button ref={volver} type="button" className="btn btn-borde" disabled={ocupado} onClick={alCerrar}>{boton ? "Volver" : "Entendido"}</button>
+        <button ref={volver} type="button" className="btn btn-borde" disabled={ocupado} onClick={alCerrar}>{textoCerrar ?? (boton ? "Volver" : "Entendido")}</button>
         {boton ? <button type="button" className={peligro ? "btn btn-peligro" : "btn btn-primario"} disabled={ocupado || bloqueado} onClick={alConfirmar}>
           {ocupado ? <LoaderCircle className="giro" /> : icono}
           {ocupado ? "Guardando…" : boton}

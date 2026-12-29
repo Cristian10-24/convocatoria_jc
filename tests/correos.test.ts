@@ -23,11 +23,15 @@ import Seguimiento from "@/modules/correos/components/Seguimiento";
 import { leFalta, motivoDe } from "@/modules/correos/reglas";
 import { COL_MENSAJES } from "@/modules/correos/repository";
 import { listarEnvios, listarPlantillas, opcionesEnvio, prepararEnvio, TAMANO_TANDA, verSeguimiento } from "@/modules/correos/service";
+import { panelVacio } from "@/modules/entrevistas/agenda";
+import { configInicial, type Jornada } from "@/modules/entrevistas/config";
+import { COL_AGENDA, guardarAgenda, leerAgenda } from "@/modules/entrevistas/repository";
 import { COL_BORRADORES } from "@/modules/inscripcion/borradores/repository";
 import { COLECCION, type Inscripcion } from "@/modules/inscripcion/repository";
 import { COL_FASE1, COL_RESULTADOS } from "@/modules/seleccion/fase1/repository";
 import { confirmar, decidir, guardarAjustes, simular, verFase1 } from "@/modules/seleccion/fase1/service";
-import { COL_PARTICIPANTES } from "@/modules/seleccion/participantes";
+import { COL_FASE2 } from "@/modules/seleccion/fase2/estado";
+import { COL_PARTICIPANTES, pasarAFase } from "@/modules/seleccion/participantes";
 import { reiniciarEntorno } from "@/shared/config/env";
 import { FASES_INICIALES } from "@/shared/config/fases";
 import { PAISES, type PaisSlug } from "@/shared/config/paises";
@@ -163,7 +167,7 @@ beforeEach(async () => {
   responder = () => ({ ok: true, messageId: "m" });
   usarNotificador({ activo: true, enviar: async (c) => { const r = responder(c); if (r.ok) correos.push(c); return r; } });
   const db = await getDb();
-  await Promise.all([COLECCION, COL_BORRADORES, COL_MENSAJES, COL_CORREOS_FASE, COL_AUDITORIA, COL_FASE1, COL_RESULTADOS, COL_PARTICIPANTES, "rateLimits"].map((c) => db.collection(c).deleteMany({})));
+  await Promise.all([COLECCION, COL_BORRADORES, COL_MENSAJES, COL_CORREOS_FASE, COL_AUDITORIA, COL_FASE1, COL_RESULTADOS, COL_PARTICIPANTES, COL_FASE2, COL_AGENDA, "rateLimits"].map((c) => db.collection(c).deleteMany({})));
 });
 afterAll(async () => {
   usarNotificador(undefined);
@@ -207,6 +211,36 @@ describe("A quién le llega", () => {
     expect(si).toMatchObject({ cifras: { total: 0 }, fuera: [{ motivo: "Todavía sin usuario y contraseña de la prueba", total: 1 }] });
     expect(si.fuera[0]!.personas.map((p) => p.id)).not.toContain(id(no!));
     expect((await preparar("f1-no")).cifras).toEqual({ total: 1, enviados: 0, fallidos: 0, pendientes: 1 });
+  });
+});
+
+describe("La cita de la entrevista", () => {
+  it("va en el correo con el enlace de su panel; si cambia la hora, se le avisa otra vez", async () => {
+    const [ana, uy, sinEnlace, sinHora] = [await inscrita(), await inscrita({}, "uy"), await inscrita(), await inscrita()], db = await getDb();
+    expect(await preparar("f3-rec")).toMatchObject({ decidido: false });
+    await db.collection(COL_FASE2).insertOne({ _id: "jc-2027" as never, revision: 1, confirmada: { lista: true, en: new Date(), por: "Ana" } });
+    await pasarAFase(3, [ana, uy, sinEnlace, sinHora].map(id));
+    const c = configInicial(FASES_INICIALES[2]), jornada = (n: number, pais: PaisSlug, horario: "m" | "t", hora: string, quien: (typeof ana)[], enlaces: string[]): Jornada => ({
+      n, codigo: `G${n}`, pais, ciudades: [], dia: "2027-02-25", horario, hora, publico: "mix", paneles: enlaces.map((enlace, p) => ({ ...panelVacio(c), enlace, turnos: [quien[p] ? [id(quien[p]!)] : [], ...Array.from({ length: c.tur - 1 }, () => [])] })),
+    });
+    const agenda = async (hora: string) => { const a = await leerAgenda(); expect(await guardarAgenda({ ...a, config: c, jornadas: [jornada(1, "col", "m", hora, [ana, sinEnlace], ["https://video.ejemplo/a", ""]), jornada(2, "uy", "t", "08:45", [uy], ["https://video.ejemplo/a"])], ultimo: 2 }, "Ana", new Date())).toBe(true); };
+    await agenda("08:25");
+    const p = await preparar("f3-rec");
+    expect(p).toMatchObject({ decidido: true, cifras: { pendientes: 2 }, rutaFase: "/admin/seleccion/entrevistas" });
+    expect(p.fuera.map((f) => [f.motivo, f.total])).toEqual([["Su panel todavía no tiene enlace de videollamada", 1], ["Todavía sin turno", 1]]);
+    await accion("tanda", "f3-rec", await empezar("f3-rec", 2));
+    const de = (correo: string) => correos.filter((c) => c.para === correo).map((c) => c.texto.replace(/\u00a0/g, " "));
+    expect(de(ana.correo)[0]).toContain("jueves 25 de febrero a las 8:20 a. m. (hora de Colombia)");
+    expect(de(ana.correo)[0]).toContain("Entrar a la entrevista: https://video.ejemplo/a");
+    expect(de(uy.correo)[0]).toContain("a las 10:40 a. m. (hora de Uruguay; 8:40 a. m. en Colombia)");
+    expect((await preparar("f3-rec")).cifras.pendientes).toBe(0);
+    await agenda("09:05");
+    expect((await preparar("f3-rec")).cifras.pendientes).toBe(1);
+    const r = await iniciar("f3-rec", 1);
+    await accion("tanda", "f3-rec", r.json.lote);
+    expect(de(ana.correo)).toHaveLength(2);
+    expect(de(ana.correo)[1]).toContain("9:00 a. m.");
+    expect(errorTexto("f3-rec", { ...inicial("f3-rec"), cuerpo: "Hola" })?.mensaje).toContain("Falta {cita}");
   });
 });
 

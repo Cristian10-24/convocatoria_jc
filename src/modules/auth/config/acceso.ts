@@ -22,6 +22,8 @@ export const AVISAR_DESDE = 2;
 
 export const RUTA_LOGIN = "/admin/login";
 export const RUTA_INICIO = "/admin";
+/** Adonde llega un jurado: es lo único que puede abrir. */
+export const RUTA_JURADO = "/admin/jurado";
 export const RUTA_CAMBIO = "/admin/clave";
 export const RUTA_CODIGO = "/admin/codigo";
 export const RUTA_SEGUNDO = "/admin/segundo-paso";

@@ -17,6 +17,7 @@ export type Mensaje = {
   lote: string; por: string; envios: number;
   /** Para saber si la dirección cambió después de fallar. */
   huella: string;
+  sobre?: string;
   creadoEn: Date; actualizadoEn: Date; bloqueadoHasta?: Date; enviadoEn?: Date; messageId?: string; ultimoError?: string;
 };
 
@@ -28,7 +29,7 @@ const coleccion = async () => (await db()).collection<Mensaje>(COL_MENSAJES);
 export const huellaDe = (correo: string): string => createHash("sha256").update(correo.trim().toLowerCase()).digest("base64url").slice(0, 16);
 
 const aRegistro = (m: Mensaje): Registro => ({
-  estado: m.estado, en: (m.estado === "enviado" ? (m.enviadoEn ?? m.actualizadoEn) : m.actualizadoEn).getTime(), envios: m.envios, lote: m.lote, huella: m.huella, ...(m.ultimoError ? { error: m.ultimoError } : {}),
+  estado: m.estado, en: (m.estado === "enviado" ? (m.enviadoEn ?? m.actualizadoEn) : m.actualizadoEn).getTime(), envios: m.envios, lote: m.lote, huella: m.huella, ...(m.sobre ? { sobre: m.sobre } : {}), ...(m.ultimoError ? { error: m.ultimoError } : {}),
 });
 export async function leerRegistros(clave: Clave): Promise<Map<string, Registro>> {
   const docs = await (await coleccion()).find({ convocatoria: entorno().CONVOCATORIA_ID, clave }, { batchSize: 5000 }).toArray();
@@ -40,17 +41,17 @@ export async function mensajesDe(inscripcion: string): Promise<(Registro & { cla
   return docs.map((m) => ({ clave: m.clave, ...aRegistro(m) }));
 }
 
-type Toma = { clave: Clave; inscripcion: string; lote: string; por: string; huella: string; recordatorio: boolean };
+type Toma = { clave: Clave; inscripcion: string; lote: string; por: string; huella: string; recordatorio: boolean; sobre?: string };
 /** Reserva el envío. false: otro proceso lo tiene, este envío ya le escribió, o ya lo recibió. */
-export async function tomarMensaje({ recordatorio, clave, inscripcion, ...t }: Toma, ahora: Date, plazoMs: number): Promise<boolean> {
+export async function tomarMensaje({ recordatorio, sobre, clave, inscripcion, ...t }: Toma, ahora: Date, plazoMs: number): Promise<boolean> {
   const id = { convocatoria: entorno().CONVOCATORIA_ID, clave, inscripcion };
   const yaPaso = new Date(ahora.getTime() - DIAS_ENTRE_RECORDATORIOS * 86_400_000);
   const y: Filter<Mensaje>[] = [
     { $or: [{ estado: { $ne: "enviando" } }, { bloqueadoHasta: { $lt: ahora } }] }, { lote: { $ne: t.lote } },
-    recordatorio ? { $or: [{ enviadoEn: { $exists: false } }, { enviadoEn: { $lte: yaPaso }, envios: { $lt: MAX_RECORDATORIOS } }] } : { enviadoEn: { $exists: false } },
+    recordatorio ? { $or: [{ enviadoEn: { $exists: false } }, { enviadoEn: { $lte: yaPaso }, envios: { $lt: MAX_RECORDATORIOS } }, ...(sobre ? [{ sobre: { $ne: sobre } }] : [])] } : { enviadoEn: { $exists: false } },
   ];
   try {
-    await (await coleccion()).updateOne({ ...id, $and: y }, { $set: { ...t, estado: "enviando", bloqueadoHasta: new Date(ahora.getTime() + plazoMs), actualizadoEn: ahora }, $setOnInsert: { creadoEn: ahora, envios: 0 } }, { upsert: true });
+    await (await coleccion()).updateOne({ ...id, $and: y }, { $set: { ...t, ...(sobre ? { sobre } : {}), estado: "enviando", bloqueadoHasta: new Date(ahora.getTime() + plazoMs), actualizadoEn: ahora }, $setOnInsert: { creadoEn: ahora, envios: 0 } }, { upsert: true });
     return true;
   } catch (e) {
     // El registro existe pero no cumple las condiciones: el índice único impide crear otro.

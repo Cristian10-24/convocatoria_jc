@@ -95,7 +95,11 @@ export type AccionAuditoria =
   | "correos_prueba"
   | "correos_envio"
   | "correos_corregido"
-  | "correos_denegado";
+  | "correos_denegado"
+  /** Agenda de entrevistas y calificación de los jurados. */
+  | "entrevistas_agenda"
+  | "entrevistas_nota"
+  | "entrevistas_denegado";
 
 /**
  * Intentos fallidos de una clave ("u:<correo o usuario>" o "ip:<hash>"). Al llegar al máximo se bloquea un tiempo y

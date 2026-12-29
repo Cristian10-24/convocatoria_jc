@@ -6,7 +6,7 @@ import { useState } from "react";
 import { NOMBRE_PAIS } from "@/shared/config/paises";
 import Cajon from "@/shared/ui/panel/Cajon";
 import { RUTA_SEGUNDO } from "../config/acceso";
-import { conPaises, NOMBRE_ROL } from "../config/roles";
+import { NOMBRE_ROL, textoPaises } from "../config/roles";
 import { TEXTOS_SEGUNDO as T, textoErrorSegundo } from "../config/textosSegundo";
 import type { EstadoSegundo } from "../segundo/service";
 import type { UsuarioSesion } from "../service";
@@ -52,7 +52,7 @@ export default function MiCuenta({ usuario: u, estado }: { usuario: UsuarioSesio
           <div><dt>Nombre</dt><dd>{u.nombre}</dd></div>
           <div><dt>Correo</dt><dd>{u.correo ?? `Usuario ${u.usuario}, sin correo`}</dd></div>
           <div><dt>Rol</dt><dd>{NOMBRE_ROL[u.rol]}</dd></div>
-          <div><dt>Países que ves</dt><dd>{conPaises(u.rol) ? u.paises.map((p) => NOMBRE_PAIS[p]).join(", ") || "Ninguno" : "Todos"}</dd></div>
+          <div><dt>Países que ves</dt><dd>{textoPaises(u.rol, u.paises.map((p) => NOMBRE_PAIS[p]))}</dd></div>
         </dl>
         <p className="ayuda">Si algo está mal, pide a Administración que lo corrija.</p>
       </section>

@@ -18,6 +18,8 @@ export const partes = (clave: Clave): { fase: string; grupo: Grupo } => { const 
 /** El que lleva usuario, contraseña y enlace de la prueba: lo envía la selección, con su propio registro. */
 export const ACCESO: Clave = "f1-si";
 export const INCOMPLETAS: Clave = "f1-rec";
+/** El día, la hora y la videollamada de cada entrevista. Si la cita cambia, se le vuelve a enviar. */
+export const CITA: Clave = "f3-rec";
 
 /** Quien llega a los contratos ya tiene su cupo: ahí nadie «no pasa». */
 export const gruposDe = (f: Pick<Fase, "tipo">): Grupo[] => GRUPOS.filter((g) => g !== "no" || f.tipo !== "contrato");
@@ -28,10 +30,10 @@ export const nombreClave = (f: Pick<Fase, "nombre">, g: Grupo): string => `${fas
 
 // ---------- Datos que se llenan solos ----------
 
-export const CAMPOS = ["acudiente", "nombre", "ciudad", "fecha límite", "usuario", "contraseña"] as const;
+export const CAMPOS = ["acudiente", "nombre", "ciudad", "fecha límite", "cita", "usuario", "contraseña"] as const;
 export type Campo = (typeof CAMPOS)[number];
 export const camposDe = (clave: Clave): Campo[] =>
-  CAMPOS.filter((c) => (c === "acudiente" ? partes(clave).grupo === "acu" : c === "usuario" || c === "contraseña" ? clave === ACCESO : true));
+  CAMPOS.filter((c) => (c === "acudiente" ? partes(clave).grupo === "acu" : c === "usuario" || c === "contraseña" ? clave === ACCESO : c === "cita" ? clave === CITA : true));
 /** Los que abren una página de la persona. A su acudiente nunca se le manda un enlace de ella, salvo el de su contrato. */
 const CON_BOTON = new Set(["f1-si", "f1-rec", "f2-rec", "f3-rec", "f4-rec", "f5-si", "f5-acu", "f5-rec"]);
 export const llevaBoton = (clave: Clave): boolean => CON_BOTON.has(clave);
@@ -60,6 +62,7 @@ export function errorTexto(clave: Clave, t: Texto): ErrorTexto | null {
     const falta = (["usuario", "contraseña"] as const).find((c) => !t.cuerpo.includes(`{${c}}`));
     if (falta) return no("cuerpo", `Falta {${falta}}. Es la única forma en que la persona lo recibe.`);
   }
+  if (clave === CITA && !t.cuerpo.includes("{cita}")) return no("cuerpo", "Falta {cita}: es el día y la hora de su entrevista.");
   return null;
 }
 
@@ -112,7 +115,7 @@ const INICIALES: Record<string, Texto> = {
   "f3-si": de("Pasaste la entrevista de Jóvenes creaTIvos 2027", [HOLA, "Pasaste la entrevista. Ahora el equipo hace la selección final, según los cupos de cada ciudad.", "Pasar la entrevista todavía no significa tener un cupo. Te escribiremos con el resultado a más tardar el {fecha límite}."]),
   "f3-acu": de("{nombre} pasó la entrevista de Jóvenes creaTIvos", [HOLA_ACU, "{nombre} pasó la entrevista. Ahora el equipo hace la selección final, según los cupos de cada ciudad.", "Todavía no significa que tenga un cupo. Le escribiremos con el resultado a más tardar el {fecha límite}.", NADA]),
   "f3-no": de("Resultado de tu entrevista en Jóvenes creaTIvos 2027", [HOLA, "Gracias por presentarte a la entrevista y por contarnos sobre ti.", `Revisamos los resultados y no pasas a la selección final. ${TERMINA}`, LO_MEJOR]),
-  "f3-rec": de("Recuerda tu entrevista", [HOLA, "Tienes una entrevista pendiente con el equipo de Jóvenes creaTIvos. En tu página están el día, la hora y el enlace."], "Ver mi entrevista"),
+  "f3-rec": de("Tu entrevista: día, hora y enlace", [HOLA, "Tu entrevista con el equipo de Jóvenes creaTIvos es el {cita}.", "Es en línea, dura unos 20 minutos y participan otras personas de la convocatoria. Entra 5 minutos antes con el botón de este correo, desde un lugar tranquilo y con buena conexión.", "Si recibes otro correo con una hora distinta, vale el más reciente."], "Entrar a la entrevista"),
   "f4-si": de("Tienes un cupo en Jóvenes creaTIvos 2027", [HOLA, "Tienes un cupo en Jóvenes creaTIvos 2027, en {ciudad}.", "Para conservarlo falta firmar el contrato. Te llegará en otro correo y podrás firmarlo hasta el {fecha límite}."]),
   "f4-acu": de("{nombre} tiene un cupo en Jóvenes creaTIvos 2027", [HOLA_ACU, "{nombre} tiene un cupo en Jóvenes creaTIvos 2027, en {ciudad}.", "Como es menor de edad, el contrato lo firma su representante legal. Te llegará en otro correo y podrás firmarlo hasta el {fecha límite}."]),
   "f4-no": de("Resultado final de Jóvenes creaTIvos 2027", [HOLA, "Gracias por llegar hasta la última parte del proceso.", "Los cupos de {ciudad} ya se asignaron y no tienes un cupo en 2027. Con este resultado termina tu participación en esta convocatoria.", LO_MEJOR]),

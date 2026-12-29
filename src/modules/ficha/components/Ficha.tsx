@@ -98,6 +98,7 @@ export default function Ficha({ ficha: f, comentarios, ver, de }: Props) {
 
 function Fase({ ficha: f, ver }: { ficha: DatosFicha; ver: "fase2" | "entrevista" | "contrato" }) {
   if (ver === "fase2" && f.fase2) return f.fase2;
+  if (ver === "entrevista" && f.entrevista) return f.entrevista;
   const sale = f.fuera ? `Salió en ${f.fuera.fase}, así que no llegó hasta aquí.` : "";
   const [Icono, titulo, detalle] = ver === "fase2" ? [ClipboardList, f.fuera ? "No llegó a la fase 2" : "Todavía no está en la fase 2", sale || "Aquí verás si hizo la prueba, su puntaje y sus respuestas."] as const
     : ver === "entrevista" ? [CalendarClock, f.fuera ? "No tuvo entrevista" : "Todavía no tiene entrevista", sale || `Se agenda cuando pase la fase 2. ${f.entrevistas}`] as const

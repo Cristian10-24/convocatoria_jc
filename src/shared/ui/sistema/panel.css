@@ -118,6 +118,7 @@
 /* ---------- Avisos y estados (carga, vacío, error) ---------- */
 .ad .aviso-err { display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; border-radius: 14px; background: var(--error-fondo); font-size: 15px; line-height: 1.45; }
 .ad .aviso-err svg { color: var(--error); }
+.ad .aviso-err .btn svg { color: inherit; }
 /* Aviso de atención: algo por hacer o por revisar. */
 .ad .d-alerta { display: flex; gap: 12px; align-items: flex-start; padding: 18px 24px; border-radius: 16px; background: var(--aviso-fondo); font-size: 15px; line-height: 1.5; }
 .ad .d-alerta ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }

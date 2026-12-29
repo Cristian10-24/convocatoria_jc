@@ -58,6 +58,9 @@ export function leerToken(token: string | undefined, ahora = Date.now()): Conten
  */
 export const nombreCookie = (): string => (esProduccion() ? "__Host-jc_sesion" : "jc_sesion");
 
+/** Cookie del pase entre la contraseña y el código (segundo paso). No abre la sesión. */
+export const nombreCookiePase = (): string => (esProduccion() ? "__Host-jc_paso" : "jc_paso");
+
 export function opcionesCookie(maxAgeSeg = Math.floor(DURACION_SESION_MS / 1000)) {
   return {
     httpOnly: true,

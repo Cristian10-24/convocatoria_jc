@@ -9,6 +9,7 @@ import { NOMBRE_PAIS, PAISES } from "@/shared/config/paises";
 import BarraFiltros, { type GrupoFiltros, type ValoresFiltros } from "@/shared/ui/panel/BarraFiltros";
 import { conPaises, NOMBRE_ROL, ROLES } from "../config/roles";
 import type { VistaUsuario } from "../service";
+import ExigirSegundo from "./ExigirSegundo";
 import EditorUsuario, { type AvisoUsuario } from "./EditorUsuario";
 import "./usuarios.css";
 
@@ -24,6 +25,7 @@ const GRUPOS: GrupoFiltros[] = [
       { nombre: "rol", etiqueta: "Rol", tipo: "lista", opciones: ROLES.map((r) => ({ id: r, nombre: NOMBRE_ROL[r] })) },
       { nombre: "pais", etiqueta: "País", tipo: "lista", opciones: PAISES.map((p) => ({ id: p, nombre: NOMBRE_PAIS[p] })) },
       { nombre: "estado", etiqueta: "Estado", tipo: "lista", opciones: [{ id: "activo", nombre: "Activo" }, { id: "desactivado", nombre: "Desactivado" }] },
+      { nombre: "segundo", etiqueta: "Segundo paso", tipo: "lista", opciones: [{ id: "si", nombre: "Activo" }, { id: "no", nombre: "Sin activar" }] },
     ],
   },
 ];
@@ -34,6 +36,7 @@ function filtrar(usuarios: VistaUsuario[], f: ValoresFiltros): VistaUsuario[] {
     (!f.rol || u.rol === f.rol) &&
     (!f.pais || !conPaises(u.rol) || (u.paises as string[]).includes(f.pais)) &&
     (!f.estado || (f.estado === "activo") === u.activo) &&
+    (!f.segundo || (f.segundo === "si") === !!u.segundoPaso) &&
     (!q || sinTildes(`${u.nombre} ${u.correo ?? u.usuario}`).includes(q)));
 }
 
@@ -59,7 +62,7 @@ function Aviso({ aviso, cerrar }: { aviso: AvisoUsuario; cerrar: () => void }) {
   );
 }
 
-export default function GestionUsuarios({ usuarios, yo }: { usuarios: VistaUsuario[]; yo: string }) {
+export default function GestionUsuarios({ usuarios, yo, obligatorio }: { usuarios: VistaUsuario[]; yo: string; obligatorio: boolean }) {
   const router = useRouter();
   const [aviso, setAviso] = useState<{ n: number; valor: AvisoUsuario } | null>(null);
   const [filtros, setFiltros] = useState<ValoresFiltros>({});
@@ -85,6 +88,9 @@ export default function GestionUsuarios({ usuarios, yo }: { usuarios: VistaUsuar
       </div>
 
       {aviso ? <Aviso key={aviso.n} aviso={aviso.valor} cerrar={() => setAviso(null)} /> : null}
+
+      <ExigirSegundo obligatorio={obligatorio} activos={usuarios.filter((u) => u.activo && u.segundoPaso).length} total={usuarios.filter((u) => u.activo).length}
+        yoLoTengo={!!usuarios.find((u) => u.id === yo)?.segundoPaso} alTerminar={terminar} />
 
       <BarraFiltros grupos={GRUPOS} valores={filtros} alCambiar={setFiltros} busca={{ nombre: "q", placeholder: "Nombre o correo" }}
         cuenta={visibles.length} unidad={["usuario", "usuarios"]} />
@@ -127,6 +133,7 @@ export default function GestionUsuarios({ usuarios, yo }: { usuarios: VistaUsuar
                     <td>
                       <span className={u.activo ? "chip c-si" : "chip c-no"}>{u.activo ? "Activo" : "Desactivado"}</span>
                       {u.activo && u.debeCambiarClave ? <span className="sub-celda">contraseña temporal</span> : null}
+                      {u.activo ? <span className="sub-celda">{u.segundoPaso ? "con segundo paso" : "sin segundo paso"}</span> : null}
                     </td>
                     <td><span className="tb-et">Último ingreso: </span>{u.ultimoIngreso ? fecha.format(new Date(u.ultimoIngreso)) : "Nunca ha entrado"}</td>
                     <td className="tb-fin">

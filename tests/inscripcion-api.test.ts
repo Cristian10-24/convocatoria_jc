@@ -207,3 +207,21 @@ describe("POST /api/inscripciones", () => {
     expect(nombres).toEqual(expect.arrayContaining(["unica_por_documento", "radicado_unico", "idempotencia_unica"]));
   });
 });
+
+describe("rendimiento", () => {
+  it("un envío nunca recorre todas las inscripciones: cada consulta usa un índice", async () => {
+    const db = await getDb();
+    expect((await enviar(persona())).status).toBe(201);
+    await db.command({ profile: 2 });
+    try {
+      const repetida = persona({ correo: "sin.recorrer@example.org" });
+      expect((await enviar(repetida)).status).toBe(201);
+      expect((await enviar(repetida)).status).toBe(409);
+    } finally {
+      await db.command({ profile: 0 });
+    }
+    const consultas = await db.collection("system.profile").find({ ns: `${db.databaseName}.${COLECCION}`, op: { $in: ["query", "command"] }, planSummary: { $exists: true } }).toArray();
+    expect(consultas.length).toBeGreaterThan(3);
+    expect(consultas.filter((c) => String(c.planSummary).includes("COLLSCAN")).map((c) => c.command)).toEqual([]);
+  });
+});

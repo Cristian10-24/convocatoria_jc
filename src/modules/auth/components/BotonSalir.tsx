@@ -4,7 +4,7 @@ import { LogOut } from "lucide-react";
 import { useState } from "react";
 import { TEXTOS_AUTH as T } from "../config/textos";
 
-export default function BotonSalir() {
+export default function BotonSalir({ clase = "marco-item" }: { clase?: string }) {
   const [saliendo, setSaliendo] = useState(false);
 
   async function salir() {
@@ -22,7 +22,7 @@ export default function BotonSalir() {
   }
 
   return (
-    <button type="button" className="marco-item" title={T.salir} onClick={salir} disabled={saliendo}>
+    <button type="button" className={clase} title={T.salir} onClick={salir} disabled={saliendo}>
       <LogOut /><span className="marco-texto">{saliendo ? T.saliendo : T.salir}</span>
     </button>
   );

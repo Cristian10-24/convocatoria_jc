@@ -142,6 +142,7 @@ confirmar con la Fundación):
    ```powershell
    $env:MONGODB_URI="<uri de atlas>"; $env:MONGODB_DB="convocatoria_jc"; npm run admin:crear
    ```
+   Si nadie de Administración puede entrar por el segundo paso (sin celular ni códigos): `npm run admin:quitar-segundo`.
    Luego entra a `/admin/login` y crea al resto del equipo desde **Usuarios** (cada uno recibe una contraseña
    temporal que se muestra una sola vez).
 7. **Dominio propio**: en Vercel *Settings → Domains* agrega `convocatoria.tocaunavida.org`; en el DNS de

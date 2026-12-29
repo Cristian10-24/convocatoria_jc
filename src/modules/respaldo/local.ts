@@ -5,15 +5,11 @@ import "server-only";
 import { access, appendFile, mkdir, readdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Db } from "mongodb";
-import { CAIDA_SOSPECHOSA, CARPETA_DIARIAS, CARPETA_FRECUENTES, COL_INSCRIPCIONES, nombreDiaria, nombreFrecuente } from "./config";
+import { CAIDA_SOSPECHOSA, COL_INSCRIPCIONES, DIAS_COPIAS, MINIMO_COPIAS, NOMBRE_COPIA, nombreDiaria, nombreFrecuente } from "./config";
 import { cifrar, leerClavePublica } from "./cifrado";
 import { volcar, type Conteos } from "./volcado";
 
 export const REGISTRO = "registro.jsonl";
-/** Las mismas reglas de borrado que el destino en la nube. */
-const DIAS = { [CARPETA_FRECUENTES]: 2, [CARPETA_DIARIAS]: 30 } as const;
-/** Aunque estén vencidas, siempre quedan estas: un equipo apagado varios días no debe quedarse sin copias. */
-const MINIMO = 3;
 
 type Linea = { en: string; nombre: string; bytes: number; conteos: Conteos };
 export type CopiaLocal = Linea & { sospechosa?: string };
@@ -30,10 +26,10 @@ async function escribir(carpeta: string, nombre: string, contenido: Buffer): Pro
 }
 
 async function borrarViejas(carpeta: string, ahora: Date): Promise<void> {
-  for (const [sub, dias] of Object.entries(DIAS)) {
+  for (const [sub, dias] of Object.entries(DIAS_COPIAS)) {
     const dir = path.join(carpeta, sub);
-    const copias = (await readdir(dir)).filter((n) => /^\d{4}-\d{2}-\d{2}[\dTZ-]*\.jcresp$/.test(n)).sort();
-    for (const n of copias.slice(0, -MINIMO)) {
+    const copias = (await readdir(dir)).filter((n) => NOMBRE_COPIA.test(n)).sort();
+    for (const n of copias.slice(0, -MINIMO_COPIAS)) {
       if (ahora.getTime() - (await stat(path.join(dir, n))).mtimeMs > dias * 86_400_000) await unlink(path.join(dir, n));
     }
   }

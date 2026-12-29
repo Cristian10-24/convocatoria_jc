@@ -142,6 +142,16 @@ describe("ejecución", () => {
     expect(avisos.map((a) => a.asunto)).toEqual([expect.stringContaining("menos inscripciones")]);
   });
 
+  it("retira las vencidas después de guardar, menos si faltan inscripciones; si no puede, la copia vale igual", async () => {
+    const limpiar = vi.fn(async () => { throw new Error("sin permiso"); });
+    usarDestino({ guardar: async () => {}, limpiar });
+    expect((await ejecutarRespaldo(new Date(Date.now() - 1_800_000))).ok).toBe(true);
+    expect(limpiar).toHaveBeenCalledTimes(1);
+    await (await getDb()).collection("insc_inscripciones").deleteMany({ documento: /^12345671/ });
+    expect((await ejecutarRespaldo()).ok).toBe(true);
+    expect(limpiar).toHaveBeenCalledTimes(1);
+  });
+
   it("sin destino o sin clave pública queda desactivada", async () => {
     usarDestino(undefined);
     expect(await ejecutarRespaldo()).toEqual({ ok: false, motivo: "desactivado" });

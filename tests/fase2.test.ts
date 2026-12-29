@@ -299,7 +299,9 @@ describe("página del postulante", () => {
     await importar("resultados", [[`u-${a.radicado}`, "87"]]);
     const e = JSON.stringify(await estadoDe(permiso(a)));
     expect(e).toContain(URL_PRUEBA);
-    for (const s of [`u-${a.radicado}`, `clave-${a.radicado}`, a.correo, a.id, "87", "secreto"]) expect(e).not.toContain(s);
+    for (const s of [`u-${a.radicado}`, `clave-${a.radicado}`, a.correo, a.id, "secreto"]) expect(e).not.toContain(s);
+    // Como valor suelto: «87» también puede aparecer dentro de una fecha o de la firma.
+    expect(e).not.toMatch(/[:"[,]87[",}\]]/);
     expect((await vista(a)).pruebaRealizada).toBeTypeOf("number");
   });
   it("el enlace dura 48 horas; vencido solo sirve para pedir otro, y uno alterado o de otra cosa no sirve", async () => {

@@ -84,6 +84,9 @@ export const MENSAJES_AUTH = {
   ultimoAdmin: "Debe quedar al menos un administrador activo.",
   duplicado: "Ya existe un usuario con ese nombre de usuario o ese correo.",
   noEncontrado: "El usuario no existe.",
+  segundoPropio: "El tuyo se quita en «Mi cuenta».",
+  sinSegundo: "Este usuario no tiene activo el segundo paso.",
+  exigirSinTenerlo: "Primero activa el tuyo en «Mi cuenta».",
 } as const;
 
 /** Qué puede hacer cada rol, en una frase (pantalla de usuarios). La tabla real de permisos está en roles.ts. */

@@ -23,12 +23,12 @@ const resumir = (e: unknown) => {
 };
 
 export async function ejecutarRespaldo(ahora = new Date()): Promise<ResultadoRespaldo> {
-  const salida = destino();
   const publica = entorno().RESPALDO_CLAVE_PUBLICA;
-  if (!salida || !publica) return { ok: false, motivo: "desactivado" };
   const inicio = Date.now();
   let conBloqueo = false;
   try {
+    const salida = destino();
+    if (!salida || !publica) return { ok: false, motivo: "desactivado" };
     const clave = leerClavePublica(publica);
     if (!(await repo.tomarBloqueo(ahora, BLOQUEO_MS))) return { ok: false, motivo: "en_curso" };
     conBloqueo = true;
@@ -45,7 +45,10 @@ export async function ejecutarRespaldo(ahora = new Date()): Promise<ResultadoRes
     await repo.registrar({ en: ahora, ok: true, duracionMs: Date.now() - inicio, nombre, diaria, bytes: archivo.length, conteos });
     const antes = anterior?.conteos?.[COL_INSCRIPCIONES] ?? 0;
     const ahoraHay = conteos[COL_INSCRIPCIONES] ?? 0;
+    // Con muchas menos inscripciones no se retira nada: las copias viejas pueden ser las buenas.
     if (ahoraHay < antes * (1 - CAIDA_SOSPECHOSA)) await avisar("respaldo_sospechoso", `antes ${antes}, ahora ${ahoraHay}`);
+    // La copia ya quedó: si falla la limpieza, se intenta en la siguiente.
+    else await salida.limpiar?.(ahora).catch((e) => console.error("[respaldo] No se retiraron copias vencidas:", resumir(e)));
     return { ok: true, nombre, bytes: archivo.length, documentos: Object.values(conteos).reduce((a, b) => a + b, 0) };
   } catch (e) {
     const error = resumir(e);

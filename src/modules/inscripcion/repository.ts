@@ -94,16 +94,22 @@ export async function insertar(doc: Inscripcion): Promise<ResultadoInsercion> {
   }
 }
 
+// Un índice parcial con `$type: "string"` solo se usa si la consulta también lo dice; sin eso, Mongo recorre todas las
+// inscripciones en cada envío (prueba de carga, dic. 2026).
+const deTexto = (valor: string) => ({ $eq: valor, $type: "string" as const });
+
 export async function buscarPorIdempotencia(idempotencia: string) {
-  return (await coleccion()).findOne({ idempotencia }, { projection: { radicado: 1, nombres: 1, documento: 1, tipoDocumento: 1, pais: 1 } });
+  return (await coleccion()).findOne({ idempotencia: deTexto(idempotencia) }, { projection: { radicado: 1, nombres: 1, documento: 1, tipoDocumento: 1, pais: 1 } });
 }
 
 export type Documento = { tipoDocumento: string; documento: string; claveDocumento: string };
 
 /** La inscripción de esa persona en el país, aunque se haya inscrito con otro tipo de documento. */
 export async function buscarPorDocumento(convocatoria: string, pais: PaisSlug, d: Documento) {
+  const base = { convocatoria, pais };
+  // Cada opción repite el país y la convocatoria: así cada una usa su índice único y lee una sola inscripción.
   return (await coleccion()).findOne(
-    { convocatoria, pais, $or: [{ claveDocumento: d.claveDocumento }, { tipoDocumento: d.tipoDocumento, documento: d.documento }] },
+    { $or: [{ ...base, claveDocumento: deTexto(d.claveDocumento) }, { ...base, tipoDocumento: d.tipoDocumento, documento: d.documento }] },
     { projection: { radicado: 1, idempotencia: 1, nombres: 1, fechaNacimiento: 1, correo: 1 } },
   );
 }

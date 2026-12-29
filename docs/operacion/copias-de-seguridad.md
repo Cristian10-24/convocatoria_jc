@@ -1,9 +1,46 @@
 # Copias de seguridad
 
-Cada copia trae toda la base, comprimida y cifrada, y se guarda fuera de MongoDB y de Vercel. La app solo puede crear
-copias: no puede abrirlas, leerlas ni borrarlas. Están **desactivadas** hasta completar estos pasos.
+Cada copia trae toda la base, comprimida y cifrada, y se guarda fuera de MongoDB y de Vercel. La app no puede
+abrirlas: solo tiene la clave pública. Están **desactivadas** hasta completar estos pasos.
 
 ## Puesta en marcha
+
+1. **Destino en Google Drive** (abajo hay otra opción con Amazon S3):
+   1. En [console.cloud.google.com](https://console.cloud.google.com), con la cuenta de la Fundación, crea un proyecto y activa **Google Drive API**.
+   2. En *IAM y administración → Cuentas de servicio*, crea una (por ejemplo `copias-convocatoria`), sin roles. En *Claves*, agrega una de
+      tipo JSON: se descarga un archivo. Es un secreto: no lo mandes por chat ni lo subas al repositorio.
+      Si Google dice que la organización no permite crear claves, un administrador de Google debe autorizarlo, o usa Amazon S3.
+   3. En la unidad compartida **Convocatoria JC**, crea una carpeta nueva solo para estas copias, por ejemplo `Copias automáticas`, y
+      compártela con el correo de la cuenta de servicio como **Administrador de contenido**. No uses la carpeta de las copias del equipo.
+   4. El id de la carpeta es lo último de su dirección: `drive.google.com/drive/folders/ESTE-ID`.
+
+   La app crea `frecuentes/` (2 días) y `diarias/` (30 días) y manda lo vencido a la papelera, donde queda 30 días más. Siempre conserva tres.
+   Tiene que ser una **unidad compartida**: una cuenta de servicio no tiene espacio propio en «Mi unidad».
+2. **Claves de cifrado**, en un equipo de confianza y una carpeta fuera del proyecto. Si ya las creaste para las copias del equipo, usa la misma:
+
+   ```bash
+   npm run respaldo:claves -- D:\claves
+   ```
+
+   La pública va en Vercel. La privada y su contraseña las guardan **dos personas**, en lugares distintos.
+   **Si se pierden, ninguna copia se puede abrir.**
+3. **Variables en Vercel** (Production): `CRON_SECRET`, `RESPALDO_CLAVE_PUBLICA`, `RESPALDO_DRIVE_CUENTA` (todo el contenido del archivo JSON) y
+   `RESPALDO_DRIVE_CARPETA` (el id). Después borra el archivo JSON del equipo.
+4. **Tarea cada 30 minutos.** Con el plan de pago activo, crea `vercel.json` en la raíz y vuelve a desplegar. No lo
+   agregues en el plan gratuito: solo admite tareas diarias y el despliegue puede fallar.
+
+   ```json
+   { "crons": [{ "path": "/api/cron/respaldo", "schedule": "*/30 * * * *" }] }
+   ```
+
+   Fuera de la convocatoria basta una diaria (`"0 8 * * *"`, 3:00 a. m. en Bogotá). En ese caso apaga el monitor de
+   `/api/salud/respaldo`, que exige una copia de menos de 75 minutos.
+5. **Pruébala**: en Vercel, *Settings → Cron Jobs → Run*. El archivo debe aparecer en la carpeta de Drive.
+6. **Restaura una copia** (abajo). Una copia que nunca se restauró no cuenta.
+
+### Otra opción: Amazon S3
+
+En lugar del paso 1 y de las `RESPALDO_DRIVE_*`, con las cuatro `RESPALDO_S3_*`. Si están las dos, manda Drive.
 
 1. **Bucket en Amazon S3**, privado, con «Block all public access» y versionado activos. Reglas de ciclo de vida:
 
@@ -18,25 +55,6 @@ copias: no puede abrirlas, leerlas ni borrarlas. Están **desactivadas** hasta c
    ```json
    { "Version": "2012-10-17", "Statement": [{ "Effect": "Allow", "Action": "s3:PutObject", "Resource": "arn:aws:s3:::NOMBRE-DEL-BUCKET/*" }] }
    ```
-3. **Claves de cifrado**, en un equipo de confianza y una carpeta fuera del proyecto:
-
-   ```bash
-   npm run respaldo:claves -- D:\claves
-   ```
-
-   La pública va en Vercel. La privada y su contraseña las guardan **dos personas**, en lugares distintos.
-   **Si se pierden, ninguna copia se puede abrir.**
-4. **Variables en Vercel** (Production): `CRON_SECRET`, las cuatro `RESPALDO_S3_*` y `RESPALDO_CLAVE_PUBLICA`.
-5. **Tarea cada 30 minutos.** Con el plan de pago activo, crea `vercel.json` en la raíz y vuelve a desplegar. No lo
-   agregues en el plan gratuito: solo admite tareas diarias y el despliegue puede fallar.
-
-   ```json
-   { "crons": [{ "path": "/api/cron/respaldo", "schedule": "*/30 * * * *" }] }
-   ```
-
-   Fuera de la convocatoria basta una diaria (`"0 8 * * *"`, 3:00 a. m. en Bogotá). En ese caso apaga el monitor de
-   `/api/salud/respaldo`, que exige una copia de menos de 75 minutos.
-6. **Restaura una copia** (abajo). Una copia que nunca se restauró no cuenta.
 
 ## Provisional: copias desde un equipo, sin el plan de pago
 

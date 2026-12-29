@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import MarcoPanel from "@/shared/ui/MarcoPanel";
 import type { SeccionPanel } from "@/shared/ui/NavPanel";
 import { COOKIE_MENU, COOKIE_TEMA, leerTema } from "@/shared/ui/panel/preferencias";
+import { RUTA_CUENTA } from "@/modules/auth/config/acceso";
 import { NOMBRE_ROL } from "@/modules/auth/config/roles";
 import BotonSalir from "@/modules/auth/components/BotonSalir";
 import { puede } from "@/modules/auth/permisos";
@@ -36,7 +37,7 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
     ...(puede(u.rol, "gestionar_usuarios") ? [{ href: "/admin/usuarios", texto: "Usuarios", icono: "usuarios" as const }] : []),
   ];
   return (
-    <MarcoPanel secciones={secciones} nombre={u.nombre} rol={NOMBRE_ROL[u.rol]} salir={<BotonSalir />}
+    <MarcoPanel secciones={secciones} nombre={u.nombre} rol={NOMBRE_ROL[u.rol]} salir={<BotonSalir />} rutaCuenta={RUTA_CUENTA}
       temaInicial={leerTema(galletas.get(COOKIE_TEMA)?.value)} contraidoInicial={galletas.get(COOKIE_MENU)?.value === "contraido"}>
       {children}
     </MarcoPanel>

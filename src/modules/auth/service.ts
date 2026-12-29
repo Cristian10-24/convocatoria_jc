@@ -36,6 +36,8 @@ import {
   type UsuarioPublico,
 } from "./repository";
 import { CambioClave, ClavePorEnlace, CorreoUsuario, EdicionUsuario, NuevoUsuario, SolicitudEnlace, USUARIO_REGEX, type Credenciales } from "./schema";
+import { esObligatorio } from "./segundo/almacen";
+import { crearPase } from "./segundo/service";
 import { crearToken, leerToken } from "./sesion";
 
 /** Lo que se sabe del usuario con sesión: nunca el hash. */
@@ -48,6 +50,10 @@ export type UsuarioSesion = {
   paises: PaisSlug[];
   /** Con contraseña temporal: solo puede entrar a la pantalla de cambio. */
   debeCambiarClave: boolean;
+  /** Tiene activo el segundo paso al entrar. */
+  segundoPaso?: boolean;
+  /** Es obligatorio y todavía no lo activa: solo puede entrar a la pantalla para activarlo. */
+  debeActivarSegundo?: boolean;
 };
 
 const aSesion = (u: UsuarioPublico): UsuarioSesion => ({
@@ -58,6 +64,7 @@ const aSesion = (u: UsuarioPublico): UsuarioSesion => ({
   rol: u.rol,
   paises: u.paises ?? [],
   debeCambiarClave: !!u.debeCambiarClave,
+  ...(u.segundoPaso ? { segundoPaso: true } : {}),
 });
 
 // Bloqueo por intentos fallidos: un contador por correo escrito y otro por conexión (frena a quien prueba un correo
@@ -68,6 +75,8 @@ const claveIp = (ip: string) => `ip:${hashIp(ip)}`;
 
 export type ResultadoLogin =
   | { ok: true; token: string; usuario: UsuarioSesion }
+  /** La contraseña es correcta y falta el código: `pase` solo sirve para escribirlo. */
+  | { ok: true; pase: string }
   | { ok: false; error: "credenciales"; quedan: number }
   | { ok: false; error: "bloqueado"; reintentarEnSeg: number };
 
@@ -109,6 +118,10 @@ export async function iniciarSesion(credenciales: Credenciales, ctx: { ip: strin
     return { ok: false, error: "credenciales", quedan: Math.min(...estados.map((e, i) => maximos[i]! - e.fallos)) };
   }
 
+  if (u.segundoPaso) {
+    await limpiarFallos(claveUsuario(usuario));
+    return { ok: true, pase: crearPase(u, ahora) };
+  }
   await Promise.all([
     limpiarFallos(claveUsuario(usuario)),
     marcarIngreso(u._id, new Date(ahora)),
@@ -127,7 +140,8 @@ export async function verificarSesion(token: string | undefined, ahora = Date.no
   if (!contenido) return null;
   const u = await buscarPorId(contenido.u);
   if (!u || !u.activo || (u.tokenVersion ?? 0) !== contenido.v) return null;
-  return aSesion(u);
+  const debeActivarSegundo = !u.segundoPaso && (await esObligatorio());
+  return { ...aSesion(u), ...(debeActivarSegundo ? { debeActivarSegundo } : {}) };
 }
 
 /** Cierra la sesión: sube tokenVersion, así la cookie deja de servir aunque alguien la haya copiado. */
@@ -298,14 +312,17 @@ export type ResultadoClave =
   | { ok: false; error: "datos_invalidos"; errores: Record<string, string> }
   | { ok: false; error: "enlace" | "no_encontrado" };
 
+/** Con el enlace del correo y el segundo paso activo, la contraseña queda guardada pero falta el código. */
+export type ResultadoClaveEnlace = ResultadoClave | { ok: true; pase: string };
+
 /** Guarda la contraseña nueva, quita la marca de temporal, cierra las demás sesiones y abre una nueva. */
-async function guardarClave(id: ObjectId, nueva: string, ahora: number): Promise<{ token: string; usuario: UsuarioSesion } | null> {
+async function guardarClave(id: ObjectId, nueva: string, ahora: number): Promise<{ token: string; usuario: UsuarioSesion; pase: string | null } | null> {
   await actualizarUsuario(id, { passwordHash: await hashearClave(nueva), debeCambiarClave: false }, true);
   await borrarRestablecimientos(id);
   const u = await buscarPorId(id.toHexString());
   if (!u || !u.activo) return null;
   await Promise.all([limpiarFallos(claveUsuario(u.usuario)), ...(u.correo ? [limpiarFallos(claveUsuario(u.correo))] : [])]);
-  return { token: crearToken(u._id.toHexString(), u.tokenVersion ?? 0, ahora), usuario: aSesion(u) };
+  return { token: crearToken(u._id.toHexString(), u.tokenVersion ?? 0, ahora), usuario: aSesion(u), pase: u.segundoPaso ? crearPase(u, ahora) : null };
 }
 
 /** Cambio de contraseña con sesión (primer ingreso o temporal). La nueva tiene que ser distinta de la actual. */
@@ -318,7 +335,7 @@ export async function cambiarClave(actor: UsuarioSesion, entrada: unknown, ctx: 
   const hecho = await guardarClave(u._id, r.data.nueva, ctx.ahora ?? Date.now());
   if (!hecho) return { ok: false, error: "no_encontrado" };
   await registrarAuditoria({ accion: "clave_cambiada", usuario: u.usuario, usuarioId: u._id, ipHash: hashIp(ctx.ip) });
-  return { ok: true, ...hecho };
+  return { ok: true, token: hecho.token, usuario: hecho.usuario };
 }
 
 const hashEnlace = (token: string) => createHash("sha256").update(token).digest("base64url");
@@ -359,7 +376,7 @@ export async function solicitarEnlace(entrada: unknown, ctx: { ip: string; orige
 }
 
 /** Contraseña nueva desde el enlace: vale una sola vez y antes de vencer. */
-export async function claveConEnlace(entrada: unknown, ctx: { ip: string; ahora?: number }): Promise<ResultadoClave> {
+export async function claveConEnlace(entrada: unknown, ctx: { ip: string; ahora?: number }): Promise<ResultadoClaveEnlace> {
   const r = ClavePorEnlace.safeParse(entrada);
   if (!r.success) {
     const errores = erroresZod(r.error);
@@ -371,5 +388,5 @@ export async function claveConEnlace(entrada: unknown, ctx: { ip: string; ahora?
   const hecho = await guardarClave(enlace.usuarioId, r.data.nueva, ahora);
   if (!hecho) return { ok: false, error: "enlace" };
   await registrarAuditoria({ accion: "clave_por_enlace", usuario: hecho.usuario.usuario, usuarioId: enlace.usuarioId, ipHash: hashIp(ctx.ip) });
-  return { ok: true, ...hecho };
+  return hecho.pase ? { ok: true, pase: hecho.pase } : { ok: true, token: hecho.token, usuario: hecho.usuario };
 }

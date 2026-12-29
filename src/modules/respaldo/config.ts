@@ -6,6 +6,11 @@ export const EXCLUIDAS: readonly string[] = ["rateLimits", "auth_bloqueos", "aut
 /** Carpetas del destino. Cada una lleva su regla de borrado en S3 (docs/operacion/copias-de-seguridad.md). */
 export const CARPETA_FRECUENTES = "frecuentes";
 export const CARPETA_DIARIAS = "diarias";
+/** Días que se conserva cada una donde el borrado lo hace la app (Drive y la carpeta del equipo). */
+export const DIAS_COPIAS = { [CARPETA_FRECUENTES]: 2, [CARPETA_DIARIAS]: 30 } as const;
+/** Aunque estén vencidas, siempre quedan estas: si las copias se detienen varios días, no hay que quedarse sin ninguna. */
+export const MINIMO_COPIAS = 3;
+export const NOMBRE_COPIA = /^\d{4}-\d{2}-\d{2}[\dTZ-]*\.jcresp$/;
 
 const diaBogota = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 export const nombreFrecuente = (d: Date) => `${CARPETA_FRECUENTES}/${d.toISOString().replace(/[:.]/g, "-")}.jcresp`;

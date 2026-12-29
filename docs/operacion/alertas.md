@@ -49,5 +49,8 @@ detecta una base llena o en solo lectura.
    accesos, corrige hacia adelante.
    **Correos:** una versión anterior a «Correos» ignora las plantillas del panel y no sabe a quién ya se le escribió desde ahí.
    Los registros se conservan y vuelven a contar al regresar a la versión nueva.
+   **Ciudades:** una versión anterior a «Ciudades» (`65beee1`) usa otra vez las del código: quien eligió una agregada en el panel aparece
+   como «Otra ciudad», y la fase 1 no reconoce el criterio de ingresos. No vuelvas si ya se cambió una ciudad.
+   **Segundo paso:** una versión anterior (decisión 128) no lo pide: se entra solo con la contraseña. Al volver a la nueva, sigue activo.
 4. Si va a tardar, pon el país en `mantenimiento`: quien está llenando el formulario conserva sus respuestas.
 5. Al terminar, haz una inscripción de prueba y anota qué pasó.

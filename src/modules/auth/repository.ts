@@ -26,6 +26,8 @@ export type Usuario = {
   tokenVersion: number;
   /** Entró (o va a entrar) con una contraseña temporal: hasta cambiarla solo puede ver la pantalla de cambio. */
   debeCambiarClave?: boolean;
+  /** Entra con un código además de la contraseña. La clave que lo genera está en `auth_segundo`. */
+  segundoPaso?: boolean;
   creadoEn: Date;
   ultimoIngreso?: Date;
 };
@@ -46,6 +48,10 @@ export type AccionAuditoria =
   | "bloqueo"
   | "enlace_solicitado"
   | "clave_por_enlace"
+  | "segundo_activado"
+  | "segundo_quitado"
+  | "segundo_codigos"
+  | "segundo_obligatorio"
   | "exportacion"
   | "pais_cambiado"
   | "pais_denegado"

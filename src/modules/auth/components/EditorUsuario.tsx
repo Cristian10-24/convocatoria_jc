@@ -1,7 +1,7 @@
 "use client";
 // Panel lateral para crear o editar un usuario. Adentro quedan también las acciones de acceso (contraseña, sesiones,
 // desactivar), cada una con su confirmación. Los cambios se guardan juntos, con «Guardar cambios».
-import { KeyRound, LoaderCircle, LogOut, Save, UserCheck, UserPlus, UserX, type LucideIcon } from "lucide-react";
+import { KeyRound, LoaderCircle, LogOut, Save, ShieldOff, UserCheck, UserPlus, UserX, type LucideIcon } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { NOMBRE_PAIS, PAISES, type PaisSlug } from "@/shared/config/paises";
 import Bandera from "@/shared/ui/Bandera";
@@ -13,7 +13,7 @@ import type { VistaUsuario } from "../service";
 
 export type AvisoUsuario = { tipo: "ok" | "error"; texto: string; clave?: string };
 type Respuesta = { status: number; ok?: boolean; clave?: string; mensaje?: string; errores?: Record<string, string> };
-type Accion = "clave" | "sesiones" | "desactivar" | "reactivar";
+type Accion = "clave" | "sesiones" | "segundo" | "desactivar" | "reactivar";
 
 async function llamar(url: string, metodo: "POST" | "PATCH", cuerpo?: unknown): Promise<Respuesta> {
   try {
@@ -41,6 +41,11 @@ const ACCIONES: Record<Accion, { icono: LucideIcon; titulo: string; detalle: str
   sesiones: {
     icono: LogOut, titulo: "Cerrar sus sesiones", detalle: "Tendrá que volver a entrar.", boton: "Cerrar sesiones",
     pregunta: (n) => `¿Cerrar las sesiones de ${n}?`, texto: "Tendrá que volver a entrar en todos sus dispositivos.", listo: (n) => `Cerramos todas las sesiones de ${n}.`,
+  },
+  segundo: {
+    icono: ShieldOff, titulo: "Quitar el segundo paso", detalle: "Si perdió su celular y sus códigos.", boton: "Quitar", peligro: true,
+    pregunta: (n) => `¿Quitar el segundo paso de ${n}?`, texto: "Entrará solo con la contraseña y cerraremos sus sesiones. Hazlo solo si confirmaste que es esa persona quien lo pide.",
+    listo: (n) => `Quitamos el segundo paso de ${n}.`,
   },
   desactivar: {
     icono: UserX, titulo: "Desactivar usuario", detalle: "No podrá entrar. Puedes reactivarlo después.", boton: "Desactivar", peligro: true,
@@ -98,7 +103,7 @@ export default function EditorUsuario({ usuario: u, esYo, alCerrar, alTerminar }
     setOcupado(true);
     setErrorAccion("");
     const base = `/api/admin/usuarios/${u.id}`;
-    const r = accion === "clave" ? await llamar(`${base}/clave`, "POST") : accion === "sesiones" ? await llamar(`${base}/sesiones`, "POST") : await llamar(base, "PATCH", { activo: accion === "reactivar" });
+    const r = accion === "clave" ? await llamar(`${base}/clave`, "POST") : accion === "sesiones" || accion === "segundo" ? await llamar(`${base}/${accion}`, "POST") : await llamar(base, "PATCH", { activo: accion === "reactivar" });
     setOcupado(false);
     if (r.ok) alTerminar({ tipo: "ok", texto: ACCIONES[accion].listo(u.nombre), clave: r.clave });
     else setErrorAccion(textoError(r));
@@ -165,7 +170,7 @@ export default function EditorUsuario({ usuario: u, esYo, alCerrar, alTerminar }
         {u ? (
           <section aria-labelledby={`${id}-acceso`}>
             <h3 id={`${id}-acceso`} className="lbl">Acceso</h3>
-            {inactivo ? filaAccion("reactivar") : (["clave", "sesiones", ...(esYo ? [] : ["desactivar" as const])] as Accion[]).map(filaAccion)}
+            {inactivo ? filaAccion("reactivar") : (["clave", "sesiones", ...(esYo ? [] : [...(u.segundoPaso ? ["segundo"] : []), "desactivar"])] as Accion[]).map(filaAccion)}
           </section>
         ) : null}
       </Cajon>

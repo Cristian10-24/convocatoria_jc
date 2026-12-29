@@ -9,10 +9,10 @@ const ICONOS = { inicio: House, inscritos: Users, convocatoria: CalendarRange, s
 export type EnlacePanel = { href: string; texto: string };
 export type SeccionPanel = EnlacePanel & { icono: keyof typeof ICONOS; paginas?: EnlacePanel[] };
 
-/** Página actual: la del enlace más largo que coincide (así /admin no queda activo en /admin/inscritos). */
+/** Página actual: la del enlace más largo que coincide. /admin solo coincide exacto: no es el padre de las demás. */
 export function paginaActual(ruta: string, secciones: SeccionPanel[]): { seccion?: SeccionPanel; href?: string } {
   const todas = secciones.flatMap((s) => [s, ...(s.paginas ?? [])].map((e) => ({ seccion: s, href: e.href })));
-  return todas.filter((e) => ruta === e.href || ruta.startsWith(`${e.href}/`)).sort((a, b) => b.href.length - a.href.length)[0] ?? {};
+  return todas.filter((e) => ruta === e.href || (e.href !== "/admin" && ruta.startsWith(`${e.href}/`))).sort((a, b) => b.href.length - a.href.length)[0] ?? {};
 }
 
 export default function NavPanel({ secciones, alElegir }: { secciones: SeccionPanel[]; alElegir?: (conPaginas: boolean) => void }) {

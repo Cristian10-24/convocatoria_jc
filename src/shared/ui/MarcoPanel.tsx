@@ -2,7 +2,8 @@
 // Marco común de las páginas del panel: menú lateral que se contrae, menú hamburguesa a la derecha en tableta y
 // celular, y modo claro u oscuro. Solo presentación: quién está conectado y qué secciones ve lo decide la página (con
 // el módulo auth). Parte del sistema `.ad`; todo lo propio cuelga de `.ad.marco`, así no toca el acceso ni el sitio.
-import { Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun } from "lucide-react";
+import { Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, UserRound } from "lucide-react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import NavPanel, { paginaActual, type SeccionPanel } from "./NavPanel";
@@ -16,6 +17,8 @@ type Props = {
   nombre: string;
   rol: string;
   salir: ReactNode;
+  /** Página de «Mi cuenta». */
+  rutaCuenta?: string;
   temaInicial?: Tema;
   contraidoInicial?: boolean;
   children: ReactNode;
@@ -37,7 +40,7 @@ const Marca = () => (
   </span>
 );
 
-export default function MarcoPanel({ secciones, nombre, rol, salir, temaInicial, contraidoInicial = false, children }: Props) {
+export default function MarcoPanel({ secciones, nombre, rol, salir, rutaCuenta, temaInicial, contraidoInicial = false, children }: Props) {
   const [tema, setTema] = useState(temaInicial);
   const [elegido, setElegido] = useState(contraidoInicial);
   // En una pantalla mediana el menú abierto tapa el contenido: empieza contraído, sin tocar lo que la persona eligió.
@@ -61,8 +64,9 @@ export default function MarcoPanel({ secciones, nombre, rol, salir, temaInicial,
   const [menu, setMenu] = useState(false);
   const delDispositivo = useSyncExternalStore(suscribir, () => window.matchMedia(OSCURO).matches, () => false);
   const oscuro = tema ? tema === "oscuro" : delDispositivo;
-  const actual = paginaActual(usePathname(), secciones);
-  const titulo = (actual.href !== actual.seccion?.href && actual.seccion?.paginas?.find((p) => p.href === actual.href)?.texto) || actual.seccion?.texto || "Panel";
+  const ruta = usePathname();
+  const actual = paginaActual(ruta, secciones), enCuenta = ruta === rutaCuenta;
+  const titulo = enCuenta ? "Mi cuenta" : (actual.href !== actual.seccion?.href && actual.seccion?.paginas?.find((p) => p.href === actual.href)?.texto) || actual.seccion?.texto || "Panel";
 
   const cambiarTema = () => {
     const nuevo: Tema = oscuro ? "claro" : "oscuro";
@@ -78,6 +82,11 @@ export default function MarcoPanel({ secciones, nombre, rol, salir, temaInicial,
   const pie = (
     <div className="marco-pie">
       <div className="marco-usuario marco-texto"><b>{nombre}</b><small>{rol}</small></div>
+      {rutaCuenta ? (
+        <Link href={rutaCuenta} className={enCuenta ? "marco-item is-on" : "marco-item"} title="Mi cuenta" aria-current={enCuenta ? "page" : undefined} onClick={() => { setMenu(false); setAbre(false); }}>
+          <UserRound /><span className="marco-texto">Mi cuenta</span>
+        </Link>
+      ) : null}
       <button type="button" className="marco-item" title={textoTema} onClick={cambiarTema}>
         {oscuro ? <Sun /> : <Moon />}<span className="marco-texto">{textoTema}</span>
       </button>

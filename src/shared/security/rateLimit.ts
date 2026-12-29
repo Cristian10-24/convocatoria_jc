@@ -35,6 +35,11 @@ export async function consumir(tipo: string, ip: string, limite: number, ventana
   return { permitido: usados <= limite, usados, limite, reintentarEnSeg: Math.ceil((expiraEn.getTime() - ahora) / 1000) };
 }
 
+/** Pone el contador en cero (p. ej. cuando la persona acertó: sus aciertos no deben bloquearla). */
+export async function reiniciarUsos(tipo: string, ip: string, ventanaMs = VENTANA_MS, ahora = Date.now()): Promise<void> {
+  await (await db()).collection<Contador>("rateLimits").deleteOne({ _id: clave(tipo, ip, ahora, ventanaMs)._id });
+}
+
 /** Para acciones donde solo cuentan los fallos (login): ¿ya llegó al límite en esta ventana? */
 export async function bloqueado(tipo: string, ip: string, limite: number, ventanaMs = VENTANA_MS, ahora = Date.now()): Promise<boolean> {
   const col = (await db()).collection<Contador>("rateLimits");

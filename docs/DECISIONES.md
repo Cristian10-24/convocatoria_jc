@@ -388,3 +388,29 @@ La rama sale de `feature/meta-y-velocidad` (no estaba en main) para no perder la
     puede filtrar por él; por eso no suma puntos: el total lo revelaría. El formulario dice que ese dato ayuda «a asignar mejor el programa»: su uso para excluir está por revisar en lo legal.
 127. **Entre 901 y 1300 px el menú empieza contraído y se abre encima del contenido**, y las tablas parten el texto de sus celdas. Lo que la
     persona eligió para el menú en pantallas grandes no cambia.
+
+## Segundo paso al entrar (rama feature/segundo-paso)
+
+128. **Después de la contraseña se puede pedir un código de una app de autenticación** (TOTP, RFC 6238), no por correo ni SMS: no depende de que
+    llegue nada y no cuesta. Cada persona lo activa en «Mi cuenta»; nadie queda por fuera al publicar. Administración puede pedirlo a todos,
+    después de activar el suyo, y quien falta lo activa antes de seguir.
+129. **La contraseña correcta no abre la sesión si falta el código**: deja un pase firmado de 5 minutos que solo sirve para escribirlo. Lo mismo
+    con el enlace de «Olvidé mi contraseña». Un código vale una vez, y son 5 intentos cada 15 minutos por persona, contados antes de comprobar.
+130. **Diez códigos de recuperación de un solo uso**, que se ven una vez y se guardan solo como huella. Sin celular ni códigos, Administración lo
+    quita, con registro; si nadie de Administración puede entrar, `npm run admin:quitar-segundo`.
+131. **La clave de la app se guarda cifrada con una llave que sale de `SESSION_SECRET`**, en `auth_segundo`, aparte de los usuarios. Si se cambia
+    `SESSION_SECRET`, la app deja de servir y se entra con un código de recuperación. `uqr` (MIT, sin dependencias) dibuja el código QR en el
+    servidor: la clave no pasa por ningún servicio externo.
+
+## Copias automáticas en Google Drive (rama feature/copias-drive)
+
+132. **Las copias automáticas pueden ir a una unidad compartida de Google Drive** (Fundación, 21 dic. 2026) con una cuenta de servicio que solo ve su
+    carpeta. S3 sigue disponible. La cuenta puede mandar copias a la papelera, porque Drive no las vence solo: si alguien robara esa clave, no
+    podría leer las copias (van cifradas) y lo borrado se recupera durante 30 días.
+133. **Se comprueba lo que quedó en Drive** (huella MD5) antes de dar la copia por buena. Si hay 5 % menos inscripciones que antes no se retira
+    ninguna. Se usa la API por HTTP: la librería de Google es muy grande para cuatro llamadas.
+
+## Prueba de carga (rama feature/prueba-carga)
+
+134. **Una consulta sobre un índice parcial con `$type` repite el `$type`**, o Mongo no usa el índice y recorre la colección. Afectaba la búsqueda
+    por envío repetido y por documento. No cambia ningún índice. Resultados y límites en `docs/operacion/prueba-de-carga.md`.

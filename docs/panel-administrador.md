@@ -55,3 +55,9 @@ cada lista). Reglas en `DECISIONES.md`, 112 a 120. Con el correo sin configurar,
 - **Ficha** (`/admin/inscritos/<id>?ver=&de=`): `ver` es la pestaña (`fase2`, `entrevista`, `contrato`, `correos`, `comentarios`; sin nada,
   Datos) y `de` decide a dónde vuelve (`f1`, `f2`). `src/app/_datos/ficha.tsx` une los módulos `ficha`, `inscripcion` y `seleccion`.
 - Permisos nuevos: `editar_inscritos` (Administración) y `comentar` (los tres roles). Filtro nuevo en Inscritos: `correo=fallido`.
+
+## Segundo paso y «Mi cuenta» (rama `feature/segundo-paso`)
+
+- **`/admin/cuenta`** (todos los roles): datos de la persona, activar o quitar el segundo paso y crear códigos de recuperación.
+- **`/admin/segundo-paso`** lo activa y **`/admin/codigo`** lo pide al entrar. **Usuarios** muestra quién lo tiene, permite pedirlo a todos y
+  quitárselo a quien perdió el celular. Código en `src/modules/auth/segundo`. Reglas en `DECISIONES.md`, 128 a 131.

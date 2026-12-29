@@ -43,7 +43,10 @@ const Esquema = z.object({
   CRON_SECRET: opcional,
   // Clave que cifra los accesos a la prueba de la fase 2 (32 bytes en base64). Sin ella no se pueden cargar ni ver.
   ACCESOS_CLAVE: opcional,
-  // Copias de seguridad: destino en Amazon S3 y clave PÚBLICA de cifrado (npm run respaldo:claves). Sin las cinco no hay copias.
+  // Copias de seguridad: destino (Google Drive o Amazon S3) y clave PÚBLICA de cifrado (npm run respaldo:claves).
+  // Sin la clave pública y un destino completo no hay copias.
+  RESPALDO_DRIVE_CUENTA: opcional,
+  RESPALDO_DRIVE_CARPETA: opcional,
   RESPALDO_S3_REGION: opcional,
   RESPALDO_S3_BUCKET: opcional,
   RESPALDO_S3_ACCESS_KEY_ID: opcional,

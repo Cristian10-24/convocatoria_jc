@@ -3,10 +3,10 @@
 // Clave incorrecta, usuario inexistente y usuario inactivo responden exactamente lo mismo.
 import { NextResponse } from "next/server";
 import { errorJson, ipCliente, leerCuerpo, mismoOrigen } from "@/shared/http/peticion";
-import { RUTA_CAMBIO, RUTA_INICIO } from "@/modules/auth/config/acceso";
+import { MINUTOS_PASE, RUTA_CAMBIO, RUTA_CODIGO, RUTA_INICIO } from "@/modules/auth/config/acceso";
 import { Credenciales } from "@/modules/auth/schema";
 import { iniciarSesion } from "@/modules/auth/service";
-import { nombreCookie, opcionesCookie } from "@/modules/auth/sesion";
+import { nombreCookie, nombreCookiePase, opcionesCookie } from "@/modules/auth/sesion";
 
 export async function POST(req: Request): Promise<NextResponse> {
   if (!mismoOrigen(req)) return errorJson(403, "origen");
@@ -23,6 +23,12 @@ export async function POST(req: Request): Promise<NextResponse> {
         return res;
       }
       return errorJson(401, "credenciales", { quedan: r.quedan });
+    }
+    if ("pase" in r) {
+      // Falta el segundo paso: todavía no hay sesión.
+      const res = NextResponse.json({ ok: true, destino: RUTA_CODIGO }, { headers: { "Cache-Control": "no-store" } });
+      res.cookies.set(nombreCookiePase(), r.pase, opcionesCookie(MINUTOS_PASE * 60));
+      return res;
     }
     const destino = r.usuario.debeCambiarClave ? RUTA_CAMBIO : RUTA_INICIO;
     const res = NextResponse.json({ ok: true, destino }, { headers: { "Cache-Control": "no-store" } });

@@ -6,7 +6,7 @@ import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import type { NextResponse } from "next/server";
 import { errorJson } from "@/shared/http/peticion";
-import { RUTA_CAMBIO, RUTA_INICIO, RUTA_LOGIN } from "./config/acceso";
+import { RUTA_CAMBIO, RUTA_INICIO, RUTA_LOGIN, RUTA_SEGUNDO } from "./config/acceso";
 import type { Permiso } from "./config/roles";
 import { puede } from "./permisos";
 import { verificarSesion, type UsuarioSesion } from "./service";
@@ -26,6 +26,7 @@ export async function exigirPagina(permiso?: Permiso): Promise<UsuarioSesion> {
   if (!u) redirect(RUTA_LOGIN);
   // Con contraseña temporal, lo único que puede ver es la pantalla de cambio.
   if (u.debeCambiarClave) redirect(RUTA_CAMBIO);
+  if (u.debeActivarSegundo) redirect(RUTA_SEGUNDO);
   if (permiso && !puede(u.rol, permiso)) notFound();
   return u;
 }
@@ -38,6 +39,7 @@ export async function exigirApi(req: Request, permiso?: Permiso): Promise<{ usua
   const u = await verificarSesion(leerCookie(req, nombreCookie()));
   if (!u) return { error: errorJson(401, "sesion") };
   if (u.debeCambiarClave) return { error: errorJson(403, "cambiar_clave") };
+  if (u.debeActivarSegundo) return { error: errorJson(403, "segundo_paso") };
   if (permiso && !puede(u.rol, permiso)) return { error: errorJson(403, "sin_permiso") };
   return { usuario: u };
 }

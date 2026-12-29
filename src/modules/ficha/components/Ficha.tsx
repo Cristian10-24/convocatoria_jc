@@ -100,7 +100,8 @@ function Fase({ ficha: f, ver }: { ficha: DatosFicha; ver: "fase2" | "entrevista
   if (ver === "fase2" && f.fase2) return f.fase2;
   if (ver === "entrevista" && f.entrevista) return f.entrevista;
   const sale = f.fuera ? `Salió en ${f.fuera.fase}, así que no llegó hasta aquí.` : "";
-  const [Icono, titulo, detalle] = ver === "fase2" ? [ClipboardList, f.fuera ? "No llegó a la fase 2" : "Todavía no está en la fase 2", sale || "Aquí verás si hizo la prueba, su puntaje y sus respuestas."] as const
+  const hecha = ver === "entrevista" && f.pasos.some((p) => p.id === "f3" && (p.estado === "ok" || p.estado === "no"));
+  const [Icono, titulo, detalle] = hecha ? [CalendarClock, "Ya tuvo su entrevista", "Su resultado está en el recorrido, en la parte de arriba."] as const : ver === "fase2" ? [ClipboardList, f.fuera ? "No llegó a la fase 2" : "Todavía no está en la fase 2", sale || "Aquí verás si hizo la prueba, su puntaje y sus respuestas."] as const
     : ver === "entrevista" ? [CalendarClock, f.fuera ? "No tuvo entrevista" : "Todavía no tiene entrevista", sale || `Se agenda cuando pase la fase 2. ${f.entrevistas}`] as const
       : [FileText, f.fuera ? "No tiene contrato" : "Todavía no tiene contrato", sale || `Se prepara cuando tenga un cupo. ${f.contratos}`] as const;
   return <div className="estado"><Icono /><h3 className="h-caja">{titulo}</h3><p className="t-vacio">{detalle.trim()}</p></div>;

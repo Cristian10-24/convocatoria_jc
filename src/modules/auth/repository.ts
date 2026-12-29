@@ -99,7 +99,12 @@ export type AccionAuditoria =
   /** Agenda de entrevistas y calificación de los jurados. */
   | "entrevistas_agenda"
   | "entrevistas_nota"
-  | "entrevistas_denegado";
+  | "entrevistas_denegado"
+  /** Selección final. */
+  | "final_cambio"
+  | "final_confirmada"
+  | "final_reabierta"
+  | "final_denegado";
 
 /**
  * Intentos fallidos de una clave ("u:<correo o usuario>" o "ip:<hash>"). Al llegar al máximo se bloquea un tiempo y

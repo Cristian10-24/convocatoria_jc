@@ -22,6 +22,7 @@ import { citaHora, inicioTurno } from "@/modules/entrevistas/agenda";
 import { citaDe } from "@/modules/entrevistas/config";
 import { contexto, sinTurno, ultimoTurno, type SinTurno } from "@/modules/entrevistas/service";
 import type { Canal, Contexto, Destinatario, Fuente, Fuera, Persona, Registro } from "@/modules/correos/tipos";
+import { confirmado } from "@/modules/final/service";
 import { HORAS_SIN_ACTIVIDAD } from "@/modules/inscripcion/borradores/contrato";
 import type { Borrador } from "@/modules/inscripcion/borradores/repository";
 import { borradoresIncompletos, recordar } from "@/modules/inscripcion/borradores/service";
@@ -46,18 +47,38 @@ const una = <T>(f: () => Promise<T>) => { let p: Promise<T> | undefined; return 
 /** Una fuente por petición: comparte lo que lee entre los correos de una misma fase. */
 export function fuenteCorreos(): Fuente {
   const ahoraDe = Date.now();
-  const d1 = una(() => decididas(1, personas)), d2 = una(() => decididas(2, personas)), accesos = una(() => paraAccesos(personas, ahoraDe));
+  const d1 = una(() => decididas(1, personas)), d2 = una(() => decididas(2, personas)), accesos = una(() => paraAccesos(personas, ahoraDe)), final = una(resultadoFinal);
   return async (clave, _fases, c, ahora) => {
     const { fase, grupo } = partes(clave);
     if (clave === INCOMPLETAS) return incompletas(c, ahora);
     if (clave === CITA) return citas(ahora);
+    // Solo ciudades confirmadas. A quien está en lista de espera no se le escribe hasta que su ciudad cierre.
+    if (clave === "f3-no" || clave === "f4-si" || clave === "f4-acu") { const r = await final(); return r ? porDecision(r, grupo, ahora) : NADIE; }
     if (fase !== FASE_1 && fase !== FASE_2) return NADIE;
     if (fase === FASE_2 && grupo === "rec") return (await d1()) ? recordatorioFase2(ahora) : NADIE;
     const d = await (fase === FASE_1 ? d1 : d2)();
     if (!d) return NADIE;
     if (fase === FASE_1 && grupo === "si") return conAccesos(await accesos());
-    return porDecision(d, grupo, ahora);
+    const canal = await porDecision(d, grupo, ahora);
+    return fase === FASE_1 && grupo === "acu" ? trasElAcceso(canal, (await accesos()).registros) : canal;
   };
+}
+
+/** El correo a la familia dice que las instrucciones llegaron al correo de la persona: sale solo después de ese. */
+function trasElAcceso(c: Canal, registros: Awaited<ReturnType<typeof paraAccesos>>["registros"]): Canal {
+  const [lista, antes] = separar(c.lista, (x) => registros.get(x.id)?.estado !== "enviado");
+  return {
+    ...c, lista, fuera: [...(antes.length ? [{ motivo: "La persona todavía no recibe su usuario y contraseña", personas: antes }] : []), ...c.fuera],
+    ...(antes.length && !lista.length ? { bloqueo: { titulo: "Primero envía los accesos a las personas", detalle: "Este correo le dice a la familia que las instrucciones ya llegaron.", enlace: { href: "/admin/correos/preparar?envio=f1-si", texto: "Ir a ese envío" } } } : {}),
+  };
+}
+
+/** Con cupo, y quienes no llegaron a la nota mínima de entrevista. */
+async function resultadoFinal(): Promise<Decididas | null> {
+  const l = await confirmado();
+  if (!l.length) return null;
+  const pasan = l.flatMap((x) => x.sel), noPasan = l.flatMap((x) => x.bajo), gente = new Map((await personas.porIds([...pasan, ...noPasan])).map((p) => [p.id, p])), de = (ids: string[]) => ids.flatMap((id) => gente.get(id) ?? []);
+  return { pasan: de(pasan), noPasan: de(noPasan), repetidas: new Set() };
 }
 
 async function porDecision(d: Decididas, grupo: Grupo, ahora: number): Promise<Canal> {

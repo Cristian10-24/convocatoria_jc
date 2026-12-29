@@ -54,10 +54,21 @@ cada lista). Reglas en `DECISIONES.md`, 112 a 120. Con el correo sin configurar,
 - **Estadísticas** (`/admin/estadisticas`): el tablero de siempre, con sus filtros en la dirección.
 - **Ficha** (`/admin/inscritos/<id>?ver=&de=`): `ver` es la pestaña (`fase2`, `entrevista`, `contrato`, `correos`, `comentarios`; sin nada,
   Datos) y `de` decide a dónde vuelve (`f1`, `f2`). `src/app/_datos/ficha.tsx` une los módulos `ficha`, `inscripcion` y `seleccion`.
-- Permisos nuevos: `editar_inscritos` (Administración) y `comentar` (los tres roles). Filtro nuevo en Inscritos: `correo=fallido`.
+- Permisos nuevos: `editar_inscritos` (Administración) y `comentar` (Administración, Dirección, Coordinación y Consulta). Filtro nuevo en Inscritos: `correo=fallido`.
 
 ## Segundo paso y «Mi cuenta» (rama `feature/segundo-paso`)
 
 - **`/admin/cuenta`** (todos los roles): datos de la persona, activar o quitar el segundo paso y crear códigos de recuperación.
 - **`/admin/segundo-paso`** lo activa y **`/admin/codigo`** lo pide al entrar. **Usuarios** muestra quién lo tiene, permite pedirlo a todos y
   quitárselo a quien perdió el celular. Código en `src/modules/auth/segundo`. Reglas en `DECISIONES.md`, 128 a 131.
+
+## Entrevistas y selección final
+
+| Pantalla | Qué hace |
+|---|---|
+| `/admin/seleccion/entrevistas` · `/<n>` · `/<n>/hojas` | Jornadas, paneles, puestos, avance y hojas para imprimir. Las organizan Administración, Dirección y Coordinación; Consulta solo mira. |
+| `/admin/jurado` · `/<n>` · `/<n>/hoja` | Lo único que ve un jurado: sus jornadas, su tabla y su hoja. |
+| `/admin/seleccion/final` | Fórmula general y de cada ciudad, cupos y mínimos, y resultado. Cada ciudad se confirma aparte. |
+
+Las tres preguntas de la entrevista ya vienen escritas y se cambian en «Configuración» hasta que se ponga la primera nota. Código en
+`src/modules/entrevistas` y `src/modules/final`. Reglas en `DECISIONES.md`, 135 a 149.

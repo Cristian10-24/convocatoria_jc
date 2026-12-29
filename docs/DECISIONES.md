@@ -437,3 +437,27 @@ La rama sale de `feature/meta-y-velocidad` (no estaba en main) para no perder la
 142. **La cita va en el correo** (`f3-rec`, campo `{cita}`), cinco minutos antes del turno y con la hora del país si es distinta a la de Colombia; el
      botón abre la videollamada de su panel. Si cambian la hora o el enlace, a esa persona le vuelve a tocar el correo aunque ya tenga dos. Crear o
      mover jornadas no envía nada. Un turno empezado o con notas no se mueve.
+
+## Selección final (rama feature/seleccion-final)
+
+143. **Una fórmula general que cada ciudad hereda o cambia** (Fundación, 24 dic. 2026): porcentajes, criterios, puntos y reglas. Empieza en nota
+     académica 10 %, prueba 40 % y entrevista 50 %, con mujer +5. Emprendimiento, discapacidad y grupo étnico existen apagados y sin puntos
+     hasta que se definan. Los porcentajes suman 100 o no se guardan.
+144. **La entrevista vale el promedio de los tres jurados principales por 20**, lo mismo que la suma de sus nueve notas sobre 45 llevada a 100.
+     El Soporte no cuenta. Si falta una nota, hay una por revisar o tiene notas y figura ausente, detiene la confirmación de su ciudad;
+     quien faltó o no tuvo turno no participa. Si se reprogramó, vale su última fecha.
+145. **El resultado no se guarda hasta confirmar**: se calcula cada vez, igual sin importar el orden de los datos. Primero los cambios a mano, luego
+     por puntaje, y al final se reemplazan los últimos cupos para cumplir los mínimos sin romper otro. Una persona cuenta en más de un mínimo.
+146. **Lo que la fórmula no resuelve lo decide una persona, con motivo**: un empate exacto en los últimos cupos y un mínimo imposible (seguir por
+     puntaje o dejar cupos libres). Si después cambia quiénes empatan o cuánto falta, se decide otra vez.
+147. **Cada ciudad se confirma y se bloquea aparte**, con su fórmula, sus cupos y una copia del puntaje de cada persona (`fin_resultados`). El servidor
+     compara con lo que la persona vio y, si algo cambió, no confirma. Solo Administración y Dirección reabren, y nunca después de que salga un correo.
+148. **Quien no ve datos sensibles no ve el desglose, los puntos adicionales ni qué mínimo de género se cumplió**, y tampoco el total si la fórmula
+     usa ingresos o población: la resta lo revelaría. El género no esconde el total, porque los mínimos ya se muestran.
+149. **Los correos del resultado salen solo de ciudades confirmadas**: `f4-si` y `f4-acu` a quien tiene cupo, `f3-no` a quien no llegó a la nota mínima.
+     A la lista de espera no se le escribe; `f4-no` queda para cuando la ciudad cierre. `f3-si` y `f3-acu` no se usan: no hay un paso intermedio.
+
+## Correo a los acudientes en la fase 1 (rama feature/acudientes-despues)
+
+160. **`f1-acu` espera a `f1-si`, persona por persona.** Ese correo le dice a la familia que las instrucciones ya llegaron al correo de la persona,
+     así que solo sale para quienes ya recibieron su usuario y contraseña. Los demás se ven en «Quedan por fuera» y se les escribe en otro envío.

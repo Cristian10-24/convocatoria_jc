@@ -40,13 +40,17 @@ export const PERMISOS = [
   "configurar_entrevistas",
   /** Calificar en su propio panel de jurados. No da entrada al resto del panel. */
   "calificar_entrevistas",
+  /** Fórmula, cupos, decisiones y confirmación de la selección final, con las ciudades de sus países. La fórmula general pide los cuatro. */
+  "gestionar_final",
+  /** Volver a abrir una ciudad confirmada, antes de enviar correos o contratos. */
+  "reabrir_final",
 ] as const;
 export type Permiso = (typeof PERMISOS)[number];
 
 export const PERMISOS_POR_ROL: Record<Rol, readonly Permiso[]> = {
-  admin: ["ver_panel", "ver_inscritos", "ver_detalle_sensible", "exportar", "gestionar_usuarios", "reenviar_correos", "enviar_recordatorios", "configurar_convocatoria", "decidir_duplicados", "gestionar_accesos", "gestionar_fase1", "gestionar_fase2", "editar_inscritos", "comentar", "gestionar_correos", "organizar_entrevistas", "configurar_entrevistas"],
-  direccion: ["ver_panel", "ver_inscritos", "ver_detalle_sensible", "gestionar_fase1", "gestionar_fase2", "comentar", "organizar_entrevistas", "configurar_entrevistas"],
-  coordinador: ["ver_panel", "ver_inscritos", "gestionar_fase1", "gestionar_fase2", "comentar", "organizar_entrevistas"],
+  admin: ["ver_panel", "ver_inscritos", "ver_detalle_sensible", "exportar", "gestionar_usuarios", "reenviar_correos", "enviar_recordatorios", "configurar_convocatoria", "decidir_duplicados", "gestionar_accesos", "gestionar_fase1", "gestionar_fase2", "editar_inscritos", "comentar", "gestionar_correos", "organizar_entrevistas", "configurar_entrevistas", "gestionar_final", "reabrir_final"],
+  direccion: ["ver_panel", "ver_inscritos", "ver_detalle_sensible", "gestionar_fase1", "gestionar_fase2", "comentar", "organizar_entrevistas", "configurar_entrevistas", "gestionar_final", "reabrir_final"],
+  coordinador: ["ver_panel", "ver_inscritos", "gestionar_fase1", "gestionar_fase2", "comentar", "organizar_entrevistas", "gestionar_final"],
   lector: ["ver_panel", "ver_inscritos", "comentar"],
   jurado: ["calificar_entrevistas"],
 };

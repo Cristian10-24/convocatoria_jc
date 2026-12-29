@@ -11,6 +11,7 @@ import { MOTIVO, motivoDe } from "@/modules/correos/reglas";
 import { mensajesDe } from "@/modules/correos/repository";
 import FichaEntrevista from "@/modules/entrevistas/components/FichaEntrevista";
 import { entrevistasDe } from "@/modules/entrevistas/ficha";
+import { confirmadoDe } from "@/modules/final/service";
 import { chipDe } from "@/modules/ficha/textos";
 import type { Chip, DatosFicha, FilaCorreo } from "@/modules/ficha/tipos";
 import DatosInscrito from "@/modules/inscripcion/components/panel/DatosInscrito";
@@ -40,9 +41,9 @@ export function correoEn(doc: Pick<Inscripcion, "correo" | "cambios">, en: numbe
 
 export async function datosFicha(u: UsuarioSesion, doc: Inscripcion): Promise<DatosFicha> {
   const alcance = alcanceDe(u), id = doc._id!.toHexString(), edita = puede(u.rol, "editar_inscritos");
-  const [formularios, { fases }, registros, repetidas, mensajes] = await Promise.all([leerFormularios(), leerFases(), correosDeInscripcion(doc._id!), repetidasEntre([id]), mensajesDe(id)]);
+  const [formularios, { fases }, registros, repetidas, mensajes, final] = await Promise.all([leerFormularios(), leerFases(), correosDeInscripcion(doc._id!), repetidasEntre([id]), mensajesDe(id), confirmadoDe(id)]);
   const lugares = armarLugares(formularios), lugar = lugares.de(doc.pais, doc.sede);
-  const r = await recorridoDe({ inscripciones, personas }, alcance, { id, pais: doc.pais, lugar }, fases);
+  const r = await recorridoDe({ inscripciones, personas }, alcance, { id, pais: doc.pais, lugar }, fases, final);
   const cuando = (en: Date | number) => fechaHora(aLocal(typeof en === "number" ? en : en.getTime(), doc.pais));
   const def = formularios.de(doc), ciudad = lugares.nombre(lugar) ?? nombreCiudad(doc);
 

@@ -140,7 +140,7 @@ export async function prepararEnvio(fuente: Fuente, clave: string, ahora = Date.
     ciudades: [...ciudades.values()].sort((x, y) => x.pais.localeCompare(y.pais) || y.reciben - x.reciben || x.nombre.localeCompare(y.nombre, "es")),
     fuera: fuera.map((f) => ({ motivo: f.motivo, total: f.personas.length, personas: f.personas.slice(0, MUESTRA).map(soloPersona) })),
     prueba: doc?.prueba ? { en: cuando(doc.prueba.en), vigente: probada(doc) } : null, faseNombre: b.fase.nombre,
-    rutaFase: b.fase.id === "f1" ? "/admin/seleccion/fase-1" : b.fase.id === "f2" ? "/admin/seleccion/fase-2" : b.clave === CITA ? "/admin/seleccion/entrevistas" : null,
+    rutaFase: b.fase.id === "f1" ? "/admin/seleccion/fase-1" : b.fase.id === "f2" ? "/admin/seleccion/fase-2" : b.clave === CITA ? "/admin/seleccion/entrevistas" : ["f3-no", "f4-si", "f4-acu"].includes(b.clave) ? "/admin/seleccion/final" : null,
   };
 }
 

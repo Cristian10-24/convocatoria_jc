@@ -11,6 +11,7 @@ administración. Next.js 16 (App Router) + React 19 + TypeScript + MongoDB Atlas
 | `/admin/login` | Ingreso al panel | estático, `noindex` |
 | `/admin` · `/admin/estadisticas` · `/admin/inscritos` · `/admin/usuarios` | Panel (inicio, gráficas, lista y ficha, usuarios) | dinámico, con sesión |
 | `/admin/seleccion/entrevistas` · `/<n>` · `/<n>/hojas` | Jornadas de entrevistas, una jornada y sus hojas para imprimir | dinámico, con sesión |
+| `/admin/seleccion/final` | Fórmula por ciudad, cupos y mínimos, y resultado de la selección final | dinámico, con sesión |
 | `/admin/jurado` · `/<n>` · `/<n>/hoja` | Jornadas de cada jurado, su tabla de puntuación y su hoja de papel | dinámico, con sesión |
 | `/api/inscripciones` · `/api/inscripciones/plazo` | Recibe inscripciones · dice si todavía se puede enviar | función |
 | `/api/salud` · `/api/salud/respaldo` | Para el monitor externo: ¿recibe inscripciones?, ¿hay copia reciente? | función |

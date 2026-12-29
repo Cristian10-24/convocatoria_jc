@@ -13,6 +13,7 @@ import { POST as pruebaRuta } from "@/app/api/admin/correos/prueba/route";
 import { POST as login } from "@/app/api/auth/login/route";
 import { fuenteCorreos } from "@/app/_datos/correos";
 import { datosFicha } from "@/app/_datos/ficha";
+import { fuenteFinal } from "@/app/_datos/final";
 import { inscripciones, personas } from "@/app/_datos/personas";
 import { COL_AUDITORIA } from "@/modules/auth/repository";
 import { crearUsuario, verificarSesion, type UsuarioSesion } from "@/modules/auth/service";
@@ -25,12 +26,14 @@ import { COL_MENSAJES } from "@/modules/correos/repository";
 import { listarEnvios, listarPlantillas, opcionesEnvio, prepararEnvio, TAMANO_TANDA, verSeguimiento } from "@/modules/correos/service";
 import { panelVacio } from "@/modules/entrevistas/agenda";
 import { configInicial, type Jornada } from "@/modules/entrevistas/config";
-import { COL_AGENDA, guardarAgenda, leerAgenda } from "@/modules/entrevistas/repository";
+import { COL_AGENDA, COL_NOTAS, guardarAgenda, leerAgenda } from "@/modules/entrevistas/repository";
+import { COL_FINAL, COL_RESULTADO, leerFinal } from "@/modules/final/repository";
+import { cambiar, contexto as contextoFinal, huellaDe } from "@/modules/final/service";
 import { COL_BORRADORES } from "@/modules/inscripcion/borradores/repository";
 import { COLECCION, type Inscripcion } from "@/modules/inscripcion/repository";
 import { COL_FASE1, COL_RESULTADOS } from "@/modules/seleccion/fase1/repository";
 import { confirmar, decidir, guardarAjustes, simular, verFase1 } from "@/modules/seleccion/fase1/service";
-import { COL_FASE2 } from "@/modules/seleccion/fase2/estado";
+import { COL_FASE2, COL_RESULTADOS2 } from "@/modules/seleccion/fase2/estado";
 import { COL_PARTICIPANTES, pasarAFase } from "@/modules/seleccion/participantes";
 import { reiniciarEntorno } from "@/shared/config/env";
 import { FASES_INICIALES } from "@/shared/config/fases";
@@ -141,6 +144,13 @@ async function noPasan(cuantas: number) {
   return gente;
 }
 const ver = async (c: Clave) => (await verSeguimiento(fuenteCorreos(), c))!;
+/** Con su usuario y contraseña cargados, y el correo que los lleva ya enviado. */
+async function conAcceso({ _id }: { _id: ObjectId }) {
+  const db = await getDb(), importacion = new ObjectId(), ahora = new Date(), de = { convocatoria: "jc-2027", importacion, inscripcion: _id.toHexString() };
+  await db.collection("sel_importaciones").insertOne({ _id: importacion, convocatoria: "jc-2027", tipo: "accesos", numero: 1, estado: "aplicada", archivo: "x", personas: 1, fuera: 0, por: "x", usuarioId: "x", creadoEn: ahora });
+  await db.collection("sel_accesos").insertOne({ ...de, cifrado: "x", huellaUsuario: "x" });
+  await db.collection("sel_correos_acceso").insertOne({ ...de, estado: "enviado", lote: "x", envios: 1, enviadoEn: ahora, actualizadoEn: ahora });
+}
 const preparar = async (c: Clave) => (await prepararEnvio(fuenteCorreos(), c))!;
 const probar = (clave: Clave, version = 0, quien = admin) => llamar(pruebaRuta, { clave, version }, quien);
 const iniciar = (clave: Clave, cuantos: number, version = 0, quienes = "pendientes") => llamar(envioRuta, { accion: "iniciar", clave, version, quienes, cuantos });
@@ -167,7 +177,7 @@ beforeEach(async () => {
   responder = () => ({ ok: true, messageId: "m" });
   usarNotificador({ activo: true, enviar: async (c) => { const r = responder(c); if (r.ok) correos.push(c); return r; } });
   const db = await getDb();
-  await Promise.all([COLECCION, COL_BORRADORES, COL_MENSAJES, COL_CORREOS_FASE, COL_AUDITORIA, COL_FASE1, COL_RESULTADOS, COL_PARTICIPANTES, COL_FASE2, COL_AGENDA, "rateLimits"].map((c) => db.collection(c).deleteMany({})));
+  await Promise.all([COLECCION, COL_BORRADORES, COL_MENSAJES, COL_CORREOS_FASE, COL_AUDITORIA, COL_FASE1, COL_RESULTADOS, COL_PARTICIPANTES, COL_FASE2, COL_AGENDA, COL_NOTAS, COL_FINAL, COL_RESULTADO, "rateLimits"].map((c) => db.collection(c).deleteMany({})));
 });
 afterAll(async () => {
   usarNotificador(undefined);
@@ -183,7 +193,7 @@ describe("A quién le llega", () => {
     expect(await preparar("f1-no")).toMatchObject({ decidido: false, estado: "por_confirmar", cifras: { total: 0 } });
     expect((await probar("f1-no")).status).toBe(200);
     expect((await iniciar("f1-no", 1)).json.mensaje).toContain("Todavía no se sabe quién recibe");
-    expect(await preparar("f3-no")).toMatchObject({ decidido: false, rutaFase: null });
+    expect(await preparar("f3-si")).toMatchObject({ decidido: false, rutaFase: null });
     expect(await prepararEnvio(fuenteCorreos(), "f9-no")).toBeNull();
     expect(await prepararEnvio(fuenteCorreos(), "$ne")).toBeNull();
   });
@@ -191,12 +201,19 @@ describe("A quién le llega", () => {
   it("al acudiente solo se le escribe si la persona es menor, pasó y él tiene su propio correo", async () => {
     const acudiente = (correo: string) => ({ acudiente: { nombres: "Rosa", apellidos: "Díaz", relacion: "madre", telefono: "+573001112233", correo } });
     const joven = { fechaNacimiento: "2011-05-05", edad: 15 }, m = (x: object) => inscrita({ ...joven, ...x } as Partial<Inscripcion>);
-    await m(acudiente("rosa@ejemplo.org"));
+    const rosa = await m(acudiente("rosa@ejemplo.org"));
     await m({});
     await m({ correo: "familia@ejemplo.org", ...acudiente("Familia@ejemplo.org") });
     await inscrita(acudiente("adulto@ejemplo.org") as Partial<Inscripcion>);
     await confirmarFase1([await m(acudiente("no@ejemplo.org"))]);
+    // El correo a la familia dice que las instrucciones ya llegaron: espera al que lleva el usuario y la contraseña.
+    const antes = await preparar("f1-acu");
+    expect(antes).toMatchObject({ cifras: { pendientes: 0 }, bloqueo: { titulo: "Primero envía los accesos a las personas" } });
+    expect(antes.fuera[0]).toMatchObject({ motivo: "La persona todavía no recibe su usuario y contraseña", total: 1 });
+    expect((await iniciar("f1-acu", 1)).status).toBe(409);
+    await conAcceso(rosa);
     const p = await preparar("f1-acu");
+    expect(p.bloqueo).toBeNull();
     expect(p.cifras.pendientes).toBe(1);
     expect(p.fuera.map((f) => [f.motivo, f.total])).toEqual([["Mayores de edad: no se le escribe a su familia", 1], ["Sin correo del acudiente", 1], ["El acudiente usa el mismo correo que la persona", 1]]);
     expect(p.ciudades).toEqual([{ nombre: "Bogotá D.C.", pais: "col", reciben: 1, fuera: 3 }]);
@@ -241,6 +258,57 @@ describe("La cita de la entrevista", () => {
     expect(de(ana.correo)).toHaveLength(2);
     expect(de(ana.correo)[1]).toContain("9:00 a. m.");
     expect(errorTexto("f3-rec", { ...inicial("f3-rec"), cuerpo: "Hola" })?.mensaje).toContain("Falta {cita}");
+  });
+});
+
+describe("Resultado final", () => {
+  it("solo sale de ciudades confirmadas: con cupo, su acudiente y quien no llegó a la nota mínima; en lista de espera, nada", async () => {
+    const db = await getDb(), menor = { fechaNacimiento: "2011-05-05", acudiente: { nombres: "Rosa", apellidos: "Marín", correo: "rosa@ejemplo.org", telefono: "+573000001002", relacion: "madre" } } as Partial<Inscripcion>;
+    const [cupo, espera, bajo, falto, quito] = [await inscrita({ promedio: 5, ...menor }), await inscrita({ promedio: 3 }), await inscrita({ promedio: 5 }), await inscrita(), await inscrita({ promedio: 9 }, "ecu")] as [Inscripcion & { _id: ObjectId }, Inscripcion & { _id: ObjectId }, Inscripcion & { _id: ObjectId }, Inscripcion & { _id: ObjectId }, Inscripcion & { _id: ObjectId }], todos = [cupo, espera, bajo, falto, quito];
+    await confirmarFase1([]);
+    const simulacion = new ObjectId(), regla = { minimo: 0, ciudades: {} };
+    await db.collection(COL_FASE2).insertOne({ _id: "jc-2027" as never, revision: 1, version: 1, regla, decisiones: [], simulacion: { id: simulacion, version: 1, regla }, confirmada: { lista: true, en: new Date(), por: "Ana" } });
+    await db.collection(COL_RESULTADOS2).insertMany(todos.map((x) => ({ simulacion, inscripcion: id(x), pais: x.pais, lugar: x === quito ? "ecu|quito" : "col|bogota", puntos: 80, completa: true, motivos: [], pasa: true })));
+    await pasarAFase(3, todos.map(id));
+    const c = configInicial(FASES_INICIALES[2]), a = await leerAgenda(), jornada = (n: number, dia: string, turnos: string[][]): Jornada => ({
+      n, codigo: `G${n}BOG`, pais: "col", ciudades: ["col|bogota"], dia, horario: "m", hora: c.m, publico: "mix", paneles: [{ ...panelVacio(c), turnos: Array.from({ length: c.tur }, (_, k) => turnos[k] ?? []) }] });
+    // Cupo faltó a la primera jornada y se reprogramó: vale la segunda.
+    expect(await guardarAgenda({ ...a, config: { ...c, dias: ["2026-01-05", "2026-01-06"] }, jornadas: [jornada(1, "2026-01-05", [[id(cupo)]]), jornada(2, "2026-01-06", [todos.slice(0, 4).map(id), [id(quito)]])], ultimo: 2 }, "Ana", new Date())).toBe(true);
+    const nota = (n: number, x: typeof cupo, puesto: "cap" | "j1" | "j2" | "sop", v: number, pre = "", mas = {}) => ({ convocatoria: "jc-2027", jornada: n, panel: 0, persona: id(x), puesto, p1: v, p2: v, p3: v, com: "", dis: "", pre, cambios: [], ...mas });
+    const poner = (l: object[]) => db.collection(COL_NOTAS).insertMany(l), califican = [cupo, espera, bajo, quito], notas = (puesto: "cap" | "j1" | "j2") => califican.map((x) => nota(2, x, puesto, x === bajo ? 2 : 4));
+    const gente = async () => (await fuenteFinal.gente())!;
+    await poner([nota(1, cupo, "sop", 0, "no"), nota(2, falto, "sop", 0, "no"), ...notas("cap"), ...notas("j1")]);
+    expect((await gente()).candidatos.map((x) => x.entrevista)).toEqual([null, null, null, null]);
+    await poner(notas("j2"));
+    const una = { jornada: 2, persona: id(espera), puesto: "cap" }, cambios = [{ id: "x1", campo: "p1", de: 4, a: 5, por: "a".repeat(24), nombre: "Ana", en: new Date(), pendiente: "otro" }];
+    await db.collection(COL_NOTAS).updateOne(una, { $set: { cambios } });
+    expect((await gente()).candidatos.find((x) => x.id === id(espera))?.entrevista).toBeNull();
+    await db.collection(COL_NOTAS).updateOne(una, { $set: { cambios: [] } });
+    await poner([nota(2, bajo, "sop", 0, "no")]);
+    expect((await gente()).candidatos.find((x) => x.id === id(bajo))?.entrevista).toBeNull();
+    await db.collection(COL_NOTAS).deleteOne({ persona: id(bajo), puesto: "sop" });
+    const g = await gente(), de = (x: typeof cupo) => g.candidatos.find((y) => y.id === id(x));
+    expect(g.sinEntrevista).toEqual({ "col|bogota": 1 });
+    expect([de(cupo), de(espera), de(bajo), de(falto)]).toMatchObject([{ nota: 100, prueba: null, entrevista: 4, lugar: "col|bogota" }, { nota: 50 }, { entrevista: 2 }, undefined].map((x) => x as never));
+
+    const fases = { ...fuenteFinal, fases: async () => ({}) }, alcance = { ...TODO, verSensibles: true }, jefe = { gestiona: true, reabre: true }, hacer = async (x: object) => cambiar(fases, alcance, jefe, ANA, { revision: (await leerFinal()).revision, ...x } as never);
+    expect(await hacer({ accion: "cupos", lugar: "col|bogota", valor: { q: 1, muj: 0, nb: 0, col: 0, bac: 0 } })).toMatchObject({ ok: true });
+    expect(await preparar("f4-si")).toMatchObject({ decidido: false, rutaFase: "/admin/seleccion/final" });
+    const bogota = (await contextoFinal(fases)).ciudades.filter((x) => x.lugar.id === "col|bogota");
+    expect(await hacer({ accion: "confirmar", lugares: ["col|bogota"], huella: huellaDe(bogota) })).toMatchObject({ ok: true });
+    for (const [clave, para] of [["f4-si", cupo.correo], ["f4-acu", "rosa@ejemplo.org"], ["f3-no", bajo.correo]] as const) {
+      expect(await preparar(clave)).toMatchObject({ decidido: true, cifras: { pendientes: 1 } });
+      expect(await hacer({ accion: "reabrir", lugar: "col|bogota", motivo: "Un motivo cualquiera" })).toMatchObject({ ok: clave === "f4-si" });
+      if (clave === "f4-si") expect(await hacer({ accion: "confirmar", lugares: ["col|bogota"], huella: huellaDe(bogota) })).toMatchObject({ ok: true });
+      await accion("tanda", clave, await empezar(clave, 1));
+      expect(correos.map((c) => c.para)).toEqual([para]);
+    }
+    expect(await preparar("f4-no")).toMatchObject({ decidido: false });
+    const paso = async (x: typeof cupo) => { const f = await datosFicha(admin.u, x); return [f.pasos.slice(3).map((y) => y.resultado), f.fuera?.fase ?? null]; };
+    expect(await paso(cupo)).toEqual([["Pasa", "Con cupo", expect.any(String)], null]);
+    expect(await paso(espera)).toEqual([["Pasa", "En lista de espera", expect.any(String)], null]);
+    expect(await paso(bajo)).toEqual([["No pasa", "No llegó a esta fase", "No llegó a esta fase"], "las entrevistas"]);
+    expect((await paso(quito))[0]).not.toContain("Con cupo");
   });
 });
 

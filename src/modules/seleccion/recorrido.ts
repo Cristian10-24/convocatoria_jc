@@ -27,11 +27,13 @@ export type Recorrido = {
   fase2: (DetalleFase2 & { minimo: number | null; correoAcceso: { en: number; estado: "enviado" | "fallido" } | null }) | null;
 };
 
+/** Lo que decidió la selección final, cuando la ciudad ya está confirmada. */
+export type ResultadoFinal = { grupo: "sel" | "esp" | "bajo"; por: string; en: number };
 const cuando = (ms: number) => fechaHora(aLocal(ms, "col"));
 /** "Fase 1: filtro y puntaje" → "Fase 1" */
 export const nombreCorto = (nombre: string): string => nombre.split(":")[0]!.trim();
 
-export async function recorridoDe(fuentes: Fuentes, alcance: AlcanceSensible, persona: { id: string; pais: PaisSlug; lugar: string }, todas: readonly Fase[], ahora = Date.now()): Promise<Recorrido> {
+export async function recorridoDe(fuentes: Fuentes, alcance: AlcanceSensible, persona: { id: string; pais: PaisSlug; lugar: string }, todas: readonly Fase[], final: ResultadoFinal | null = null, ahora = Date.now()): Promise<Recorrido> {
   const fases = todas.filter((f) => f.activa), [f1, f2] = await Promise.all([leerFase1(), leerFase2()]);
   const s1 = f1.simulacion, c1 = f1.confirmada, c2 = f2.confirmada;
   const [r1, manos, correo, d] = await Promise.all([s1 && c1 ? leerResultado(s1.id, persona.id) : null, decisionesVigentes(f1), c1 ? leerCorreo(persona.id) : null, c1 ? verPersonaFase2(fuentes, alcance, persona.id, new Date(ahora)) : null]);
@@ -72,8 +74,18 @@ export async function recorridoDe(fuentes: Fuentes, alcance: AlcanceSensible, pe
         cerca = r.pasa;
         if (!r.pasa) { fuera = { fase: "la fase 2", motivo, quien, fecha }; sigue = false; }
       }
+    } else if (final && cerca && (f.tipo === "entrevista" || f.tipo === "final")) {
+      const { grupo, por: quien } = final, fecha = cuando(final.en), motivo = "No llegó a la nota mínima de entrevista";
+      if (grupo === "bajo") {
+        pasos.push({ ...p, estado: "no", resultado: "No pasa", motivo, fecha, quien });
+        fuera = { fase: "las entrevistas", motivo, quien, fecha }; sigue = false;
+      } else if (f.tipo === "entrevista") pasos.push({ ...p, estado: "ok", resultado: "Pasa", fecha, quien });
+      else {
+        pasos.push({ ...p, estado: grupo === "sel" ? "ok" : "espera", resultado: grupo === "sel" ? "Con cupo" : "En lista de espera", fecha, quien });
+        sigue = false;
+      }
     } else {
-      // Las demás fases todavía no tienen pantalla: de la que sigue a la fase 2 se sabe quién llegó, pero no su resultado.
+      // De la fase que sigue a la 2 se sabe quién llegó, pero no su resultado hasta que se confirme la selección final.
       const [e, resultado] = antes ? (["nada", "Todavía no empieza"] as const) : estado === "terminada" ? (["espera", "Sin confirmar"] as const) : (["curso", "Está en esta fase"] as const);
       pasos.push({ ...p, estado: e, resultado, ...(e === "curso" ? { fecha: `Hasta el ${diaCorto(f.fin!)}` } : desde) });
       if (cerca) sigue = false;

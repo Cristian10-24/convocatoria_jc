@@ -69,27 +69,56 @@ const CRITERIOS = {
   ocupacion: "varias", emprendimiento: "una", otrasPostulaciones: "una", aplicoAntes: "una", ingles: "una", ingresos: "una",
 } as const satisfies Partial<Record<IdCampo, "una" | "varias" | "edad" | "nota">>;
 
+/** Respuestas de una pregunta en varios países. La misma opción puede llamarse distinto en cada país, o existir solo en algunos: se dice en la etiqueta. */
+function opcionesEntre(def: Formularios["actual"], paises: PaisSlug[], id: string) {
+  const opciones = new Map<string, { etiquetas: Set<string>; paises: PaisSlug[] }>();
+  for (const p of paises) for (const o of opcionesAceptadas(def(p), id)) {
+    const x = opciones.get(o.id) ?? { etiquetas: new Set<string>(), paises: [] };
+    x.etiquetas.add(txt(o.etiqueta, "tu").replace(/\.$/, ""));
+    x.paises.push(p);
+    opciones.set(o.id, x);
+  }
+  return [...opciones].map(([valor, x]) => ({ id: valor, etiqueta: `${[...x.etiquetas].join(" / ")}${x.paises.length < paises.length ? ` (${listaPaises(x.paises)})` : ""}`, paises: x.paises }));
+}
+
 export function preguntasDeCriterios(formularios: Formularios = DEL_CODIGO) {
   const def = formularios.actual;
   return Object.entries(CRITERIOS).map(([id, tipo]) => {
     const paises = PAISES.filter((p) => def(p).pasos.some((paso) => (paso.id !== "sociodemograficos" || id === "ingresos") && paso.campos.includes(id)));
-    // La misma opción puede llamarse distinto en cada país, o existir solo en algunos: se dice en la etiqueta.
-    const opciones = new Map<string, { etiquetas: Set<string>; paises: PaisSlug[] }>();
-    for (const p of tipo === "una" || tipo === "varias" ? paises : []) {
-      for (const o of opcionesAceptadas(def(p), id)) {
-        const x = opciones.get(o.id) ?? { etiquetas: new Set<string>(), paises: [] };
-        x.etiquetas.add(txt(o.etiqueta, "tu").replace(/\.$/, ""));
-        x.paises.push(p);
-        opciones.set(o.id, x);
-      }
-    }
     return {
-      id, tipo, paises, texto: etiquetaPregunta(id as IdCampo),
-      opciones: [...opciones].map(([valor, x]) => ({ id: valor, etiqueta: `${[...x.etiquetas].join(" / ")}${x.paises.length < paises.length ? ` (${listaPaises(x.paises)})` : ""}`, paises: x.paises })),
+      id, tipo, paises, texto: etiquetaPregunta(id as IdCampo), opciones: tipo === "una" || tipo === "varias" ? opcionesEntre(def, paises, id) : [],
       ...(esSensible(id as IdCampo) ? { sensible: true } : {}),
       ...(tipo === "nota" ? { escala: Object.fromEntries(paises.map((p) => [p, def(p).config.escalaNotas])) } : {}),
     };
   }).filter((q) => q.paises.length);
+}
+
+// ---------- Selección final ----------
+
+const SOLO_PUNTOS = ["genero", "poblaciones"] as const satisfies readonly IdCampo[];
+/** Las de los criterios con respuestas para elegir, más género y poblaciones, que aquí solo dan puntos adicionales. */
+export function preguntasDeFinal(formularios: Formularios = DEL_CODIGO) {
+  const def = formularios.actual;
+  return [
+    ...preguntasDeCriterios(formularios).filter((q) => q.opciones.length).map((q) => ({ id: q.id, texto: q.texto, paises: q.paises, opciones: q.opciones, sensible: Boolean(q.sensible), criterio: true })),
+    ...SOLO_PUNTOS.map((id) => { const paises = PAISES.filter((p) => def(p).pasos.some((paso) => paso.campos.includes(id))); return { id: id as string, texto: etiquetaPregunta(id), paises, opciones: opcionesEntre(def, paises, id), sensible: true, criterio: false }; }).filter((q) => q.paises.length),
+  ];
+}
+/** Nota académica de 0 a 100, según la escala de su país, y las respuestas que usa la selección final. */
+export async function respuestasDeFinal(ids: string[]): Promise<Map<string, { nota: number | null; fechaNacimiento: string; valores: Record<string, string | string[] | undefined> }>> {
+  if (!ids.length) return new Map();
+  const formularios = await leerFormularios(), campos = [...new Set([...preguntasDeFinal(formularios).map((q) => q.id), "grado"])];
+  const docs = await (await coleccion())
+    .find({ _id: { $in: ids.map((id) => new ObjectId(id)) }, convocatoria: entorno().CONVOCATORIA_ID }, { projection: { pais: 1, promedio: 1, fechaNacimiento: 1, ...Object.fromEntries(campos.map((c) => [c, 1])) }, batchSize: 5000 })
+    .toArray();
+  return new Map(docs.map((d) => {
+    const crudo = d as unknown as Record<string, unknown>, { min, max } = formularios.actual(d.pais).config.escalaNotas, n = crudo.promedio;
+    return [d._id.toHexString(), {
+      fechaNacimiento: d.fechaNacimiento,
+      nota: typeof n === "number" ? Math.max(0, Math.min(100, Math.round(((n - min) / (max - min)) * 100))) : null,
+      valores: Object.fromEntries(campos.map((c) => { const v = crudo[c]; return [c, typeof v === "boolean" ? (v ? "si" : "no") : typeof v === "string" || Array.isArray(v) ? (v as string | string[]) : undefined]; })),
+    }];
+  }));
 }
 
 const SIN_SEDE = "otra";

@@ -68,3 +68,7 @@ export async function cerrarMensaje(clave: Clave, inscripcion: string, lote: str
       : { $set: { estado: "fallido", ultimoError: r.error.slice(0, 200), actualizadoEn: ahora }, $unset: { bloqueadoHasta: "" } },
   );
 }
+/** Alguna de estas personas ya tiene un correo con el resultado final, enviado o en camino. */
+export async function yaAvisadas(inscripciones: string[]): Promise<boolean> {
+  return (await (await coleccion()).countDocuments({ convocatoria: entorno().CONVOCATORIA_ID, inscripcion: { $in: inscripciones }, clave: { $regex: /^(f3-no|f4-|f5-)/ }, estado: { $ne: "fallido" } }, { limit: 1 })) > 0;
+}

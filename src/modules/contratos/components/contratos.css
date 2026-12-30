@@ -134,6 +134,10 @@
 .ad .kt-plantillas .kt-suave { font-size: 14px; }
 .ad .kt-plantillas .kt-acc { flex: none; }
 .ad .kt-acc .btn { min-height: 40px; white-space: nowrap; }
+.ad .kt-revision { display: flex; flex-direction: column; gap: 12px; text-align: left; }
+.ad .confirmacion .kt-revision { margin: 16px 0; }
+.ad .kt-check { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; font-size: 15px; line-height: 1.45; cursor: pointer; }
+.ad .kt-check input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--azul); }
 .ad .kt-anotar + * { margin-top: 14px; }
 @media (min-width: 901px) and (max-width: 1100px) {
   .ad .tb-caja .tbl.kt-ciudades th.num { white-space: normal; }

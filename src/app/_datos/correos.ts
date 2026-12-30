@@ -107,7 +107,7 @@ async function porDecision(d: Decididas, grupo: Grupo, ahora: number): Promise<C
 async function sinCupo(c: Awaited<ReturnType<typeof cuposDeHoy>>): Promise<Canal> {
   if (!c.con.length) return NADIE;
   const gente = new Map((await personas.porIds([...c.sin, ...c.esperan, ...c.dejaron])).map((p) => [p.id, p])), de = (ids: string[]) => ids.flatMap((id) => gente.get(id) ?? []);
-  return { decidido: true, lista: de(c.sin).map(aEllos), fuera: [...fuera("En su ciudad todavía hay contratos por firmar", de(c.esperan)), ...fuera("Dejaron el cupo o no lo aceptaron", de(c.dejaron))] };
+  return { decidido: true, lista: de(c.sin).map(aEllos), fuera: [...fuera(c.sinDatos ? "No se sabe si en su ciudad ya firmaron todos" : "En su ciudad todavía hay contratos por firmar", de(c.esperan)), ...fuera("Dejaron el cupo o no lo aceptaron", de(c.dejaron))] };
 }
 
 const CADA_MS = 24 * 3_600_000;

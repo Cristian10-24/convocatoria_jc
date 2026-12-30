@@ -7,7 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import Cajon from "@/shared/ui/panel/Cajon";
 import Confirmacion from "@/shared/ui/panel/Confirmacion";
 import MenuAcciones, { type AccionMenu } from "@/shared/ui/panel/MenuAcciones";
-import { cifra, falta, NOMBRE_ESTADO, ZAPSIGN_WEB, type Estado } from "../config";
+import { cifra, falta, MAX_MOTIVO, MIN_MOTIVO, vistaEstado, ZAPSIGN_WEB, type Estado } from "../config";
 import type { VistaSiguiente } from "../service";
 import { comentar, pedir, useCambio } from "./peticiones";
 import { Copiar, Fallo, Pie } from "./Piezas";
@@ -18,10 +18,21 @@ export type VistaPersona = {
   comentarios: { id: string; por: string; cuando: string; texto: string }[]; firman: { nombre: string; que: string; datos: string[] }[]; /** El contacto de la inscripción es otro. */ contacto: string;
   plantilla: { nombre: string; url: string | null }; whatsapp: { visible: string; numero: string; mensaje: string; pais: string } | null;
   /** Para «Pasar el cupo» y «Devolver el cupo». */
-  pasa: boolean; devuelve: string | null; abierto: boolean; zapsign: boolean; comenta: boolean; revision: number;
+  pasa: boolean; devuelve: string | null; abierto: boolean; zapsign: boolean; /** «Sin empezar» no se puede afirmar. */ sinDatos: boolean; /** Mover un cupo pide haberlo revisado en ZapSign. */ sinConexion: boolean; comenta: boolean; revision: number;
 };
 type Abre = "" | "ver" | "wha" | "pasar" | "devolver";
-const chip = (e: Estado) => <span className={NOMBRE_ESTADO[e].chip}>{NOMBRE_ESTADO[e].nombre}</span>;
+const chip = ({ estado, sinDatos }: VistaPersona) => { const e = vistaEstado(estado, sinDatos); return <span className={e.chip}>{e.nombre}</span>; };
+
+/** Sin conexión el panel no sabe quién firmó: quien mueve el cupo lo revisa allá, lo confirma y dice por qué. */
+function useRevision(pide: boolean) {
+  const [revisado, setRevisado] = useState(false), [motivo, setMotivo] = useState("");
+  const listo = !pide || (revisado && motivo.trim().length >= MIN_MOTIVO);
+  const campos = (nombre: string) => pide ? <section aria-label="Revisión en ZapSign" className="kt-revision">
+    <div className="d-alerta" role="note"><TriangleAlert /><div className="kt-crece"><b>El panel no sabe si {nombre} ya firmó</b><div>No está conectado a ZapSign. Búscalo allá antes de seguir. <a href={ZAPSIGN_WEB} target="_blank" rel="noopener">Abrir ZapSign</a></div></div></div>
+    <label className="kt-check"><input type="checkbox" checked={revisado} onChange={(e) => setRevisado(e.target.checked)} /><span>Revisé en ZapSign y {nombre} no ha firmado</span></label>
+    <label className="campo"><span className="lbl">Motivo</span><textarea className="input kt-area" rows={2} maxLength={MAX_MOTIVO} placeholder="Por qué se mueve este cupo" value={motivo} onChange={(e) => setMotivo(e.target.value)} /><span className="kt-suave">Lo ve todo el equipo.</span></label></section> : null;
+  return { listo, campos, datos: pide ? { sinZapsign: { revisado: true as const, motivo: motivo.trim() } } : {} };
+}
 
 export function FilaPersona({ v, children }: { v: VistaPersona; children: ReactNode }) {
   const router = useRouter(), [abre, setAbre] = useState<Abre>(""), cerrar = () => setAbre(""), destaca = v.pasa && !falta(v.estado);
@@ -53,7 +64,7 @@ function Detalle({ v, cerrar, ir }: { v: VistaPersona; cerrar: () => void; ir: (
   return (
     <Cajon abierto alCerrar={cerrar} etiquetaCerrar="Cerrar" titulo={<><h2>{v.nombre}</h2><p className="kt-suave">{v.detalle}</p></>}
       pie={<><Link className="btn btn-borde" href={`/admin/inscritos/${v.id}`}><UserRound />Ver la ficha</Link>{v.pasa ? <button type="button" className="btn btn-borde" onClick={() => ir("pasar")}><ArrowRightLeft />Pasar el cupo</button> : null}{v.zapsign && !falta(v.estado) ? <a className="btn btn-primario" href={ZAPSIGN_WEB} target="_blank" rel="noopener"><ExternalLink />Abrir ZapSign</a> : null}{v.whatsapp ? <button type="button" className="btn btn-primario" onClick={() => ir("wha")}><MessageCircle />WhatsApp</button> : null}</>}>
-      <div>{chip(v.estado)}</div>
+      <div>{chip(v)}</div>
       <section aria-label="Contrato"><h3 className="kt-h3">Contrato</h3><ul className="kt-recorrido">{v.linea.map((x, i) => { const I = Marca[x.tipo]; return <li key={i} className={x.tipo === "ok" ? "kt-ok" : x.tipo === "mal" ? "kt-mal" : undefined}><I /><div><b>{x.texto}</b><span className="kt-suave">{x.cuando}</span></div></li>; })}</ul></section>
       <section aria-label="Seguimiento"><h3 className="kt-h3">Seguimiento</h3>
         {v.comenta ? <form className="kt-anotar" onSubmit={(e) => { e.preventDefault(); void guardar(); }}><textarea className="input kt-area" rows={2} maxLength={MAX_COMENTARIO} aria-label="Qué hablaste con la persona" placeholder="Qué hablaste con la persona" value={texto} disabled={ocupado} onChange={(e) => setTexto(e.target.value)} />
@@ -72,7 +83,7 @@ function Whatsapp({ v, w, cerrar, listo }: { v: VistaPersona; w: NonNullable<Vis
   return (
     <Cajon abierto alCerrar={cerrar} etiquetaCerrar="Cerrar" titulo={<><h2>Escribir por WhatsApp</h2><p className="kt-suave">{v.nombre}</p></>}
       pie={<><button type="button" className="btn btn-borde" onClick={cerrar}>Cancelar</button>{vacio ? <button type="button" className="btn btn-primario" disabled><MessageCircle />Abrir WhatsApp</button> : <a className="btn btn-primario" href={`https://wa.me/${w.numero}?text=${encodeURIComponent(texto.trim())}`} target="_blank" rel="noopener noreferrer" onClick={abrir}><MessageCircle />Abrir WhatsApp</a>}</>}>
-      <div>{chip(v.estado)}</div>
+      <div>{chip(v)}</div>
       <div><b className="kt-numero">{w.visible}</b><span className="kt-suave">Número del participante. {w.pais}</span></div>
       <label className="campo"><span className="lbl">Mensaje</span><textarea className="input kt-area" rows={9} maxLength={1500} value={texto} onChange={(e) => setTexto(e.target.value)} /></label>
       <p className="kt-p">WhatsApp se abre con este mensaje y tú lo envías desde ahí. Queda anotado en el seguimiento.</p>
@@ -81,17 +92,17 @@ function Whatsapp({ v, w, cerrar, listo }: { v: VistaPersona; w: NonNullable<Vis
 }
 
 function Pasar({ v, cerrar }: { v: VistaPersona; cerrar: () => void }) {
-  const [x, setX] = useState<{ revision: number; siguiente: VistaSiguiente | null } | null>(null), [vez, setVez] = useState(0), [mal, setMal] = useState(""), { ocupado, error, setError, guardar } = useCambio(), s = x?.siguiente;
+  const rev = useRevision(v.sinConexion), [x, setX] = useState<{ revision: number; siguiente: VistaSiguiente | null } | null>(null), [vez, setVez] = useState(0), [mal, setMal] = useState(""), { ocupado, error, setError, guardar } = useCambio(), s = x?.siguiente;
   useEffect(() => {
     let vivo = true;
     void pedir<{ revision: number; siguiente: VistaSiguiente | null }>({ accion: "siguiente", lugar: v.lugar, id: v.id }).then((r) => { if (vivo) { if (r.ok) setX(r.datos); else setMal(r.mensaje); } });
     return () => { vivo = false; };
   }, [v.lugar, v.id, vez]);
   const otra = () => { if (x && s) void guardar({ accion: "noAcepta", lugar: v.lugar, revision: x.revision, id: s.id }, () => { setX(null); setVez((n) => n + 1); }); };
-  const pasar = () => { if (x && s) void guardar({ accion: "pasar", lugar: v.lugar, revision: x.revision, id: v.id, a: s.id }, cerrar); };
+  const pasar = () => { if (x && s) void guardar({ accion: "pasar", lugar: v.lugar, revision: x.revision, id: v.id, a: s.id, ...rev.datos }, cerrar); };
   return (
-    <Cajon abierto alCerrar={cerrar} etiquetaCerrar="Cerrar" titulo={<><h2>Pasar el cupo</h2><p className="kt-suave">{v.ciudad}</p></>} pie={s ? <Pie cancelar={cerrar} guardar={pasar} ocupado={ocupado} texto="Pasar el cupo" icono={<ArrowRightLeft />} /> : <button type="button" className="btn btn-borde" onClick={cerrar}>Cerrar</button>}>
-      <section aria-label="Quién deja el cupo"><h3 className="kt-h3">Deja el cupo</h3><div className="kt-fila-t"><b>{v.nombre}</b>{chip(v.estado)}</div></section>
+    <Cajon abierto alCerrar={cerrar} etiquetaCerrar="Cerrar" titulo={<><h2>Pasar el cupo</h2><p className="kt-suave">{v.ciudad}</p></>} pie={s ? <Pie cancelar={cerrar} guardar={pasar} ocupado={ocupado} bloqueado={!rev.listo} texto="Pasar el cupo" icono={<ArrowRightLeft />} /> : <button type="button" className="btn btn-borde" onClick={cerrar}>Cerrar</button>}>
+      <section aria-label="Quién deja el cupo"><h3 className="kt-h3">Deja el cupo</h3><div className="kt-fila-t"><b>{v.nombre}</b>{chip(v)}</div></section>
       {v.abierto ? <div className="d-alerta" role="note"><TriangleAlert /><span>Su contrato sigue abierto en ZapSign. Cancélalo allá para que no lo firme después.</span></div> : null}
       <Fallo texto={error || mal} />
       {error ? <button type="button" className="btn btn-borde" onClick={() => { setError(""); setX(null); setVez((n) => n + 1); }}>Volver a revisar</button> : null}
@@ -102,14 +113,15 @@ function Pasar({ v, cerrar }: { v: VistaPersona; cerrar: () => void }) {
           <p className={s.imposible ? "kt-p kt-ambar" : "kt-p"}>{s.razon}</p>
           <ul className="kt-tels">{s.telefonos.map((t) => <li key={t.que}><div><b>{t.nombre}</b><span className="kt-suave">{t.que}</span><span>{t.numero}</span></div><a className="btn btn-borde" href={`tel:${t.numero.replace(/[^\d+]/g, "")}`} aria-label={`Llamar a ${t.nombre}`} title="Llamar"><Phone /></a></li>)}</ul></div></section>
         <button type="button" className="btn btn-borde" disabled={ocupado} onClick={otra}><UserX />No lo acepta, ver la siguiente</button>
+        {rev.campos(v.nombre)}
         <p className="kt-p">Confirma con esa persona antes de pasarle el cupo. Después, envíale desde Correos el enlace de su plantilla: {s.plantilla}.{s.sinPlantilla ? " Todavía falta ese enlace en «Plantillas»." : ""}</p>
       </> : x ? <div className="aviso-err" role="note"><Users /><div><b>La lista de espera de {v.ciudad} se agotó</b><div>No queda nadie a quien pasar este cupo. Puedes devolver a la lista a quien antes no lo aceptó.</div></div></div> : null}
     </Cajon>
   );
 }
 function Devolver({ v, cerrar }: { v: VistaPersona; cerrar: () => void }) {
-  const { ocupado, error, guardar } = useCambio();
-  return <Confirmacion titulo={`¿Devolver el cupo a ${v.nombre}?`} texto={`${v.devuelve} vuelve a la lista de espera. Hazlo solo si todavía no ha empezado su contrato.`} boton="Devolver el cupo" icono={<Undo2 />} ocupado={ocupado} error={error} alCerrar={cerrar} alConfirmar={() => void guardar({ accion: "devolver", lugar: v.lugar, revision: v.revision, id: v.id }, cerrar)} />;
+  const { ocupado, error, guardar } = useCambio(), rev = useRevision(v.sinConexion);
+  return <Confirmacion titulo={`¿Devolver el cupo a ${v.nombre}?`} texto={`${v.devuelve} vuelve a la lista de espera. Hazlo solo si todavía no ha empezado su contrato.`} boton="Devolver el cupo" icono={<Undo2 />} ocupado={ocupado} error={error} bloqueado={!rev.listo} alCerrar={cerrar} alConfirmar={() => void guardar({ accion: "devolver", lugar: v.lugar, revision: v.revision, id: v.id, ...rev.datos }, cerrar)}>{rev.campos(v.devuelve ?? "la otra persona")}</Confirmacion>;
 }
 
 /** Alguien de la lista de espera. */

@@ -72,5 +72,5 @@ cada lista). Reglas en `DECISIONES.md`, 112 a 120. Con el correo sin configurar,
 | `/admin/seleccion/contratos?ciudad=&tab=` | En qué va cada contrato, seguimiento y WhatsApp, lista de espera, plantillas y documentos sin reconocer. |
 
 Las tres preguntas de la entrevista ya vienen escritas y se cambian en «Configuración» hasta que se ponga la primera nota. Código en
-`src/modules/entrevistas`, `src/modules/final` y `src/modules/contratos`. Reglas en `DECISIONES.md`, 135 a 149 y 161 a 168.
+`src/modules/entrevistas`, `src/modules/final` y `src/modules/contratos`. Reglas en `DECISIONES.md`, 135 a 149 y 161 a 170.
 Para conectar ZapSign: `docs/operacion/zapsign.md`.

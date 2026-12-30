@@ -7,7 +7,6 @@ import { nombreClave, partes } from "@/shared/correos/plantillas";
 import { leerFases } from "@/shared/convocatoria/fases";
 import { alcanceDe, puede } from "@/modules/auth/permisos";
 import type { UsuarioSesion } from "@/modules/auth/service";
-import { NOMBRE_ESTADO } from "@/modules/contratos/config";
 import { tramiteDe } from "@/modules/contratos/service";
 import { MOTIVO, motivoDe } from "@/modules/correos/reglas";
 import { mensajesDe } from "@/modules/correos/repository";
@@ -50,7 +49,7 @@ async function resultadoDe(id: string, pais: Inscripcion["pais"]): Promise<Resul
   if (!r || !t) return r;
   const fecha = t.en ? { fecha: fechaHora(aLocal(t.en, "col")) } : {}, quien = t.quien ? { quien: t.quien } : {};
   const paso = t.cupo === "paso" ? { estado: "no" as const, resultado: "Pasó el cupo", motivo: t.detalle, ...fecha, ...quien } : t.cupo !== "con" ? undefined
-    : t.estado === "fir" ? { estado: "ok" as const, resultado: "Contrato firmado", ...fecha } : { estado: t.estado === "rec" || t.estado === "ven" ? ("espera" as const) : ("curso" as const), resultado: NOMBRE_ESTADO[t.estado].nombre, motivo: t.detalle };
+    : t.estado === "fir" ? { estado: "ok" as const, resultado: "Contrato firmado", ...fecha } : { estado: t.estado === "rec" || t.estado === "ven" ? ("espera" as const) : ("curso" as const), resultado: t.nombre, motivo: t.detalle };
   return { ...r, despues: { cupo: t.cupo === "paso" ? "perdido" : t.cupo, deLista: t.deLista, ...(t.detalle ? { motivo: t.detalle } : {}), ...(t.quien ? { por: t.quien } : {}), ...(t.en ? { en: t.en } : {}), ...(paso ? { paso } : {}) } };
 }
 

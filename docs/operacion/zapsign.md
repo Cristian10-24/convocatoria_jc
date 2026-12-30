@@ -1,5 +1,14 @@
 # Conectar ZapSign
 
+## Mientras no esté conectado
+
+- Funciona: ver quién tiene cupo, la lista de espera, las plantillas, enviar una vez el enlace por correo, WhatsApp y el seguimiento.
+- No funciona: saber quién firmó, los recordatorios por correo, el correo al acudiente y avisar a la lista de espera que no quedó.
+- Todos aparecen «Sin datos», también cuando termina el plazo. Hay que mirar en ZapSign quién firmó.
+- Pasar o devolver un cupo pide confirmar que se revisó en ZapSign y escribir el motivo.
+
+## La conexión
+
 El panel solo lee de ZapSign: en qué va cada contrato. **Falta probarlo con una cuenta real**: hasta hoy solo se ha probado con
 respuestas simuladas, escritas con la documentación de sus paquetes públicos.
 

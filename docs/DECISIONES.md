@@ -481,3 +481,11 @@ Del 150 al 159 eran de una versión que no se publicó.
 167. **A la lista de espera se le escribe (`f4-no`) cuando todos en su ciudad firmaron.** Con un contrato empezado o un cupo movido, la ciudad ya no se reabre.
 168. **WhatsApp se abre con el mensaje escrito y la persona lo envía.** Queda anotado como comentario en la ficha que se abrió, no que se envió. Consulta ve el
      celular del participante, pero no correos ni datos de contacto del acudiente.
+
+## Mover cupos sin conexión a ZapSign (rama feature/cupos-sin-zapsign)
+
+169. **Sin conexión, el panel no sabe quién firmó y no lo supone.** Pasar o devolver un cupo pide confirmar que se revisó en ZapSign y escribir el motivo
+     (queda en el recorrido del contrato o en el seguimiento; en la auditoría, solo que se hizo a mano). En vez de «Sin empezar» se lee «Sin datos». Nadie
+     queda «Se venció» sin una lectura de ZapSign hecha después del final del plazo. Con conexión todo sigue igual que en 164 y 165.
+170. **Sin conexión, una ciudad no se reabre si ya se le escribió a alguien por WhatsApp desde el panel**: el mensaje lleva el enlace del contrato y pudo firmar.
+     Un enlace copiado y enviado por fuera no se puede detectar.

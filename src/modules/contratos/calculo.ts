@@ -5,7 +5,7 @@ import type { Lectura } from "./firma";
 export type Fila = { id: string; total: number } & Record<Meta, boolean>;
 type Marca = { por: string; usuarioId: string; en: Date };
 /** El cupo de `de` pasó a `a`. */
-export type Paso = Marca & { de: string; a: string };
+export type Paso = Marca & { de: string; a: string; /** Se pasó sin conexión a ZapSign: por qué, según quien lo revisó allá. */ motivo?: string };
 export type Movimientos = { pasos: Paso[]; /** No aceptaron el cupo cuando se les ofreció. */ no: Record<string, Marca> };
 export const SIN_MOVIMIENTOS: Movimientos = { pasos: [], no: {} };
 /** Lo que confirmó la selección final. */
@@ -20,17 +20,20 @@ export function estadoContrato(d: EnPapel | undefined, menor: boolean): Estado {
   return (menor || d.acudiente) && !d.acudiente?.firmadoEn ? "una" : "fir";
 }
 
-export type Titular = { f: Fila; estado: Estado; /** El de su contrato, aunque ya se venciera o pasara su cupo. */ real: Estado; /** De quién recibió el cupo. */ recibio?: Paso; /** A quién pasó. */ paso?: Paso };
+export type Titular = { f: Fila; estado: Estado; /** El de su contrato, aunque ya se venciera o pasara su cupo. */ real: Estado; /** De quién recibió el cupo. */ recibio?: Paso; /** A quién pasó. */ paso?: Paso; /** Se acabó el plazo y no se sabe si alcanzó a firmar. */ duda?: true };
 export type Situacion = {
   titulares: Titular[]; /** Conservan el cupo. */ activos: Titular[]; q: number; /** Toda la lista de espera, menos quien ya recibió un cupo. */ espera: Fila[]; /** Sin quienes no lo aceptaron. */ disponibles: Fila[];
   cuenta: Record<Estado, number>; /** Rechazados y vencidos: sus cupos están por pasar. */ porPasar: number; completa: boolean;
 };
-/** `limite`: el final de la fase de contratos. Quien recibió su cupo después no se vence. */
-export function situacion(c: Confirmada, m: Movimientos, real: (id: string) => Estado, limite: number | null, ahora: number): Situacion {
+/**
+ * `limite`: el final de la fase de contratos. Quien recibió su cupo después no se vence.
+ * `sabe`: ZapSign se leyó después de ese final. Si no, alguien pudo firmar a tiempo sin que el panel lo sepa: nadie se da por vencido.
+ */
+export function situacion(c: Confirmada, m: Movimientos, real: (id: string) => Estado, limite: number | null, ahora: number, sabe = true): Situacion {
   const espera = new Map(c.esp.map((f) => [f.id, f])), dejo = new Map(m.pasos.map((p) => [p.de, p]));
   const titular = (f: Fila, recibio?: Paso): Titular => {
     const r = real(f.id), paso = dejo.get(f.id), vencio = limite !== null && ahora >= limite && falta(r) && !(recibio && recibio.en.getTime() >= limite);
-    return { f, real: r, estado: paso ? "pas" : vencio ? "ven" : r, ...(recibio ? { recibio } : {}), ...(paso ? { paso } : {}) };
+    return { f, real: r, estado: paso ? "pas" : vencio && sabe ? "ven" : r, ...(recibio ? { recibio } : {}), ...(paso ? { paso } : vencio && !sabe ? { duda: true as const } : {}) };
   };
   const titulares = [...c.sel.map((f) => titular(f)), ...m.pasos.flatMap((p) => { const f = espera.get(p.a); return f ? [titular(f, p)] : []; })];
   const activos = titulares.filter((t) => t.estado !== "pas"), recibieron = new Set(m.pasos.map((p) => p.a)), enEspera = c.esp.filter((f) => !recibieron.has(f.id));

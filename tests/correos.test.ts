@@ -304,7 +304,7 @@ describe("Resultado final", () => {
       expect(correos.map((c) => c.para)).toEqual([para]);
     }
     // Contratos: al reabrir y confirmar, la lista de espera sigue esperando hasta que todos firmen.
-    expect(await preparar("f4-no")).toMatchObject({ decidido: true, cifras: { pendientes: 0 }, fuera: [{ motivo: "En su ciudad todavía hay contratos por firmar", total: 1 }] });
+    expect(await preparar("f4-no")).toMatchObject({ decidido: true, cifras: { pendientes: 0 }, fuera: [{ motivo: "No se sabe si en su ciudad ya firmaron todos", total: 1 }] });
     const paso = async (x: typeof cupo) => { const f = await datosFicha(admin.u, x); return [f.pasos.slice(3).map((y) => y.resultado), f.fuera?.fase ?? null]; };
     expect(await paso(cupo)).toEqual([["Pasa", "Con cupo", expect.any(String)], null]);
     expect(await paso(espera)).toEqual([["Pasa", "En lista de espera", expect.any(String)], null]);

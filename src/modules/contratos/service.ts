@@ -2,13 +2,14 @@
 // aquí cuando la selección final la confirma. Reglas:
 // - Un contrato se reconoce por el documento que el participante escribió en la plantilla. Lo que no coincide se une a mano.
 // - Un cupo nunca pasa solo: lo decide una persona, y el servidor vuelve a calcular quién sigue.
+// - Sin conexión el panel no sabe quién firmó: a nadie se le da por vencido, y mover un cupo pide haberlo revisado en ZapSign.
 // - Con una lectura vieja de ZapSign no se le escribe a nadie ni se pasa un cupo: alguien pudo firmar hace un momento.
 import "server-only";
 import { diaCorto, hoyBogota, sumarDias } from "@/shared/config/fases";
 import { PAISES, type PaisSlug } from "@/shared/config/paises";
 import type { Accion } from "./acciones";
 import { estadoContrato, siguiente, situacion, type Confirmada, type Situacion, type Titular } from "./calculo";
-import { anios, conPunto, cuando, cuantas, falta, FRESCA_MS, NOMBRE_ESTADO, nombrePlantilla, plantillaDe, UNA_META, type Edad, type Estado, type Lugar, type Meta, type Plantilla } from "./config";
+import { anios, conPunto, cuando, cuantas, falta, FRESCA_MS, nombrePlantilla, plantillaDe, UNA_META, vistaEstado, type Edad, type Estado, type Lugar, type Meta, type Plantilla } from "./config";
 import { FalloFirma, type Enlaces, type Lectura } from "./firma";
 import { anotarFallo, anotarLectura, ciudadVacia, guardarCiudad, guardarLectura, guardarLista, guardarPlantillas, leerCiudades, leerConfig, leerDocumentos, unirDocumento, type Ciudad, type Config, type Documento } from "./repository";
 import { mismoNombre, numeroDocumento, plano, seParecen } from "./texto";
@@ -52,6 +53,7 @@ export type Contexto = {
   config: Config; /** Todas las ciudades confirmadas: los documentos se comparan con toda la gente. */ todas: Una[]; /** Las de sus países. */ ciudades: Una[];
   gente: Map<string, Persona>; /** El contrato de cada persona. */ docs: Map<string, Documento>; raros: Raro[];
   hasta: string | null; limite: number | null; ahora: number; hoy: string; /** null: ZapSign está conectado. */ sinConexion: string | null;
+  /** Sin conexión, o todavía sin leer: «Sin empezar» no se puede afirmar. */ sinDatos: boolean; /** Nunca se ha leído nada de ZapSign: ninguna cifra de firmas es cierta. */ nadaLeido: boolean;
 };
 const NADA = new Date(0);
 /** Lo que se lee de ZapSign empieza un día antes de la primera ciudad confirmada: los documentos de antes son de otra cosa. */
@@ -68,8 +70,10 @@ export async function contexto(fuente: Fuente, alcance: Pick<Alcance, "paises">,
   const [gente, todos] = await Promise.all([fuente.personas(conCupo), finales.length ? leerDocumentos() : []]);
   const { docs, raros } = repartir(todos, gente);
   const real = (id: string): Estado => { const p = gente.get(id), d = docs.get(id); return estadoContrato(d?.lectura, p ? esMenor(p, d ? hoyBogota(d.creadoEn.getTime()) : hoy) : false); };
-  const todas = base.map((x): Una => ({ ...x, s: situacion(x.final, x.mov, real, limite, ahora) }));
-  return { config, todas, ciudades: todas.filter((x) => alcance.paises.includes(x.lugar.pais)), gente, docs, raros, hasta, limite, ahora, hoy, sinConexion };
+  // Solo una lectura hecha después del final del plazo dice quién no firmó a tiempo.
+  const nadaLeido = !config.leidoEn, sabe = !sinConexion && limite !== null && (config.leidoEn ?? NADA).getTime() >= limite;
+  const todas = base.map((x): Una => ({ ...x, s: situacion(x.final, x.mov, real, limite, ahora, sabe) }));
+  return { config, todas, ciudades: todas.filter((x) => alcance.paises.includes(x.lugar.pais)), gente, docs, raros, hasta, limite, ahora, hoy, sinConexion, sinDatos: Boolean(sinConexion) || nadaLeido, nadaLeido };
 }
 export const esMenor = (p: Pick<Persona, "fechaNacimiento">, dia: string): boolean => anios(p.fechaNacimiento, dia) < 18;
 /** Si le toca firmar con su acudiente: por su edad cuando llenó el contrato o, si no lo ha hecho, por la de hoy. */
@@ -109,8 +113,8 @@ export function rarosDe(c: Contexto, alcance: Pick<Alcance, "paises">): Raro[] {
 }
 
 type Chip = readonly [string, string];
-export const estadoCiudad = ({ s }: Una): Chip =>
-  s.porPasar ? ["Cupos por pasar", "chip c-alerta"] : s.completa ? ["Completa", "chip c-si"] : !s.cuenta.fir && !s.cuenta.env && !s.cuenta.una ? ["Sin empezar", "chip c-no"] : ["En firma", "chip c-info"];
+export const estadoCiudad = ({ s }: Una, sinDatos: boolean): Chip =>
+  s.porPasar ? ["Cupos por pasar", "chip c-alerta"] : s.completa ? ["Completa", "chip c-si"] : sinDatos && s.cuenta.por ? ["Sin datos", "chip c-no"] : !s.cuenta.fir && !s.cuenta.env && !s.cuenta.una ? ["Sin empezar", "chip c-no"] : ["En firma", "chip c-info"];
 /** Plantillas que faltan en los países donde ya hay ciudades confirmadas. Una ciudad que tenga la suya no necesita la del país. */
 export function plantillasQueFaltan(c: Contexto): { pais: PaisSlug; edad: Edad }[] {
   return PAISES.flatMap((pais) => (["men", "may"] as const).flatMap((edad) => (c.ciudades.some((x) => x.lugar.pais === pais && !plantillaDe(c.config.plantillas, x.lugar, edad)) ? [{ pais, edad }] : [])));
@@ -187,6 +191,7 @@ export async function releer(c: Contexto, id: string): Promise<{ estado: Estado;
 
 // ---------- Cambios ----------
 
+const ABRIO_WHATSAPP = "Abrió WhatsApp con un recordatorio";
 const DE_CUPOS: readonly Accion["accion"][] = ["unir", "siguiente", "pasar", "devolver", "noAcepta", "vuelve"];
 export const permitido = (p: Permisos, a: Accion["accion"]): boolean => (DE_CUPOS.includes(a) ? p.cupos : a === "plantilla" || a === "quitarPlantilla" ? p.plantillas : a === "whatsapp" ? p.comenta : true);
 const sin = <T>(r: Record<string, T>, id: string): Record<string, T> => Object.fromEntries(Object.entries(r).filter(([k]) => k !== id));
@@ -202,7 +207,7 @@ export async function cambiar(fuente: Fuente, alcance: Alcance, permisos: Permis
   const { mov, s } = x, ciudad = x.lugar.nombre, t = s.titulares.find((y) => y.f.id === a.id);
   if (a.accion === "whatsapp") {
     if (!t || !falta(t.estado)) return no(YA_NO, "no_encontrado");
-    await fuente.comentar(a.id, `Abrió WhatsApp con un recordatorio: ${NOMBRE_ESTADO[t.estado].nombre.toLowerCase()}.`, actor, new Date(ahora));
+    await fuente.comentar(a.id, `${ABRIO_WHATSAPP}: ${vistaEstado(t.estado, c.sinDatos).nombre.toLowerCase()}.`, actor, new Date(ahora));
     return { ok: true, aviso: "", cambio: `abrió WhatsApp: ${c.gente.get(a.id)?.radicado ?? a.id}` };
   }
   if (mov.revision !== a.revision) return no(CONFLICTO, "conflicto");
@@ -217,7 +222,9 @@ export async function cambiar(fuente: Fuente, alcance: Alcance, permisos: Permis
   if (!t) return no(YA_NO, "no_encontrado");
   // Alguien pudo firmar hace un momento: no se decide con una lectura vieja.
   if (!c.sinConexion && !alDia(c)) return no("Los estados son de hace rato. Actualízalos con ZapSign y vuelve a intentarlo.", "conflicto");
-  const p = c.gente.get(a.id), nombre = p?.nombre ?? "La persona";
+  const p = c.gente.get(a.id), nombre = p?.nombre ?? "La persona", aMano = c.sinConexion ? a.sinZapsign : undefined;
+  if (c.sinConexion && !aMano) return no(`El panel no está conectado a ZapSign y no sabe si ${(a.accion === "devolver" && t.paso && c.gente.get(t.paso.a)?.nombre) || nombre} ya firmó. Revísalo allá, confírmalo y escribe el motivo.`);
+  const revisado = aMano ? " (sin conexión a ZapSign, revisado a mano)" : "";
   try {
     if (a.accion === "pasar") {
       if (t.paso) return no(`El cupo de ${nombre} ya pasó a otra persona. Recarga la página.`, "conflicto");
@@ -225,12 +232,15 @@ export async function cambiar(fuente: Fuente, alcance: Alcance, permisos: Permis
       const sigue = siguiente(x.final, s, a.id);
       if (sigue?.f.id !== a.a) return no("Cambió quién sigue en la lista. Revísalo otra vez.", "conflicto");
       const recibe = await quien(a.a);
-      return guardar({ pasos: [...mov.pasos, { de: a.id, a: a.a, ...marca }] }, `${recibe?.nombre ?? "La persona"} tiene el cupo. Envíale el enlace de su plantilla.`, `pasó un cupo: ${r(p, a.id)} a ${r(recibe, a.a)}`);
+      return guardar({ pasos: [...mov.pasos, { de: a.id, a: a.a, ...marca, ...(aMano ? { motivo: aMano.motivo } : {}) }] }, `${recibe?.nombre ?? "La persona"} tiene el cupo. Envíale el enlace de su plantilla.`, `pasó un cupo: ${r(p, a.id)} a ${r(recibe, a.a)}${revisado}`);
     }
     if (!t.paso) return no(CONFLICTO, "conflicto");
     const recibio = s.titulares.find((y) => y.f.id === t.paso!.a), otra = c.gente.get(t.paso.a)?.nombre ?? "La otra persona";
     if (!puedeDevolver(s, t)) return no(recibio?.paso ? `El cupo ya pasó de ${otra} a otra persona.` : `${otra} ya empezó su contrato: el cupo no se puede devolver.`, "conflicto");
-    return guardar({ pasos: mov.pasos.filter((y) => y !== t.paso) }, `El cupo volvió a ${nombre}.`, `devolvió un cupo: ${r(p, a.id)}`);
+    const hecho = await guardar({ pasos: mov.pasos.filter((y) => y !== t.paso) }, `El cupo volvió a ${nombre}.`, `devolvió un cupo: ${r(p, a.id)}${revisado}`);
+    // El paso se borra al devolverlo: el motivo queda en el seguimiento de la persona.
+    if (hecho.ok && aMano) await fuente.comentar(a.id, `Le devolvieron el cupo sin conexión a ZapSign. Motivo: ${aMano.motivo}`, actor, new Date(ahora));
+    return hecho;
   } catch (e) {
     if (!(e instanceof FalloFirma)) throw e;
     return no(`${SIN_ZAPSIGN} El cupo sigue igual.`, "servicio");
@@ -322,8 +332,8 @@ export async function antesDeEscribir(c: Contexto, grupo: GrupoCorreo, x: AEscri
 // ---------- Para otros ----------
 
 /** Quién tiene hoy un cupo en cada ciudad, y quién puede recibir ya la noticia de que no quedaron. */
-export async function cuposDeHoy(fuente: Fuente): Promise<{ con: string[]; /** Su ciudad tiene todos los contratos firmados. */ sin: string[]; /** Su ciudad todavía tiene contratos por firmar. */ esperan: string[]; /** Dejaron el cupo o no lo aceptaron. */ dejaron: string[] }> {
-  const c = await contexto(fuente, { paises: PAISES }), r = { con: [] as string[], sin: [] as string[], esperan: [] as string[], dejaron: [] as string[] };
+export async function cuposDeHoy(fuente: Fuente): Promise<{ con: string[]; /** Su ciudad tiene todos los contratos firmados. */ sin: string[]; /** Su ciudad todavía tiene contratos por firmar. */ esperan: string[]; /** Dejaron el cupo o no lo aceptaron. */ dejaron: string[]; /** No se sabe quién firmó. */ sinDatos: boolean }> {
+  const c = await contexto(fuente, { paises: PAISES }), r = { con: [] as string[], sin: [] as string[], esperan: [] as string[], dejaron: [] as string[], sinDatos: c.sinDatos };
   for (const { s } of c.todas) {
     const quedan = new Set(s.disponibles.map((f) => f.id));
     r.con.push(...s.activos.map((t) => t.f.id));
@@ -335,19 +345,21 @@ export async function cuposDeHoy(fuente: Fuente): Promise<{ con: string[]; /** S
 /** Alguna de estas personas ya empezó su contrato, o en su ciudad ya se movió un cupo: no se puede volver a seleccionar. */
 export async function hayTramite(fuente: Fuente, ids: string[]): Promise<boolean> {
   const c = await contexto(fuente, { paises: PAISES }), estan = new Set(ids);
+  // Sin saber quién firmó, basta con que alguien del equipo le haya escrito: el mensaje lleva el enlace del contrato.
+  if (c.sinDatos && [...(await fuente.seguimiento(ids)).values()].some((l) => l.some((n) => n.texto.startsWith(ABRIO_WHATSAPP)))) return true;
   return c.todas.some((x) => (x.mov.pasos.length > 0 || Object.keys(x.mov.no).length > 0 || x.s.titulares.some((t) => t.real !== "por")) && [...x.final.sel, ...x.final.esp].some((f) => estan.has(f.id)));
 }
 
-export type Tramite = { cupo: "con" | "paso" | "espera" | "sin"; deLista: boolean; estado: Estado; detalle: string; quien?: string; en?: number };
+export type Tramite = { cupo: "con" | "paso" | "espera" | "sin"; deLista: boolean; estado: Estado; /** El estado, como se le muestra al equipo. */ nombre: string; detalle: string; quien?: string; en?: number };
 /** En qué va el cupo de una persona, para su ficha. null: su ciudad no está confirmada. */
 export async function tramiteDe(fuente: Fuente, id: string, pais: PaisSlug): Promise<Tramite | null> {
   const c = await contexto(fuente, { paises: [pais] }), x = c.ciudades.find((y) => [...y.final.sel, ...y.final.esp].some((f) => f.id === id));
   if (!x) return null;
   const t = x.s.titulares.find((y) => y.f.id === id), no = x.mov.no[id];
-  if (!t) return { cupo: no ? "sin" : "espera", deLista: false, estado: "por", detalle: no ? "No aceptó el cupo" : "", ...(no ? { quien: no.por, en: no.en.getTime() } : {}) };
+  if (!t) return { cupo: no ? "sin" : "espera", deLista: false, estado: "por", nombre: "", detalle: no ? "No aceptó el cupo" : "", ...(no ? { quien: no.por, en: no.en.getTime() } : {}) };
   const deLista = Boolean(t.recibio), l = c.docs.get(id)?.lectura, firmo = t.real === "fir" ? Math.max(l?.participante.firmadoEn?.getTime() ?? 0, l?.acudiente?.firmadoEn?.getTime() ?? 0) : 0;
-  if (t.paso) return { cupo: "paso", deLista, estado: "pas", detalle: t.real === "rec" ? "Rechazó la firma" : "Su cupo pasó a otra persona", quien: t.paso.por, en: t.paso.en.getTime() };
-  return { cupo: "con", deLista, estado: t.estado, detalle: novedad(c, t), ...(firmo ? { en: firmo } : {}) };
+  if (t.paso) return { cupo: "paso", deLista, estado: "pas", nombre: "Pasó el cupo", detalle: t.real === "rec" ? "Rechazó la firma" : "Su cupo pasó a otra persona", quien: t.paso.por, en: t.paso.en.getTime() };
+  return { cupo: "con", deLista, estado: t.estado, nombre: vistaEstado(t.estado, c.sinDatos).nombre, detalle: novedad(c, t), ...(firmo ? { en: firmo } : {}) };
 }
 
 /** Qué falta, o qué pasó, en una línea. */
@@ -355,7 +367,8 @@ export function novedad(c: Contexto, t: Titular): string {
   const p = c.gente.get(t.f.id), d = c.docs.get(t.f.id), dos = p ? esDeDos(c, p) : false, nombre = (id: string) => c.gente.get(id)?.nombre ?? "otra persona";
   if (t.estado === "pas") return `${t.real === "fir" ? "Firmó después de pasar el cupo: revísalo en ZapSign. " : ""}A ${nombre(t.paso!.a)}, ${cuando(t.paso!.en)}`;
   if (t.estado === "ven") return c.hasta ? `El plazo terminó el ${diaCorto(c.hasta)}` : "No firmó a tiempo";
-  if (t.estado === "por") return t.recibio ? `Recibió el cupo de ${nombre(t.recibio.de)}` : c.sinConexion ? "Sin datos de ZapSign" : "Falta que llene el contrato";
+  if (t.duda) return `El plazo terminó${c.hasta ? ` el ${diaCorto(c.hasta)}` : ""}. Revisa en ZapSign si firmó`;
+  if (t.estado === "por") return t.recibio ? `Recibió el cupo de ${nombre(t.recibio.de)}` : c.sinDatos ? "No se sabe si ya firmó" : "Falta que llene el contrato";
   if (t.estado === "env") return dos ? "Faltan las dos firmas" : `Lo empezó el ${cuando(d!.creadoEn)}`;
   if (t.estado === "una") return d?.lectura?.acudiente ? "Falta la firma de su acudiente" : "Firmó sin acudiente: revisa que haya llenado la plantilla de menores";
   if (t.estado === "rec") return d?.lectura?.motivo ? `Motivo: ${d.lectura.motivo}` : "Rechazó la firma";

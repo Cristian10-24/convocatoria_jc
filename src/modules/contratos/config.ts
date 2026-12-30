@@ -7,6 +7,7 @@ export const RUTA = "/admin/seleccion/contratos", ZAPSIGN_WEB = "https://app.zap
 /** Más vieja que esto, la última lectura no sirve para escribirle a alguien ni para pasar un cupo. */
 export const FRESCA_MS = 30 * 60_000;
 
+export const MIN_MOTIVO = 10, MAX_MOTIVO = 500;
 export type Lugar = { id: string; pais: PaisSlug; nombre: string };
 /** Los mínimos que puede pedir una ciudad, con los mismos nombres de la selección final. */
 export const METAS = ["muj", "nb", "col", "bac"] as const;
@@ -21,6 +22,8 @@ export const NOMBRE_ESTADO: Record<Estado, { nombre: string; chip: string }> = {
   fir: { nombre: "Firmado", chip: "chip c-si" }, env: { nombre: "Falta firmar", chip: "chip c-info" }, una: { nombre: "Falta una firma", chip: "chip c-info" }, por: { nombre: "Sin empezar", chip: "chip c-no" },
   rec: { nombre: "Rechazó", chip: "chip c-mal" }, ven: { nombre: "Se venció", chip: "chip c-alerta" }, pas: { nombre: "Pasó el cupo", chip: "chip c-no" },
 };
+/** Sin haber leído ZapSign, «Sin empezar» sería falso: no se sabe. */
+export const vistaEstado = (e: Estado, sinDatos: boolean): { nombre: string; chip: string } => (sinDatos && e === "por" ? { nombre: "Sin datos", chip: "chip c-no" } : NOMBRE_ESTADO[e]);
 /** Todavía puede firmar. */
 export const falta = (e: Estado): boolean => e === "por" || e === "env" || e === "una";
 
@@ -57,11 +60,12 @@ export function numeroWhatsapp(pais: PaisSlug, telefono: string): string {
   const local = d.replace(/^0+/, "");
   return local.length > nacional && local.startsWith(indicativo) ? local : `${indicativo}${local}`;
 }
-type Mensaje = { nombre: string; yo: string; estado: Estado; acudiente?: string; /** Último día para firmar. */ hasta: string | null; /** El de su plantilla. */ enlace?: string };
-export function mensajeWhatsapp({ nombre, yo, estado, acudiente, hasta, enlace }: Mensaje): string {
-  const antes = hasta ? ` hasta el ${hasta}` : "";
+type Mensaje = { nombre: string; yo: string; estado: Estado; acudiente?: string; /** Último día para firmar. */ hasta: string | null; /** El de su plantilla. */ enlace?: string; /** No se sabe si ya firmó. */ sinDatos?: boolean; /** El plazo terminó este día y no se sabe si alcanzó a firmar. */ termino?: string };
+export function mensajeWhatsapp({ nombre, yo, estado, acudiente, hasta, enlace, sinDatos, termino }: Mensaje): string {
+  const antes = hasta ? ` hasta el ${hasta}` : "", hola = `Hola, ${nombre}. Te escribe ${yo}, de Jóvenes creaTIvos.`;
+  if (termino) return `${hola}\n\nEl plazo para firmar tu contrato terminó el ${termino}. ¿Alcanzaste a firmarlo? Cuéntanos para revisarlo.`;
   const que = estado === "una" ? `Ya tenemos tu firma en el contrato. Falta la de tu acudiente${acudiente ? `, ${acudiente}` : ""}. Recuérdale que puede firmar${antes}.`
     : estado === "env" ? `Ya llenaste tus datos, pero falta tu firma en el contrato. Puedes firmarlo${antes}.`
       : enlace ? `Falta llenar y firmar tu contrato. Puedes hacerlo aquí${antes}:\n${enlace}` : `Falta llenar y firmar tu contrato. Puedes hacerlo${antes}, con el enlace que te llegó por correo.`;
-  return `Hola, ${nombre}. Te escribe ${yo}, de Jóvenes creaTIvos.\n\n${que}\n\n¿Necesitas ayuda?`;
+  return `${hola}\n\n${que}${sinDatos && estado === "por" ? "\n\nSi ya lo firmaste, no tienes que hacer nada más." : ""}\n\n¿Necesitas ayuda?`;
 }

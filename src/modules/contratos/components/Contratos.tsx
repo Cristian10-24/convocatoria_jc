@@ -7,7 +7,7 @@ import { NOMBRE_PAIS, PAISES, TELEFONO_DE_PAIS, TELEFONOS } from "@/shared/confi
 import Bandera from "@/shared/ui/Bandera";
 import FiltrosUrl from "@/shared/ui/panel/FiltrosUrl";
 import type { Titular } from "../calculo";
-import { anios, cifra, conPunto, cuando, cuantas, ESTADOS, falta, mensajeWhatsapp, NOMBRE_ESTADO, nombrePlantilla, numeroWhatsapp, RUTA, ZAPSIGN_WEB, type Estado } from "../config";
+import { anios, cifra, conPunto, cuando, cuantas, ESTADOS, falta, mensajeWhatsapp, nombrePlantilla, numeroWhatsapp, RUTA, vistaEstado, ZAPSIGN_WEB, type Estado } from "../config";
 import { aQuery, type Filtros } from "../filtros";
 import { contexto, esDeDos, esMenor, estadoCiudad, novedad, plantillaPara, plantillasQueFaltan, porUnir, puedeDevolver, rarosDe, type Alcance, type Comentario, type Contexto, type Fuente, type Permisos, type Persona, type Una } from "../service";
 import { coincide, mismoNombre } from "../texto";
@@ -39,24 +39,27 @@ export default async function Contratos({ fuente, alcance, filtros: f, permisos,
   return (
     <>
       <div className="t-cab"><Titulo /><div className="kt-acciones">{acciones}</div></div>{avisos}
-      <section className="caja tb-caja" aria-label="Resumen"><Cifras de={suma} q={c.ciudades.reduce((t, y) => t + y.s.q, 0)} /></section>
+      <section className="caja tb-caja" aria-label="Resumen"><Cifras c={c} de={suma} q={c.ciudades.reduce((t, y) => t + y.s.q, 0)} /></section>
       <section className="caja tb-caja" aria-label="Por ciudad"><div className="kt-cab"><h2 className="h-caja">Por ciudad</h2></div>
-        <div className="tbl-marco" tabIndex={0} role="region" aria-label="Tabla de contratos por ciudad"><table className="tbl tb kt-ciudades"><thead><tr><th scope="col">Ciudad</th><th scope="col">Firmados</th><th scope="col" className="num">Falta firmar</th><th scope="col" className="num">Sin empezar</th><th scope="col" className="num">Rechazados o vencidos</th><th scope="col" className="num">En espera</th><th scope="col">Estado</th><th scope="col"><span className="solo-lector">Ver ciudad</span></th></tr></thead>
-          <tbody>{[...c.ciudades].sort((a, b) => b.s.porPasar - a.s.porPasar).map((y) => { const e = estadoCiudad(y), href = enlace({ ciudad: y.lugar.id }), { s } = y, k = s.cuenta; return (
-            <tr key={y.lugar.id}><td className="tb-pri"><span className="kt-ciudad"><Bandera pais={y.lugar.pais} /><Link href={href}>{y.lugar.nombre}</Link></span></td><td><span className="kt-lleno"><Segmentos x={y} />{cifra(k.fir)} de {cifra(s.q)}<span className="tb-et">&nbsp;firmados</span></span></td><td className="num"><span className="tb-et">Falta firmar: </span>{cifra(k.env + k.una)}</td><td className="num"><span className="tb-et">Sin empezar: </span>{cifra(k.por)}</td><td className="num"><span className="tb-et">Rechazados o vencidos: </span>{s.porPasar ? <b>{cifra(s.porPasar)}</b> : 0}</td><td className="num"><span className="tb-et">En espera: </span>{cifra(s.disponibles.length)}</td><td><span className={e[1]}>{e[0]}</span></td>
+        <div className="tbl-marco" tabIndex={0} role="region" aria-label="Tabla de contratos por ciudad"><table className="tbl tb kt-ciudades"><thead><tr><th scope="col">Ciudad</th><th scope="col">Firmados</th><th scope="col" className="num">Falta firmar</th><th scope="col" className="num">{c.sinDatos ? "Sin datos" : "Sin empezar"}</th><th scope="col" className="num">Rechazados o vencidos</th><th scope="col" className="num">En espera</th><th scope="col">Estado</th><th scope="col"><span className="solo-lector">Ver ciudad</span></th></tr></thead>
+          <tbody>{[...c.ciudades].sort((a, b) => b.s.porPasar - a.s.porPasar).map((y) => { const e = estadoCiudad(y, c.sinDatos), href = enlace({ ciudad: y.lugar.id }), { s } = y, k = s.cuenta; return (
+            <tr key={y.lugar.id}><td className="tb-pri"><span className="kt-ciudad"><Bandera pais={y.lugar.pais} /><Link href={href}>{y.lugar.nombre}</Link></span></td><td>{c.nadaLeido ? <><span className="tb-et">Firmados: </span>{NO_SE}</> : <span className="kt-lleno"><Segmentos x={y} />{cifra(k.fir)} de {cifra(s.q)}<span className="tb-et">&nbsp;firmados</span></span>}</td><td className="num"><span className="tb-et">Falta firmar: </span>{c.nadaLeido ? NO_SE : cifra(k.env + k.una)}</td><td className="num"><span className="tb-et">{c.sinDatos ? "Sin datos" : "Sin empezar"}: </span>{cifra(k.por)}</td><td className="num"><span className="tb-et">Rechazados o vencidos: </span>{c.nadaLeido ? NO_SE : s.porPasar ? <b>{cifra(s.porPasar)}</b> : 0}</td><td className="num"><span className="tb-et">En espera: </span>{cifra(s.disponibles.length)}</td><td><span className={e[1]}>{e[0]}</span></td>
               <td className="tb-fin"><Link className="btn-ico" href={href} aria-label={`Ver ${y.lugar.nombre}`} title={`Ver ${y.lugar.nombre}`}><ChevronRight /></Link></td></tr>); })}</tbody></table></div></section>
     </>
   );
 }
+/** Nunca se ha leído ZapSign: un cero sería falso. */
+const NO_SE = <><span aria-hidden="true">—</span><span className="solo-lector">no se sabe</span></>;
 const Titulo = () => <div><h1>Contratos</h1><p>Cada persona llena y firma su contrato en ZapSign. Aquí ves en qué va cada una.</p></div>;
 function Zapsign({ c }: { c: Contexto }) {
   const { leidoEn, fallo } = c.config, en = leidoEn?.getTime(), vieja = !en || c.ahora - en > VIEJA_MS;
-  if (c.sinConexion) return <div className="d-alerta" role="note"><TriangleAlert /><div className="kt-crece"><b>ZapSign todavía no está conectado</b><div>{c.sinConexion}</div></div></div>;
+  const termino = c.limite !== null && c.ahora >= c.limite && c.hasta ? ` El plazo para firmar terminó el ${conPunto(diaCorto(c.hasta))} El panel no sabe quién alcanzó a firmar: revísalo en ZapSign antes de pasar un cupo.` : "";
+  if (c.sinConexion) return <div className="d-alerta" role="note"><TriangleAlert /><div className="kt-crece"><b>ZapSign todavía no está conectado</b><div>{c.sinConexion}{termino}</div></div></div>;
   if (fallo) return <div className="aviso-err" role="alert"><CircleAlert /><div className="kt-crece"><b>ZapSign no responde</b><div>{en ? `Los estados que ves son de ${conPunto(reciente(en, c.ahora))} ` : ""}Se ponen al día solos cuando vuelva la conexión.</div></div><Actualizar texto="Intentar otra vez" solo={vieja && c.ahora - fallo.getTime() > VIEJA_MS} /></div>;
   return <div className="kt-lectura">{en ? <><CircleCheck /><span role="status">Conectado a ZapSign. Última actualización: {reciente(en, c.ahora)}</span></> : <span role="status">Leyendo los contratos de ZapSign por primera vez…</span>}<Actualizar solo={vieja} /></div>;
 }
-function Cifras({ de, q }: { de: (k: Estado) => number; q: number }) {
-  const una = de("una"), l = [["Firmados", `${cifra(de("fir"))} de ${cifra(q)}`, "kt-ok", ""], ["Falta firmar", cifra(de("env") + una), "kt-info", una ? `${cifra(una)} con una firma` : ""], ["Sin empezar", cifra(de("por")), "kt-no", ""], ["Rechazados o vencidos", cifra(de("rec") + de("ven")), "kt-ama", ""]] as const;
+function Cifras({ c, de, q }: { c: Contexto; de: (k: Estado) => number; q: number }) {
+  const una = de("una"), si = (v: string) => (c.nadaLeido ? NO_SE : v), l = [["Firmados", si(`${cifra(de("fir"))} de ${cifra(q)}`), "kt-ok", ""], ["Falta firmar", si(cifra(de("env") + una)), "kt-info", una ? `${cifra(una)} con una firma` : ""], [c.sinDatos ? "Sin datos" : "Sin empezar", cifra(de("por")), "kt-no", ""], ["Rechazados o vencidos", si(cifra(de("rec") + de("ven"))), "kt-ama", ""]] as const;
   return <dl className="kt-cifras kt-4">{l.map(([n, v, clase, d]) => <div key={n}><dt><span aria-hidden="true" className={`kt-punto ${clase}`} />{n}</dt><dd className="kt-cifra">{v}</dd>{d ? <dd className="kt-suave">{d}</dd> : null}</div>)}</dl>;
 }
 function Segmentos({ x: { s }, ancho }: { x: Una; ancho?: boolean }) {
@@ -67,7 +70,7 @@ function Segmentos({ x: { s }, ancho }: { x: Una; ancho?: boolean }) {
 
 type PropsCiudad = Omit<Props, "filtros"> & { c: Contexto; x: Una; f: Filtros; acciones: React.ReactNode; avisos: React.ReactNode };
 async function UnaCiudad({ c, x, f, fuente, alcance, permisos, yo, acciones, avisos }: PropsCiudad) {
-  const { lugar, s } = x, e = estadoCiudad(x), { rec, ven } = s.cuenta;
+  const { lugar, s } = x, e = estadoCiudad(x, c.sinDatos), { rec, ven } = s.cuenta;
   const motivo = [rec ? cuantas(rec, "persona rechazó", "personas rechazaron") : "", ven ? `${rec ? "a" : "A"} ${cuantas(ven, "persona se le pasó", "personas se les pasó")} la fecha para firmar` : ""].filter(Boolean).join(" y ");
   return <>
     <div className="t-cab"><div className="kt-tit"><Link className="btn-ico" href={RUTA} aria-label="Volver a todas las ciudades" title="Volver a todas las ciudades"><ArrowLeft /></Link>
@@ -76,7 +79,7 @@ async function UnaCiudad({ c, x, f, fuente, alcance, permisos, yo, acciones, avi
     {avisos}
     {s.completa ? <div className="aviso-panel ok"><CircleCheck /><div className="kt-crece"><b>{s.q === 1 ? "Firmó la única persona" : `Firmaron las ${cifra(s.q)} personas`} con cupo en {lugar.nombre}</b><div>La lista de espera ya no hace falta en esta ciudad.</div></div></div> : null}
     {s.porPasar ? <div className="d-alerta" role="note"><TriangleAlert /><div className="kt-crece"><b>{cuantas(s.porPasar, "cupo está", "cupos están")} por pasar</b><div>{motivo}.</div></div></div> : null}
-    <section className="caja tb-caja" aria-label="Avance"><div className="kt-barra"><Segmentos x={x} ancho /></div><Cifras de={(k) => s.cuenta[k]} q={s.q} /></section>
+    <section className="caja tb-caja" aria-label="Avance"><div className="kt-barra"><Segmentos x={x} ancho /></div><Cifras c={c} de={(k) => s.cuenta[k]} q={s.q} /></section>
     <nav aria-label="Listas de la ciudad"><ul className="kt-tabs">{([["con", "Contratos", s.q], ["esp", "Lista de espera", s.disponibles.length]] as const).map(([t, n, q]) => <li key={t}><Link href={enlace({ ciudad: lugar.id, tab: t })} aria-current={f.tab === t ? "page" : undefined} scroll={false}>{n}<span>{cifra(q)}</span></Link></li>)}</ul></nav>
     {f.tab === "con" ? <DeLaCiudad {...{ c, x, f, permisos, yo }} seguimiento={await fuente.seguimiento(s.titulares.map((t) => t.f.id))} /> : <EnEspera {...{ c, x, f, permisos }} ve={!x.final.reservado || alcance.verSensibles} gente={await fuente.personas(s.espera.map((y) => y.id))} />}
   </>;
@@ -90,12 +93,12 @@ function DeLaCiudad({ c, x, f, permisos, yo, seguimiento }: Comun & { yo: string
   const { hoja, pie } = paginar(filas, f);
   return <>
     <FiltrosUrl accion={RUTA} fijos={{ ciudad: lugar.id }} cuenta={filas.length} unidad={["persona", "personas"]} busca={{ nombre: "q", placeholder: "Nombre, inscripción o acudiente" }} valores={{ q: f.q, estado: f.estado, seguimiento: f.seguimiento, firma: f.firma }}
-      grupos={[{ titulo: "Contrato", campos: [{ nombre: "estado", etiqueta: "Estado", tipo: "lista", opciones: ESTADOS.map((k) => ({ id: k, nombre: NOMBRE_ESTADO[k].nombre })) }, { nombre: "seguimiento", etiqueta: "Seguimiento", tipo: "lista", opciones: [{ id: "no", nombre: "Sin seguimiento" }, { id: "si", nombre: "Con seguimiento" }] }, { nombre: "firma", etiqueta: "Quién firma", tipo: "lista", opciones: [{ id: "per", nombre: "Solo la persona" }, { id: "acu", nombre: "La persona y su acudiente" }] }] }]} />
+      grupos={[{ titulo: "Contrato", campos: [{ nombre: "estado", etiqueta: "Estado", tipo: "lista", opciones: ESTADOS.map((k) => ({ id: k, nombre: vistaEstado(k, c.sinDatos).nombre })) }, { nombre: "seguimiento", etiqueta: "Seguimiento", tipo: "lista", opciones: [{ id: "no", nombre: "Sin seguimiento" }, { id: "si", nombre: "Con seguimiento" }] }, { nombre: "firma", etiqueta: "Quién firma", tipo: "lista", opciones: [{ id: "per", nombre: "Solo la persona" }, { id: "acu", nombre: "La persona y su acudiente" }] }] }]} />
     <section className="caja tb-caja" aria-label="Contratos"><div className="tb-cab" role="status"><b>{cuantas(filas.length, "persona", "personas")}</b></div>
       {!hoja.length ? <Vacio hay limpiar={enlace({ ciudad: lugar.id })} /> : <div className="tbl-marco" tabIndex={0} role="region" aria-label="Tabla de contratos de la ciudad"><table className="tbl tb"><thead><tr><th scope="col">Persona</th><th scope="col">Quién firma</th><th scope="col">Estado</th><th scope="col">Novedad</th><th scope="col"><span className="solo-lector">Acciones</span></th></tr></thead>
         <tbody>{hoja.map(({ t, p, notas }) => { const dos = p ? esDeDos(c, p) : false, [ultima] = notas; return (
           <tr key={t.f.id}><FilaPersona v={vistaDe(c, x, t, p, notas, permisos, yo)}>
-            <td><span className="tb-et">Firma: </span>{dos ? "La persona y su acudiente" : "La persona"}{dos ? <span className="sub-celda">{c.docs.get(t.f.id)?.lectura?.acudiente?.nombre || "Falta que escriba sus datos"}</span> : null}</td><td><span className={NOMBRE_ESTADO[t.estado].chip}>{NOMBRE_ESTADO[t.estado].nombre}</span></td>
+            <td><span className="tb-et">Firma: </span>{dos ? "La persona y su acudiente" : "La persona"}{dos ? <span className="sub-celda">{c.docs.get(t.f.id)?.lectura?.acudiente?.nombre || (c.sinDatos ? "Sin datos de ZapSign" : "Falta que escriba sus datos")}</span> : null}</td><td><span className={vistaEstado(t.estado, c.sinDatos).chip}>{vistaEstado(t.estado, c.sinDatos).nombre}</span></td>
             <td>{novedad(c, t)}{ultima ? <span className="sub-celda">Seguimiento: {cuando(ultima.en)}</span> : falta(t.estado) ? <span className="sub-celda">Sin seguimiento</span> : null}</td>
           </FilaPersona></tr>); })}</tbody></table></div>}{pie}</section>
   </>;
@@ -104,21 +107,22 @@ function vistaDe(c: Contexto, x: Una, t: Titular, p: Persona | undefined, notas:
   const { lugar, s } = x, d = c.docs.get(t.f.id), l = d?.lectura, a = l?.acudiente, dos = p ? esDeDos(c, p) : false, nombre = p?.nombre ?? "Inscripción borrada", otra = (id: string) => c.gente.get(id)?.nombre ?? "otra persona";
   const { edad, plantilla } = p ? plantillaPara(c, lugar, p) : { edad: "may" as const, plantilla: undefined }, linea: VistaPersona["linea"] = [], pon = (texto: string, en: Date | number | undefined, tipo: "ok" | "falta" | "mal" = en ? "ok" : "falta") => linea.push({ texto, cuando: en ? cuando(en) : "Pendiente", tipo });
   if (t.recibio) pon(`Recibió el cupo de ${otra(t.recibio.de)}`, t.recibio.en);
-  if (d) pon("Llenó sus datos", d.creadoEn); else if (!t.paso) pon("Falta que llene y firme el contrato", undefined);
+  if (d) pon("Llenó sus datos", d.creadoEn); else if (!t.paso) linea.push(c.sinDatos ? { texto: "No se sabe si ya llenó y firmó el contrato", cuando: "Revísalo en ZapSign", tipo: "falta" } : { texto: "Falta que llene y firme el contrato", cuando: "Pendiente", tipo: "falta" });
   if (l && !l.rechazado) { pon(dos ? `Firma de ${nombre}` : "Firma", l.participante.firmadoEn); if (dos) pon(`Firma de ${a?.nombre || "su acudiente"}${a?.nombre ? ", acudiente" : ""}`, a?.firmadoEn); }
   if (l?.rechazado) linea.push({ texto: "Rechazó la firma", cuando: l.motivo ?? "Sin motivo escrito", tipo: "mal" });
   if (t.estado === "ven") linea.push({ texto: "Se venció el plazo para firmar", cuando: c.hasta ? `El ${diaCorto(c.hasta)}` : "", tipo: "mal" });
-  if (t.paso) pon(`El cupo pasó a ${otra(t.paso.a)}, por ${t.paso.por}`, t.paso.en);
+  if (t.duda) linea.push({ texto: "Terminó el plazo para firmar", cuando: c.hasta ? `El ${diaCorto(c.hasta)}` : "", tipo: "falta" });
+  if (t.paso) linea.push({ texto: `El cupo pasó a ${otra(t.paso.a)}, por ${t.paso.por}`, cuando: `${t.paso.motivo ? `${conPunto(cuando(t.paso.en))} Sin conexión a ZapSign. Motivo: ${t.paso.motivo}` : cuando(t.paso.en)}`, tipo: "ok" });
   const numero = p && falta(t.estado) && permisos.comenta ? numeroWhatsapp(p.pais, p.telefono) : "", contacto = p?.acudiente, distinto = dos && contacto && !(a?.nombre && mismoNombre(a.nombre, contacto.nombre));
   // Los monitores ven el celular del participante para escribirle, pero no correos ni los datos de contacto del acudiente.
   return {
     id: t.f.id, nombre, lugar: lugar.id, ciudad: lugar.nombre, revision: x.mov.revision, estado: t.estado, linea, detalle: p ? `${p.radicado} · ${anios(p.fechaNacimiento, c.hoy)} años${esMenor(p, c.hoy) ? " (menor de edad)" : ""}` : "",
     comentarios: notas.map((n) => ({ id: n.id, por: n.por, cuando: cuando(n.en), texto: n.texto })),
-    firman: [{ nombre, que: dos ? "Participante" : "Firma solo la persona", datos: p ? [...(permisos.cupos ? [p.correo] : []), ...(permisos.cupos || permisos.comenta ? [p.telefono] : [])] : [] }, ...(dos ? [a?.nombre ? { nombre: a.nombre, que: "Acudiente, según el contrato", datos: permisos.cupos && a.correo ? [a.correo] : [] } : { nombre: "Su acudiente", que: "Sus datos aparecen cuando la persona llene el contrato", datos: [] }] : [])],
+    firman: [{ nombre, que: dos ? "Participante" : "Firma solo la persona", datos: p ? [...(permisos.cupos ? [p.correo] : []), ...(permisos.cupos || permisos.comenta ? [p.telefono] : [])] : [] }, ...(dos ? [a?.nombre ? { nombre: a.nombre, que: "Acudiente, según el contrato", datos: permisos.cupos && a.correo ? [a.correo] : [] } : { nombre: "Su acudiente", que: c.sinDatos ? "Sus datos están en ZapSign, si la persona ya llenó el contrato" : "Sus datos aparecen cuando la persona llene el contrato", datos: [] }] : [])],
     contacto: distinto ? `En la inscripción puso como contacto a ${contacto.nombre} (${contacto.relacion.toLowerCase()}). ${a?.nombre ? "Para el contrato vale quien aparece en ZapSign." : "Puede ser otra persona la que firme."}` : "",
     plantilla: { nombre: nombrePlantilla({ pais: lugar.pais, edad }, plantilla?.lugar ? lugar.nombre : undefined), url: plantilla?.url ?? null },
-    whatsapp: p && numero ? { numero, visible: `+${numero}`, pais: numero.startsWith(TELEFONOS[TELEFONO_DE_PAIS[p.pais]].indicativo) ? `Indicativo de ${NOMBRE_PAIS[p.pais]}.` : "Es de otro país.", mensaje: mensajeWhatsapp({ nombre: p.nombres.split(" ")[0]!, yo: yo.split(" ")[0]!, estado: t.estado, ...(a?.nombre ? { acudiente: a.nombre } : {}), hasta: c.hasta && !(c.limite !== null && c.ahora >= c.limite) ? diaCorto(c.hasta) : null, ...(plantilla ? { enlace: plantilla.url } : {}) }) } : null,
-    pasa: permisos.cupos && t.estado !== "fir" && t.estado !== "pas", devuelve: permisos.cupos && t.paso && puedeDevolver(s, t) ? otra(t.paso.a) : null, abierto: t.real === "env" || t.real === "una", zapsign: permisos.cupos && Boolean(d), comenta: permisos.comenta,
+    whatsapp: p && numero ? { numero, visible: `+${numero}`, pais: numero.startsWith(TELEFONOS[TELEFONO_DE_PAIS[p.pais]].indicativo) ? `Indicativo de ${NOMBRE_PAIS[p.pais]}.` : "Es de otro país.", mensaje: mensajeWhatsapp({ nombre: p.nombres.split(" ")[0]!, yo: yo.split(" ")[0]!, estado: t.estado, ...(a?.nombre ? { acudiente: a.nombre } : {}), hasta: c.hasta && !(c.limite !== null && c.ahora >= c.limite) ? diaCorto(c.hasta) : null, ...(plantilla ? { enlace: plantilla.url } : {}), sinDatos: c.sinDatos, ...(t.duda && c.hasta ? { termino: diaCorto(c.hasta) } : {}) }) } : null,
+    pasa: permisos.cupos && t.estado !== "fir" && t.estado !== "pas", devuelve: permisos.cupos && t.paso && puedeDevolver(s, t) ? otra(t.paso.a) : null, abierto: t.real === "env" || t.real === "una", zapsign: permisos.cupos && Boolean(d), sinDatos: c.sinDatos, sinConexion: Boolean(c.sinConexion), comenta: permisos.comenta,
   };
 }
 

@@ -8,14 +8,14 @@ import type { Rol } from "@/modules/auth/config/roles";
 import { COL_AUDITORIA } from "@/modules/auth/repository";
 import { crearUsuario, iniciarSesion } from "@/modules/auth/service";
 import { nombreCookie } from "@/modules/auth/sesion";
-import type { Accion } from "@/modules/contratos/acciones";
+import { Accion as EsquemaAccion, type Accion } from "@/modules/contratos/acciones";
 import { estadoContrato, SIN_MOVIMIENTOS, siguiente, situacion, type Fila, type Movimientos } from "@/modules/contratos/calculo";
 import Contratos from "@/modules/contratos/components/Contratos";
 import { esDeZapsign, mensajeWhatsapp, numeroWhatsapp, plantillaDe, type Estado, type Plantilla } from "@/modules/contratos/config";
 import { leerFiltros } from "@/modules/contratos/filtros";
 import { interpretar, type DocumentoCrudo } from "@/modules/contratos/lectura";
 import { COL_CIUDADES, COL_CONFIG, COL_DOCUMENTOS, leerConfig } from "@/modules/contratos/repository";
-import { actualizar, antesDeEscribir, cambiar, contexto, cuposDeHoy, destinatarios, estadoCiudad, hayTramite, plantillasQueFaltan, rarosDe, tramiteDe, verSiguiente, type CiudadFinal, type Comentario, type Fuente, type GrupoCorreo, type Persona } from "@/modules/contratos/service";
+import { actualizar, antesDeEscribir, cambiar, contexto, cuposDeHoy, destinatarios, estadoCiudad, hayTramite, novedad, plantillasQueFaltan, rarosDe, tramiteDe, verSiguiente, type CiudadFinal, type Comentario, type Fuente, type GrupoCorreo, type Persona } from "@/modules/contratos/service";
 import { mismoNombre, numeroDocumento } from "@/modules/contratos/texto";
 import { reiniciarEntorno } from "@/shared/config/env";
 import { PAISES, type PaisSlug } from "@/shared/config/paises";
@@ -83,6 +83,9 @@ describe("En qué va una ciudad", () => {
     expect(ver(c, {}, { 1: "fir", 2: "una" }, 100, 99).titulares[1]!.estado).toBe("una");
     expect(ver(c, {}, { 1: "fir", 2: "una" }, 100, 100)).toMatchObject({ porPasar: 1, cuenta: { ven: 1, fir: 1 } });
     expect(ver(c, {}, { 1: "fir", 2: "fir" }, 100, 300).completa).toBe(true);
+    // Sin haber leído ZapSign después del final, nadie se da por vencido.
+    const sin = situacion(c, SIN_MOVIMIENTOS, (x) => (num(x) === 1 ? "fir" : "env"), 100, 300, false);
+    expect([sin.porPasar, sin.titulares.map((t) => [t.estado, t.duda])]).toEqual([0, [["fir", undefined], ["env", true]]]);
   });
 });
 
@@ -102,6 +105,9 @@ describe("Plantillas y mensajes", () => {
     expect(m("env")).toContain("falta tu firma en el contrato");
     expect(m("por", { enlace: "https://app.zapsign.com.br/a" })).toContain("https://app.zapsign.com.br/a");
     expect(m("por")).toContain("con el enlace que te llegó por correo");
+    expect(m("por")).not.toContain("Si ya lo firmaste");
+    expect(m("por", { sinDatos: true })).toContain("Si ya lo firmaste, no tienes que hacer nada más.");
+    expect(m("por", { sinDatos: true, termino: "15 mar 2027" })).toMatch(/terminó el 15 mar 2027\. ¿Alcanzaste a firmarlo\?/);
   });
   it("un documento y un nombre se comparan sin puntos, tildes ni orden", () => {
     expect(numeroDocumento("1.020.300-4")).toBe(numeroDocumento("010203004"));
@@ -215,7 +221,6 @@ describe("Los estados llegan de ZapSign", () => {
     delete env.ZAPSIGN_TOKEN; reiniciarEntorno();
     expect(await leer()).toMatchObject({ ok: false });
     expect(Z.estado.pedidos).toEqual([]);
-    expect(await pasar(3, 4)).toMatchObject({ ok: true });
   });
 });
 
@@ -263,7 +268,7 @@ describe("Pasar el cupo", () => {
     Z.firmar(adulto(1)); await leer();
     mundo.hasta = "2020-01-01";
     expect(await estados()).toEqual({ 1: "fir", 2: "ven", 3: "ven" });
-    expect(estadoCiudad(await ver())[0]).toBe("Cupos por pasar");
+    expect(estadoCiudad(await ver(), false)[0]).toBe("Cupos por pasar");
     await pasar(3, 4);
     expect(await estados()).toMatchObject({ 3: "pas", 4: "por" });
   });
@@ -276,6 +281,55 @@ describe("Pasar el cupo", () => {
     Z.firmar(adulto(11)); await leer();
     const r = await cuposDeHoy(fuente);
     expect([r.sin.map(num), r.esperan.map(num), r.con.map(num)]).toEqual([[13], [4, 5, 6], [1, 2, 3, 11]]);
+  });
+});
+
+describe("Sin conexión a ZapSign", () => {
+  const desconectar = () => { delete env.ZAPSIGN_TOKEN; reiniciarEntorno(); }, MIRO = { sinZapsign: { revisado: true, motivo: "Avisó por teléfono que no viaja" } };
+  it("pasar o devolver un cupo pide haberlo revisado allá, y el motivo queda a la vista", async () => {
+    desconectar();
+    const pide = { ok: false, mensaje: expect.stringContaining("no sabe si Nombre3 Apellido3 ya firmó") };
+    expect(await pasar(3, 4)).toMatchObject(pide);
+    expect((await ver()).mov.pasos).toEqual([]);
+    expect(await hacer({ accion: "pasar", id: id(3), a: id(4), ...MIRO })).toMatchObject({ ok: true, cambio: "Bogotá D.C.: pasó un cupo: R-3 a R-4 (sin conexión a ZapSign, revisado a mano)" });
+    expect((await ver()).mov.pasos).toMatchObject([{ motivo: MIRO.sinZapsign.motivo, por: ANA.nombre }]);
+    // Al devolverlo, quien pudo firmar es la otra persona.
+    expect(await hacer({ accion: "devolver", id: id(3) })).toMatchObject({ ok: false, mensaje: expect.stringContaining("no sabe si Nombre4 Apellido4 ya firmó") });
+    expect(await hacer({ accion: "devolver", id: id(3), ...MIRO })).toMatchObject({ ok: true });
+    expect(mundo.notas).toMatchObject([{ de: id(3), texto: `Le devolvieron el cupo sin conexión a ZapSign. Motivo: ${MIRO.sinZapsign.motivo}` }]);
+    expect(Z.estado.pedidos).toEqual([]);
+  });
+  it("la confirmación y un motivo escrito son obligatorios en el pedido", () => {
+    const vale = (sinZapsign: object) => EsquemaAccion.safeParse({ accion: "pasar", lugar: BOG, revision: 0, id: id(3), a: id(4), sinZapsign }).success;
+    expect([vale(MIRO.sinZapsign), vale({ ...MIRO.sinZapsign, revisado: false }), vale({ revisado: true, motivo: "          no" }), vale({ revisado: true })]).toEqual([true, false, false, false]);
+  });
+  it("con conexión no se pide, y la confirmación a mano no salta la revisión de ZapSign", async () => {
+    Z.firmar(adulto(3)); await leer();
+    expect(await hacer({ accion: "pasar", id: id(3), a: id(4), ...MIRO })).toMatchObject({ ok: false, mensaje: expect.stringContaining("ya firmó") });
+    expect(await pasar(1, 4)).toMatchObject({ ok: true });
+    expect((await ver()).mov.pasos[0]).not.toHaveProperty("motivo");
+  });
+  it("al terminar el plazo nadie queda vencido: no se sabe si firmaron", async () => {
+    desconectar(); mundo.hasta = "2020-01-01";
+    const x = await ver(), c = await contexto(fuente, TODO);
+    expect(await estados()).toEqual({ 1: "por", 2: "por", 3: "por" });
+    expect([x.s.porPasar, x.s.titulares.every((t) => t.duda), estadoCiudad(x, c.sinDatos)[0]]).toEqual([0, true, "Sin datos"]);
+    expect(novedad(c, x.s.titulares[0]!)).toBe("El plazo terminó el 1 ene. Revisa en ZapSign si firmó");
+    expect(await tramiteDe(fuente, id(1), "col")).toMatchObject({ estado: "por", nombre: "Sin datos" });
+    const r = await cuposDeHoy(fuente);
+    expect([r.sin, r.sinDatos]).toEqual([[], true]);
+  });
+  it("una lectura hecha antes de terminar el plazo tampoco alcanza", async () => {
+    Z.firmar(adulto(1)); await leer();
+    const manana = Date.now() + 2 * DIA; mundo.hasta = new Date(Date.now() + DIA / 2).toISOString().slice(0, 10);
+    expect(await estados(manana + DIA)).toEqual({ 1: "fir", 2: "por", 3: "por" });
+  });
+  it("si ya se le escribió a alguien por WhatsApp, la ciudad no se puede volver a seleccionar", async () => {
+    desconectar();
+    expect(await hayTramite(fuente, [id(1), id(3)])).toBe(false);
+    expect(await hacer({ accion: "whatsapp", id: id(3) })).toMatchObject({ ok: true });
+    expect(mundo.notas.at(-1)!.texto).toBe("Abrió WhatsApp con un recordatorio: sin datos.");
+    expect([await hayTramite(fuente, [id(1), id(3)]), await hayTramite(fuente, [id(11)])]).toEqual([true, false]);
   });
 });
 
@@ -292,6 +346,7 @@ describe("Plantillas y seguimiento", () => {
     expect(await hacer({ accion: "quitarPlantilla", revision: 2, pais: "col", edad: "men", lugar: BOG })).toMatchObject({ ok: true });
   });
   it("abrir WhatsApp queda anotado, también si lo hace un monitor", async () => {
+    await leer();
     expect(await hacer({ accion: "whatsapp", id: id(3) }, MONITOR, SOLO_COL)).toMatchObject({ ok: true });
     expect(mundo.notas).toMatchObject([{ de: id(3), texto: "Abrió WhatsApp con un recordatorio: sin empezar.", por: "Ana Gómez" }]);
     expect(await hacer({ accion: "whatsapp", id: id(4) })).toMatchObject({ ok: false });
@@ -356,6 +411,8 @@ describe("Pantallas y permisos", () => {
     const h = await pinta({});
     expect(h).toContain("ZapSign todavía no está conectado");
     expect(h).not.toContain("Recordar por correo");
+    mundo.hasta = "2020-01-01";
+    for (const t of [await pinta({}), await pinta({ ciudad: BOG })]) { expect(t).toContain("El panel no sabe quién alcanzó a firmar"); expect(t).toContain("Sin datos"); for (const n of ["Se venció la", "por pasar</b>", "Cupos por pasar"]) expect(t).not.toContain(n); }
     mundo.ciudades = [];
     expect(await pinta({})).toContain("Todavía no hay ciudades confirmadas");
   });

@@ -220,6 +220,16 @@ describe("En el panel", () => {
     expect(await hacer(reabrir)).toMatchObject({ ok: true });
     expect([await confirmado(), await confirmadoDe(id(3)), await (await getDb()).collection(COL_RESULTADO).countDocuments()]).toEqual([[], null, 0]);
   });
+  it("tampoco se puede reabrir si solo se avisó a quien quedó bajo la nota mínima", async () => {
+    gente[4] = { ...gente[4]!, entrevista: 2 };
+    await hacer({ accion: "cupos", lugar: BOG, valor: Q(2) });
+    expect(await confirmar([BOG])).toMatchObject({ ok: true });
+    expect((await confirmado())[0]).toMatchObject({ bajo: [id(5)] });
+    const reabrir = (aviso: number) => leerFinal().then(({ revision }) => cambiar({ ...fuente, avisadas: async (l) => l.includes(id(aviso)) }, TODO, JEFE, ANA, { accion: "reabrir", lugar: BOG, motivo: "Un motivo cualquiera", revision } as never, LUEGO));
+    expect(await reabrir(5)).toMatchObject({ ok: false, mensaje: expect.stringContaining("ya se enviaron") });
+    // De otra ciudad: no detiene a esta.
+    expect(await reabrir(11)).toMatchObject({ ok: true });
+  });
   it("coordinación solo toca sus países y no ve datos sensibles", async () => {
     await hacer({ accion: "cupos", lugar: BOG, valor: Q(2, { muj: 1 }) });
     const c = await contexto(fuente, LUEGO);

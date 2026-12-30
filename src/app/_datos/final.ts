@@ -6,6 +6,7 @@ import { errorJson, ipCliente, mismoOrigen } from "@/shared/http/peticion";
 import { puede } from "@/modules/auth/permisos";
 import { registrarCambio, type UsuarioSesion } from "@/modules/auth/service";
 import { exigirApi } from "@/modules/auth/servidor";
+import { hayTramite } from "@/modules/contratos/service";
 import { yaAvisadas } from "@/modules/correos/repository";
 import { nombreDe } from "@/modules/entrevistas/config";
 import { contexto, filaEn, ultimoTurno } from "@/modules/entrevistas/service";
@@ -14,6 +15,7 @@ import type { Fuente, Permisos, Resultado } from "@/modules/final/service";
 import { leerFormularios } from "@/modules/inscripcion/formulario/leer";
 import { leerLugares, preguntasDeFinal, respuestasDeFinal } from "@/modules/inscripcion/panel/paraSeleccion";
 import { puntajes } from "@/modules/seleccion/fase2/avance";
+import { fuenteContratos } from "./contratos";
 import { fuenteEntrevistas } from "./entrevistas";
 
 /**
@@ -45,7 +47,7 @@ export const fuenteFinal: Fuente = {
   fases: async () => { const { fases } = await leerFases(), de = (tipo: string) => fases.find((f) => f.tipo === tipo && f.activa); return { entrevistas: de("entrevista"), final: de("final") }; },
   preguntas: async () => preguntasDeFinal(await leerFormularios()),
   lugares: async () => (await leerLugares()).lista,
-  avisadas: yaAvisadas,
+  avisadas: async (ids) => (await yaAvisadas(ids)) || (await hayTramite(fuenteContratos, ids)),
 };
 export const permisosFinal = (rol: string): Permisos => ({ gestiona: puede(rol, "gestionar_final"), reabre: puede(rol, "reabrir_final") });
 

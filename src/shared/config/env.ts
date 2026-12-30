@@ -43,6 +43,9 @@ const Esquema = z.object({
   CRON_SECRET: opcional,
   // Clave que cifra los accesos a la prueba de la fase 2 (32 bytes en base64). Sin ella no se pueden cargar ni ver.
   ACCESOS_CLAVE: opcional,
+  // Contratos (ZapSign), solo para leer. Sin el token no se sabe quién ha firmado. «pruebas» usa el ambiente de pruebas de ZapSign.
+  ZAPSIGN_TOKEN: opcional,
+  ZAPSIGN_ENTORNO: z.preprocess((v) => v || undefined, z.enum(["pruebas", "produccion"]).default("pruebas")),
   // Copias de seguridad: destino (Google Drive o Amazon S3) y clave PÚBLICA de cifrado (npm run respaldo:claves).
   // Sin la clave pública y un destino completo no hay copias.
   RESPALDO_DRIVE_CUENTA: opcional,

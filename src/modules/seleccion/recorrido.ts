@@ -28,7 +28,11 @@ export type Recorrido = {
 };
 
 /** Lo que decidió la selección final, cuando la ciudad ya está confirmada. */
-export type ResultadoFinal = { grupo: "sel" | "esp" | "bajo"; por: string; en: number };
+export type ResultadoFinal = {
+  grupo: "sel" | "esp" | "bajo"; por: string; en: number;
+  /** Lo que pasó después con su cupo. `paso`: el de la fase de contratos, si tiene o tuvo un cupo. */
+  despues?: { cupo: "con" | "perdido" | "espera" | "sin"; deLista: boolean; motivo?: string; por?: string; en?: number; paso?: Pick<Paso, "estado" | "resultado" | "motivo" | "fecha" | "quien"> };
+};
 const cuando = (ms: number) => fechaHora(aLocal(ms, "col"));
 /** "Fase 1: filtro y puntaje" → "Fase 1" */
 export const nombreCorto = (nombre: string): string => nombre.split(":")[0]!.trim();
@@ -81,9 +85,20 @@ export async function recorridoDe(fuentes: Fuentes, alcance: AlcanceSensible, pe
         fuera = { fase: "las entrevistas", motivo, quien, fecha }; sigue = false;
       } else if (f.tipo === "entrevista") pasos.push({ ...p, estado: "ok", resultado: "Pasa", fecha, quien });
       else {
-        pasos.push({ ...p, estado: grupo === "sel" ? "ok" : "espera", resultado: grupo === "sel" ? "Con cupo" : "En lista de espera", fecha, quien });
-        sigue = false;
+        const x = final.despues, tuvo = grupo === "sel" || x?.deLista, cuandoFue = x?.en ? cuando(x.en) : fecha, por = x?.por ?? quien;
+        if (tuvo) pasos.push({ ...p, estado: "ok", resultado: "Con cupo", ...(x?.deLista ? { motivo: "Recibió un cupo de la lista de espera" } : {}), fecha, quien });
+        else if (x?.cupo === "sin" || x?.cupo === "perdido") {
+          const m = x.motivo ?? "Los cupos de su ciudad ya se asignaron";
+          pasos.push({ ...p, estado: "no", resultado: x.cupo === "sin" ? "Sin cupo" : "Rechazó el cupo", motivo: m, fecha: cuandoFue, quien: por });
+          fuera = { fase: "la selección final", motivo: m, quien: por, fecha: cuandoFue };
+        } else pasos.push({ ...p, estado: "espera", resultado: "En lista de espera", fecha, quien });
+        sigue = Boolean(tuvo && x?.paso);
       }
+    } else if (f.tipo === "contrato" && final?.despues?.paso) {
+      const x = final.despues;
+      pasos.push({ ...p, ...x.paso! });
+      if (x.cupo === "perdido") fuera = { fase: "los contratos", motivo: x.motivo ?? "", quien: x.por ?? "", fecha: x.en ? cuando(x.en) : "" };
+      sigue = false;
     } else {
       // De la fase que sigue a la 2 se sabe quién llegó, pero no su resultado hasta que se confirme la selección final.
       const [e, resultado] = antes ? (["nada", "Todavía no empieza"] as const) : estado === "terminada" ? (["espera", "Sin confirmar"] as const) : (["curso", "Está en esta fase"] as const);

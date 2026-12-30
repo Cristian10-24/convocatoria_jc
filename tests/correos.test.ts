@@ -52,7 +52,7 @@ const inicial = (c: Clave) => textoInicial(FASES_INICIALES.find((f) => f.id === 
 
 describe("Textos", () => {
   it("los iniciales son válidos, no se contradicen y quedan sin datos por llenar", () => {
-    expect(claves).toHaveLength(19);
+    expect(claves).toHaveLength(20);
     for (const { clave, fase } of claves) {
       const t = textoInicial(fase, partes(clave).grupo), limite = fechaLimite(clave, FASES_INICIALES);
       expect([clave, errorTexto(clave, t), fraseRara(clave, t)]).toEqual([clave, null, null]);
@@ -303,7 +303,8 @@ describe("Resultado final", () => {
       await accion("tanda", clave, await empezar(clave, 1));
       expect(correos.map((c) => c.para)).toEqual([para]);
     }
-    expect(await preparar("f4-no")).toMatchObject({ decidido: false });
+    // Contratos: al reabrir y confirmar, la lista de espera sigue esperando hasta que todos firmen.
+    expect(await preparar("f4-no")).toMatchObject({ decidido: true, cifras: { pendientes: 0 }, fuera: [{ motivo: "En su ciudad todavía hay contratos por firmar", total: 1 }] });
     const paso = async (x: typeof cupo) => { const f = await datosFicha(admin.u, x); return [f.pasos.slice(3).map((y) => y.resultado), f.fuera?.fase ?? null]; };
     expect(await paso(cupo)).toEqual([["Pasa", "Con cupo", expect.any(String)], null]);
     expect(await paso(espera)).toEqual([["Pasa", "En lista de espera", expect.any(String)], null]);

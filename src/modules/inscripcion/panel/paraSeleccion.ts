@@ -43,13 +43,14 @@ export async function estudiosPorIds(ids: string[]): Promise<Map<string, { grado
   }));
 }
 
-/** Nombre y correo del acudiente de quienes lo registraron al inscribirse. */
-export async function acudientesPorIds(ids: string[]): Promise<Map<string, { nombre: string; correo: string }>> {
+export type Acudiente = { nombre: string; apellidos: string; correo: string; telefono: string; relacion: string };
+/** El acudiente de quienes lo registraron al inscribirse. `nombre`: solo los nombres. */
+export async function acudientesPorIds(ids: string[]): Promise<Map<string, Acudiente>> {
   if (!ids.length) return new Map();
-  const docs = await (await coleccion())
-    .find({ _id: { $in: ids.map((id) => new ObjectId(id)) }, convocatoria: entorno().CONVOCATORIA_ID, acudiente: { $exists: true } }, { projection: { "acudiente.nombres": 1, "acudiente.correo": 1 } })
-    .toArray();
-  return new Map(docs.flatMap((d) => (d.acudiente ? [[d._id.toHexString(), { nombre: d.acudiente.nombres, correo: d.acudiente.correo }] as const] : [])));
+  const [docs, formularios] = await Promise.all([
+    (await coleccion()).find({ _id: { $in: ids.map((id) => new ObjectId(id)) }, convocatoria: entorno().CONVOCATORIA_ID, acudiente: { $exists: true } }, { projection: { pais: 1, acudiente: 1 } }).toArray(), leerFormularios(),
+  ]);
+  return new Map(docs.flatMap(({ _id, pais, acudiente: a }) => (a ? [[_id.toHexString(), { nombre: a.nombres, apellidos: a.apellidos, correo: a.correo, telefono: a.telefono, relacion: a.relacionOtra || etiquetaOpcion("acudienteRelacion", a.relacion, pais, formularios) }] as const] : [])));
 }
 
 export async function radicadosExistentes(radicados: string[]): Promise<Set<string>> {

@@ -8,6 +8,7 @@ const laFase = (nombre: string): string => (/^fase \d+$/i.test(nombre) ? `la ${n
 export function chipDe(actual: Paso | null, fuera: Fuera | null): Chip {
   if (fuera) return { texto: `No pasó ${fuera.fase}`, clase: "chip c-mal" };
   if (!actual) return { texto: "Inscripción enviada", clase: "chip c-info" };
+  if (actual.resultado === "Contrato firmado") return { texto: actual.resultado, clase: "chip c-si" };
   if (actual.estado === "ok") return { texto: `Pasó ${laFase(actual.nombre)}`, clase: "chip c-si" };
   return { texto: `En ${laFase(actual.nombre)}`, clase: actual.estado === "espera" ? "chip c-alerta" : "chip c-info" };
 }

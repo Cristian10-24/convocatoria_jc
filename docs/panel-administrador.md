@@ -69,6 +69,8 @@ cada lista). Reglas en `DECISIONES.md`, 112 a 120. Con el correo sin configurar,
 | `/admin/seleccion/entrevistas` · `/<n>` · `/<n>/hojas` | Jornadas, paneles, puestos, avance y hojas para imprimir. Las organizan Administración, Dirección y Coordinación; Consulta solo mira. |
 | `/admin/jurado` · `/<n>` · `/<n>/hoja` | Lo único que ve un jurado: sus jornadas, su tabla y su hoja. |
 | `/admin/seleccion/final` | Fórmula general y de cada ciudad, cupos y mínimos, y resultado. Cada ciudad se confirma aparte. |
+| `/admin/seleccion/contratos?ciudad=&tab=` | En qué va cada contrato, seguimiento y WhatsApp, lista de espera, plantillas y documentos sin reconocer. |
 
 Las tres preguntas de la entrevista ya vienen escritas y se cambian en «Configuración» hasta que se ponga la primera nota. Código en
-`src/modules/entrevistas` y `src/modules/final`. Reglas en `DECISIONES.md`, 135 a 149.
+`src/modules/entrevistas`, `src/modules/final` y `src/modules/contratos`. Reglas en `DECISIONES.md`, 135 a 149 y 161 a 168.
+Para conectar ZapSign: `docs/operacion/zapsign.md`.

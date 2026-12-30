@@ -44,13 +44,17 @@ export const PERMISOS = [
   "gestionar_final",
   /** Volver a abrir una ciudad confirmada, antes de enviar correos o contratos. */
   "reabrir_final",
+  /** Pasar cupos y unir documentos de ZapSign, en las ciudades de sus países. Ver los contratos solo pide `ver_inscritos`. */
+  "gestionar_contratos",
+  /** Las plantillas de ZapSign. */
+  "configurar_contratos",
 ] as const;
 export type Permiso = (typeof PERMISOS)[number];
 
 export const PERMISOS_POR_ROL: Record<Rol, readonly Permiso[]> = {
-  admin: ["ver_panel", "ver_inscritos", "ver_detalle_sensible", "exportar", "gestionar_usuarios", "reenviar_correos", "enviar_recordatorios", "configurar_convocatoria", "decidir_duplicados", "gestionar_accesos", "gestionar_fase1", "gestionar_fase2", "editar_inscritos", "comentar", "gestionar_correos", "organizar_entrevistas", "configurar_entrevistas", "gestionar_final", "reabrir_final"],
-  direccion: ["ver_panel", "ver_inscritos", "ver_detalle_sensible", "gestionar_fase1", "gestionar_fase2", "comentar", "organizar_entrevistas", "configurar_entrevistas", "gestionar_final", "reabrir_final"],
-  coordinador: ["ver_panel", "ver_inscritos", "gestionar_fase1", "gestionar_fase2", "comentar", "organizar_entrevistas", "gestionar_final"],
+  admin: ["ver_panel", "ver_inscritos", "ver_detalle_sensible", "exportar", "gestionar_usuarios", "reenviar_correos", "enviar_recordatorios", "configurar_convocatoria", "decidir_duplicados", "gestionar_accesos", "gestionar_fase1", "gestionar_fase2", "editar_inscritos", "comentar", "gestionar_correos", "organizar_entrevistas", "configurar_entrevistas", "gestionar_final", "reabrir_final", "gestionar_contratos", "configurar_contratos"],
+  direccion: ["ver_panel", "ver_inscritos", "ver_detalle_sensible", "gestionar_fase1", "gestionar_fase2", "comentar", "organizar_entrevistas", "configurar_entrevistas", "gestionar_final", "reabrir_final", "gestionar_contratos"],
+  coordinador: ["ver_panel", "ver_inscritos", "gestionar_fase1", "gestionar_fase2", "comentar", "organizar_entrevistas", "gestionar_final", "gestionar_contratos"],
   lector: ["ver_panel", "ver_inscritos", "comentar"],
   jurado: ["calificar_entrevistas"],
 };

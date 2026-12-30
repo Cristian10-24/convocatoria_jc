@@ -4,17 +4,23 @@
 import { fechaHora } from "@/shared/config/calendario";
 import { diaCorto, FASE_1, FASE_2, type Fase } from "@/shared/config/fases";
 
-/** si: pasan. acu: acudientes de menores que pasan. no: no pasan. rec: les falta algo. */
-export const GRUPOS = ["si", "acu", "no", "rec"] as const;
+/** si: pasan. acu: acudientes de menores que pasan. no: no pasan. rec: les falta algo. una: en los contratos, solo les falta la firma del acudiente. */
+export const GRUPOS = ["si", "acu", "no", "rec", "una"] as const;
 export type Grupo = (typeof GRUPOS)[number];
-export const NOMBRE_GRUPO: Record<Grupo, string> = { si: "Pasan", acu: "Acudientes", no: "No pasan", rec: "Recordatorio" };
-export const DETALLE_GRUPO: Record<Grupo, string> = {
-  si: "Personas que pasan", acu: "Acudientes de menores de edad que pasan", no: "Personas que no pasan", rec: "Personas a quienes les falta algo",
+export const NOMBRE_GRUPO: Record<Grupo, string> = { si: "Pasan", acu: "Acudientes", no: "No pasan", rec: "Recordatorio", una: "Falta el acudiente" };
+const DETALLE_GRUPO: Record<Grupo, string> = {
+  si: "Personas que pasan", acu: "Acudientes de menores de edad que pasan", no: "Personas que no pasan", rec: "Personas a quienes les falta algo", una: "Menores a quienes solo les falta la firma del acudiente",
+};
+/** En los contratos los grupos dependen de las firmas. */
+const EN_CONTRATOS: Record<string, readonly [nombre: string, detalle: string]> = {
+  "f5-si": ["Enlace del contrato", "Personas con cupo que no han empezado"], "f5-rec": ["Sin firmar", "Personas que no han firmado"], "f5-una": ["Falta el acudiente", DETALLE_GRUPO.una], "f5-acu": ["Acudientes sin firmar", "Acudientes que no han firmado"],
 };
 /** Fase y grupo: «f2-no». */
 export type Clave = `${string}-${Grupo}`;
-export const CLAVE = /^[a-z0-9]{1,12}-(si|acu|no|rec)$/;
+export const CLAVE = /^[a-z0-9]{1,12}-(si|acu|no|rec|una)$/;
 export const partes = (clave: Clave): { fase: string; grupo: Grupo } => { const [fase, grupo] = clave.split("-") as [string, Grupo]; return { fase, grupo }; };
+export const nombreGrupo = (clave: Clave): string => EN_CONTRATOS[clave]?.[0] ?? NOMBRE_GRUPO[partes(clave).grupo];
+export const detalleGrupo = (clave: Clave): string => EN_CONTRATOS[clave]?.[1] ?? DETALLE_GRUPO[partes(clave).grupo];
 /** El que lleva usuario, contraseña y enlace de la prueba: lo envía la selección, con su propio registro. */
 export const ACCESO: Clave = "f1-si";
 export const INCOMPLETAS: Clave = "f1-rec";
@@ -22,11 +28,11 @@ export const INCOMPLETAS: Clave = "f1-rec";
 export const CITA: Clave = "f3-rec";
 
 /** Quien llega a los contratos ya tiene su cupo: ahí nadie «no pasa». */
-export const gruposDe = (f: Pick<Fase, "tipo">): Grupo[] => GRUPOS.filter((g) => g !== "no" || f.tipo !== "contrato");
+export const gruposDe = (f: Pick<Fase, "tipo">): Grupo[] => (f.tipo === "contrato" ? ["si", "rec", "una", "acu"] : ["si", "acu", "no", "rec"]);
 export const clavesDe = (f: Pick<Fase, "id" | "tipo">): Clave[] => gruposDe(f).map((g): Clave => `${f.id}-${g}`);
 /** "Fase 1: filtro y puntaje" → "Fase 1" */
 export const faseCorta = (f: Pick<Fase, "nombre">): string => f.nombre.split(":")[0]!.trim();
-export const nombreClave = (f: Pick<Fase, "nombre">, g: Grupo): string => `${faseCorta(f)}, ${NOMBRE_GRUPO[g].toLowerCase()}`;
+export const nombreClave = (f: Pick<Fase, "id" | "nombre">, g: Grupo): string => `${faseCorta(f)}, ${nombreGrupo(`${f.id}-${g}`).toLowerCase()}`;
 
 // ---------- Datos que se llenan solos ----------
 
@@ -69,7 +75,7 @@ export function errorTexto(clave: Clave, t: Texto): ErrorTexto | null {
 /** Una frase que contradice al grupo: decirle que pasó a quien no pasa, o al revés. */
 export function fraseRara(clave: Clave, t: Texto): string | null {
   const { grupo } = partes(clave), texto = `${t.asunto} ${t.cuerpo}`.toLowerCase();
-  if (grupo === "rec") return null;
+  if (grupo === "rec" || grupo === "una") return null;
   // «No tienes un cupo» sí es lo que se le dice a quien no pasa.
   if (grupo === "no") return /pasaste a la|tienes un cupo/.exec(texto.replace(/\bno (?:pasaste a la|tienes un cupo)/g, ""))?.[0] ?? null;
   return /no pas(?:as|aste|ó)\b|no fuiste seleccionad[oa]/.exec(texto)?.[0] ?? null;
@@ -117,11 +123,12 @@ const INICIALES: Record<string, Texto> = {
   "f3-no": de("Resultado de tu entrevista en Jóvenes creaTIvos 2027", [HOLA, "Gracias por presentarte a la entrevista y por contarnos sobre ti.", `Revisamos los resultados y no pasas a la selección final. ${TERMINA}`, LO_MEJOR]),
   "f3-rec": de("Tu entrevista: día, hora y enlace", [HOLA, "Tu entrevista con el equipo de Jóvenes creaTIvos es el {cita}.", "Es en línea, dura unos 20 minutos y participan otras personas de la convocatoria. Entra 5 minutos antes con el botón de este correo, desde un lugar tranquilo y con buena conexión.", "Si recibes otro correo con una hora distinta, vale el más reciente."], "Entrar a la entrevista"),
   "f4-si": de("Tienes un cupo en Jóvenes creaTIvos 2027", [HOLA, "Tienes un cupo en Jóvenes creaTIvos 2027, en {ciudad}.", "Para conservarlo falta firmar el contrato. Te llegará en otro correo y podrás firmarlo hasta el {fecha límite}."]),
-  "f4-acu": de("{nombre} tiene un cupo en Jóvenes creaTIvos 2027", [HOLA_ACU, "{nombre} tiene un cupo en Jóvenes creaTIvos 2027, en {ciudad}.", "Como es menor de edad, el contrato lo firma su representante legal. Te llegará en otro correo y podrás firmarlo hasta el {fecha límite}."]),
+  "f4-acu": de("{nombre} tiene un cupo en Jóvenes creaTIvos 2027", [HOLA_ACU, "{nombre} tiene un cupo en Jóvenes creaTIvos 2027, en {ciudad}.", "Como es menor de edad, el contrato lo firman los dos. El enlace llegará en otro correo y podrán firmarlo hasta el {fecha límite}."]),
   "f4-no": de("Resultado final de Jóvenes creaTIvos 2027", [HOLA, "Gracias por llegar hasta la última parte del proceso.", "Los cupos de {ciudad} ya se asignaron y no tienes un cupo en 2027. Con este resultado termina tu participación en esta convocatoria.", LO_MEJOR]),
   "f4-rec": de("Confirma tus datos para el contrato", [HOLA, "Para preparar tu contrato falta confirmar algunos datos. Tienes hasta el {fecha límite}."], "Confirmar mis datos"),
-  "f5-si": de("Tu contrato está listo para firmar", [HOLA, "Tu contrato de Jóvenes creaTIvos 2027 está listo. Léelo completo antes de firmarlo.", "Tienes hasta el {fecha límite}."], "Leer y firmar"),
-  "f5-acu": de("El contrato de {nombre} está listo para firmar", [HOLA_ACU, "El contrato de {nombre} en Jóvenes creaTIvos 2027 está listo. Como es menor de edad, lo firma su representante legal.", "Léelo completo antes de firmarlo. Tienes hasta el {fecha límite}."], "Leer y firmar"),
+  "f5-si": de("Tu contrato está listo para firmar", [HOLA, "Tu contrato de Jóvenes creaTIvos 2027 está listo. Abre el enlace, llena tus datos y léelo completo antes de firmarlo.", "Si eres menor de edad, llena también los datos de tu acudiente. El contrato vale cuando firman los dos.", "Tienes hasta el {fecha límite}."], "Leer y firmar"),
+  "f5-una": de("Falta la firma de tu acudiente", [HOLA, "Ya tenemos tu firma en el contrato. Falta la de tu acudiente, la persona que escribiste en el documento.", "Pídele que firme antes del {fecha límite}. El contrato vale cuando están las dos firmas."]),
+  "f5-acu": de("Falta tu firma en el contrato de {nombre}", [HOLA_ACU, "{nombre} ya firmó su contrato de Jóvenes creaTIvos 2027 y te puso como su acudiente. Como es menor de edad, falta tu firma.", "Léelo completo antes de firmarlo. Tienes hasta el {fecha límite}."], "Leer y firmar"),
   "f5-rec": de("Falta tu firma", [HOLA, "Tu contrato sigue sin firmar. Tienes hasta el {fecha límite}. Si no lo firmas antes, tu cupo pasa a la lista de espera."], "Leer y firmar"),
 };
 /** El texto con el que empieza cada correo. Para una fase agregada en «Fases», uno básico con su nombre. */
@@ -131,6 +138,7 @@ export function textoInicial(f: Pick<Fase, "id" | "nombre">, g: Grupo): Texto {
     si: de(`Pasaste: ${n}`, [HOLA, `Pasaste «${n}» de Jóvenes creaTIvos 2027.`, "Te escribiremos con lo que sigue. Revisa tu correo todos los días, también la carpeta de no deseados."]),
     acu: de(`{nombre} pasó: ${n}`, [HOLA_ACU, `{nombre} pasó «${n}» de Jóvenes creaTIvos 2027.`, NADA]),
     no: de(`Resultado: ${n}`, [HOLA, "Gracias por participar y por el tiempo que le dedicaste.", `Revisamos los resultados y no continúas después de «${n}». ${TERMINA}`, LO_MEJOR]),
+    una: de(`Falta la firma de tu acudiente: ${n}`, [HOLA, `Falta la firma de tu acudiente en «${n}» de Jóvenes creaTIvos 2027.`]),
     rec: de(`Te falta algo: ${n}`, [HOLA, `Todavía te falta algo en «${n}» de Jóvenes creaTIvos 2027.`]),
   }[g];
 }

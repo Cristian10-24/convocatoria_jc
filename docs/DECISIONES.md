@@ -461,3 +461,23 @@ La rama sale de `feature/meta-y-velocidad` (no estaba en main) para no perder la
 
 160. **`f1-acu` espera a `f1-si`, persona por persona.** Ese correo le dice a la familia que las instrucciones ya llegaron al correo de la persona,
      así que solo sale para quienes ya recibieron su usuario y contraseña. Los demás se ven en «Quedan por fuera» y se les escribe en otro envío.
+
+## Contratos y lista de espera (rama feature/contratos-seguimiento)
+
+Del 150 al 159 eran de una versión que no se publicó.
+
+161. **Se firma en ZapSign y el panel solo lee** (Fundación, 29 dic. 2026). Cada persona llena una plantilla que cambia por país, edad y, a veces,
+     ciudad. El panel no crea, cambia ni borra documentos. Los estados se leen por consulta; no se usan avisos automáticos de ZapSign.
+162. **Un contrato se reconoce por el número de documento que escribió el participante**, y su nombre debe compartir al menos una palabra. Lo que no
+     coincide no cambia ningún estado: aparece en «documentos sin reconocer» y una persona lo une. El nombre solo sirve de sugerencia.
+163. **Un mayor de edad firma solo; un menor, con su acudiente.** Un menor nunca queda «Firmado» con una sola firma, aunque ZapSign lo dé por firmado. La
+     edad es la del día en que llenó el contrato, y quién es el acudiente lo dice el contrato, no la inscripción.
+164. **Un cupo nunca pasa solo.** Una persona lo decide, el servidor vuelve a calcular quién sigue (más puntaje, manteniendo los mínimos) y se puede devolver
+     mientras quien lo recibió no haya empezado su contrato. Se vence con la fecha final de la fase, pero sigue siendo de quien lo tenía.
+165. **Con una lectura vieja no se decide.** Después de 30 minutos no se pasa un cupo ni se envía un recordatorio. Justo antes de hacerlo se vuelve a
+     leer el contrato de esa persona y se buscan los que alguien haya empezado después de la última lectura.
+166. **Quien ya firmó no recibe recordatorios.** Los de contratos se repiten, con 24 horas entre uno y otro, hasta el último día de la fase. El del
+     acudiente va al correo del contrato, con su enlace para firmar, que se pide en ese momento y no se guarda.
+167. **A la lista de espera se le escribe (`f4-no`) cuando todos en su ciudad firmaron.** Con un contrato empezado o un cupo movido, la ciudad ya no se reabre.
+168. **WhatsApp se abre con el mensaje escrito y la persona lo envía.** Queda anotado como comentario en la ficha que se abrió, no que se envió. Consulta ve el
+     celular del participante, pero no correos ni datos de contacto del acudiente.

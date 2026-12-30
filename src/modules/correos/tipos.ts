@@ -21,6 +21,12 @@ export type Canal = {
   /** Los correos que ya tenían su propio registro (accesos e inscripciones sin terminar) lo conservan. */
   propio?: { registros: Map<string, Registro>; enviar(id: string, lote: string, por: string, c: Contexto): Promise<boolean | null> };
   extras?(d: Destinatario, ahora: number): Extras;
+  /** Se puede repetir, con este tiempo entre uno y otro. */
+  cadaMs?: number;
+  /** La dirección viene de otro lado: no se corrige desde el seguimiento. */
+  ajena?: boolean;
+  /** Se pregunta justo antes de cada correo. null: ya no le toca. `falla`: no se puede enviar, y por qué. */
+  antes?(d: Destinatario): Promise<Extras | { falla: string } | null>;
 };
 export type Fuente = (clave: Clave, fases: readonly Fase[], c: Contexto, ahora: number) => Promise<Canal>;
 export type Actor = { id: string; nombre: string };

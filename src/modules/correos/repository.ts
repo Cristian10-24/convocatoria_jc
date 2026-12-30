@@ -41,14 +41,14 @@ export async function mensajesDe(inscripcion: string): Promise<(Registro & { cla
   return docs.map((m) => ({ clave: m.clave, ...aRegistro(m) }));
 }
 
-type Toma = { clave: Clave; inscripcion: string; lote: string; por: string; huella: string; recordatorio: boolean; sobre?: string };
+type Toma = { clave: Clave; inscripcion: string; lote: string; por: string; huella: string; recordatorio: boolean; sobre?: string; /** Se repite sin límite, con este tiempo entre uno y otro. */ cadaMs?: number };
 /** Reserva el envío. false: otro proceso lo tiene, este envío ya le escribió, o ya lo recibió. */
-export async function tomarMensaje({ recordatorio, sobre, clave, inscripcion, ...t }: Toma, ahora: Date, plazoMs: number): Promise<boolean> {
+export async function tomarMensaje({ recordatorio, sobre, cadaMs, clave, inscripcion, ...t }: Toma, ahora: Date, plazoMs: number): Promise<boolean> {
   const id = { convocatoria: entorno().CONVOCATORIA_ID, clave, inscripcion };
-  const yaPaso = new Date(ahora.getTime() - DIAS_ENTRE_RECORDATORIOS * 86_400_000);
+  const yaPaso = new Date(ahora.getTime() - (cadaMs ?? DIAS_ENTRE_RECORDATORIOS * 86_400_000));
   const y: Filter<Mensaje>[] = [
     { $or: [{ estado: { $ne: "enviando" } }, { bloqueadoHasta: { $lt: ahora } }] }, { lote: { $ne: t.lote } },
-    recordatorio ? { $or: [{ enviadoEn: { $exists: false } }, { enviadoEn: { $lte: yaPaso }, envios: { $lt: MAX_RECORDATORIOS } }, ...(sobre ? [{ sobre: { $ne: sobre } }] : [])] } : { enviadoEn: { $exists: false } },
+    recordatorio ? { $or: [{ enviadoEn: { $exists: false } }, { enviadoEn: { $lte: yaPaso }, ...(cadaMs ? {} : { envios: { $lt: MAX_RECORDATORIOS } }) }, ...(sobre ? [{ sobre: { $ne: sobre } }] : [])] } : { enviadoEn: { $exists: false } },
   ];
   try {
     await (await coleccion()).updateOne({ ...id, $and: y }, { $set: { ...t, ...(sobre ? { sobre } : {}), estado: "enviando", bloqueadoHasta: new Date(ahora.getTime() + plazoMs), actualizadoEn: ahora }, $setOnInsert: { creadoEn: ahora, envios: 0 } }, { upsert: true });

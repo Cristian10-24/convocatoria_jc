@@ -23,7 +23,7 @@ export default function EditorTexto({ clave, texto, alCambiar, ocupado }: Props)
       </div>
       {llevaBoton(clave) ? (
         <label className="campo"><span className="lbl">Texto del botón</span><input className="input input-sm" maxLength={MAX.boton} value={texto.boton} disabled={ocupado} {...marca("boton")} onChange={(e) => alCambiar({ ...texto, boton: e.target.value })} />{falla("boton")}
-          <span className="ayuda">{clave === "f1-si" ? "Abre la plataforma de la prueba. El enlace a la página de la fase 2 se agrega solo." : "Abre la página de la persona. El enlace es distinto para cada quien."}</span></label>
+          <span className="ayuda">{clave === "f1-si" ? "Abre la plataforma de la prueba. El enlace a la página de la fase 2 se agrega solo." : clave.startsWith("f5-") ? "Abre el contrato en ZapSign: el que ya empezó o, si no, la plantilla que le toca." : "Abre la página de la persona. El enlace es distinto para cada quien."}</span></label>
       ) : null}
     </>
   );

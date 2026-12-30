@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { NOMBRE_PAIS } from "@/shared/config/paises";
 import { armarCorreo, EJEMPLO } from "@/shared/correos/armar";
-import { DETALLE_GRUPO, errorTexto, faseCorta, fraseRara, partes, type Clave, type Grupo } from "@/shared/correos/plantillas";
+import { detalleGrupo, errorTexto, faseCorta, fraseRara, partes, type Clave, type Grupo } from "@/shared/correos/plantillas";
 import Cajon from "@/shared/ui/panel/Cajon";
 import { n, personas } from "../reglas";
 import type { Preparacion } from "../service";
@@ -28,6 +28,7 @@ export default function Preparar({ d, opciones, miCorreo, tanda }: Props) {
   const van = d.cifras.pendientes, fuera = d.fuera.reduce((t, f) => t + f.total, 0), enCurso = d.estado === "enviando" || d.estado === "pausado", fase = faseCorta({ nombre: d.faseNombre });
   const cambio = (["asunto", "cuerpo", "boton"] as const).some((c) => texto[c].trim() !== guardada.texto[c].trim()), dice = fraseRara(clave, texto);
   const asunto = armarCorreo(clave, guardada.texto, { ...EJEMPLO, ...(d.plantilla.fecha ? { "fecha límite": d.plantilla.fecha } : {}) }, { para: "" }, "").asunto;
+  const sinCiudad = d.rutaFase === "/admin/seleccion/contratos";
   const ir = (p: number) => { setError(""); setPaso(p); };
   const escrito = numero.replace(/[\s.,]/g, ""), coincide = escrito === String(van), tandas = Math.max(1, Math.ceil(van / tanda));
 
@@ -70,13 +71,13 @@ export default function Preparar({ d, opciones, miCorreo, tanda }: Props) {
           <div className="co-cuerpo">
             <div className="co-dos">
               <label className="campo"><span className="lbl">Fase</span><select className="input input-sm" value={partes(clave).fase} onChange={(e) => { const f = opciones.find((x) => x.id === e.target.value)!; router.push(rutaPreparar((f.claves.find((c) => c.grupo === grupo) ?? f.claves[0]!).clave)); }}>{opciones.map((f) => <option key={f.id} value={f.id}>{f.nombre}</option>)}</select></label>
-              <label className="campo"><span className="lbl">A quiénes</span><select className="input input-sm" value={clave} onChange={(e) => router.push(rutaPreparar(e.target.value as Clave))}>{opciones.find((f) => f.id === partes(clave).fase)?.claves.map((c) => <option key={c.clave} value={c.clave}>{DETALLE_GRUPO[c.grupo]}</option>)}</select></label>
+              <label className="campo"><span className="lbl">A quiénes</span><select className="input input-sm" value={clave} onChange={(e) => router.push(rutaPreparar(e.target.value as Clave))}>{opciones.find((f) => f.id === partes(clave).fase)?.claves.map((c) => <option key={c.clave} value={c.clave}>{detalleGrupo(c.clave)}</option>)}</select></label>
             </div>
             {!d.decidido ? (
-              <div className="d-alerta co-aviso" role="note"><Lock /><div><b>{fase} aún no está confirmada</b><p>{d.rutaFase ? "Todavía no se sabe quién pasa. Confírmala en Selección y vuelve aquí." : "Todavía no se sabe quién pasa. Este correo se podrá enviar cuando su pantalla de Selección esté lista."}</p></div>{d.rutaFase ? <Link className="btn btn-borde" href={d.rutaFase}>Ir a {fase}</Link> : null}</div>
+              <div className="d-alerta co-aviso" role="note"><Lock /><div><b>{sinCiudad ? "Todavía no hay ciudades confirmadas" : `${fase} aún no está confirmada`}</b><p>{sinCiudad ? "Este correo sale cuando se confirma la selección final de una ciudad." : d.rutaFase ? "Todavía no se sabe quién pasa. Confírmala en Selección y vuelve aquí." : "Todavía no se sabe quién pasa. Este correo se podrá enviar cuando su pantalla de Selección esté lista."}</p></div>{d.rutaFase ? <Link className="btn btn-borde" href={d.rutaFase}>Ir a {sinCiudad ? "Contratos" : fase}</Link> : null}</div>
             ) : d.bloqueo ? <div className="d-alerta co-aviso" role="note"><TriangleAlert /><div><b>{d.bloqueo.titulo}</b><p>{d.bloqueo.detalle}</p></div>{d.bloqueo.enlace ? <Link className="btn btn-borde" href={d.bloqueo.enlace.href}>{d.bloqueo.enlace.texto}</Link> : null}</div> : null}
             {d.ya || enCurso ? <div className="aviso-info co-aviso" role="note"><Mail /><div><b>{enCurso ? "Este envío ya está en curso" : van ? `${personas(d.ya)} ya ${d.ya === 1 ? "está" : "están"} en el seguimiento` : "No queda nadie por recibir este correo"}</b><p>{enCurso ? "Síguelo o reanúdalo desde su seguimiento." : van ? `No se les repite. Solo sale para ${personas(van)}.` : "Si a alguien no le salió, inténtalo otra vez desde el seguimiento."}</p></div><Link className="btn btn-borde" href={rutaSeguir(clave)}>Ver seguimiento</Link></div> : null}
-            {d.decidido ? <div><p className="co-cuantos"><b>{n(van)}</b> {grupo === "acu" ? (van === 1 ? "acudiente recibe el correo" : "acudientes reciben el correo") : van === 1 ? "persona recibe el correo" : "personas reciben el correo"}</p><p className="ayuda">{grupo === "rec" ? "Sale de lo que cada persona tiene pendiente." : `Sale de la decisión de ${fase}. Para cambiarla, ve a Selección.`}</p></div> : null}
+            {d.decidido ? <div><p className="co-cuantos"><b>{n(van)}</b> {grupo === "acu" ? (van === 1 ? "acudiente recibe el correo" : "acudientes reciben el correo") : van === 1 ? "persona recibe el correo" : "personas reciben el correo"}</p><p className="ayuda">{partes(clave).fase === "f5" ? "Según ZapSign en este momento. Quien ya firmó no recibe el recordatorio." : grupo === "rec" ? "Sale de lo que cada persona tiene pendiente." : `Sale de la decisión de ${fase}. Para cambiarla, ve a Selección.`}</p></div> : null}
           </div>
           {d.decidido ? (
             <div className="co-dos co-listas">
@@ -115,7 +116,7 @@ export default function Preparar({ d, opciones, miCorreo, tanda }: Props) {
         <section className="caja co-caja co-angosta-c" aria-label="Confirmar el envío">
           <div className="co-cuerpo">
             <h2 tabIndex={-1} ref={titulo}>Revisa y envía</h2>
-            <dl className="co-datos">{([["Fase", d.faseNombre], ["Destinatarios", DETALLE_GRUPO[grupo]], ["Reciben el correo", n(van)], ["Quedan por fuera", n(fuera)], ["Asunto", asunto], ["Prueba", prueba?.en ?? "Sin enviar"], ["Salida", tandas === 1 ? "En una sola tanda" : `En unas ${n(tandas)} tandas de hasta ${tanda}`]] as const).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+            <dl className="co-datos">{([["Fase", d.faseNombre], ["Destinatarios", detalleGrupo(clave)], ["Reciben el correo", n(van)], ["Quedan por fuera", n(fuera)], ["Asunto", asunto], ["Prueba", prueba?.en ?? "Sin enviar"], ["Salida", tandas === 1 ? "En una sola tanda" : `En unas ${n(tandas)} tandas de hasta ${tanda}`]] as const).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
             <div className="d-alerta" role="note"><TriangleAlert /><div><b>{grupo === "no" ? "Es un resultado que no se puede retirar." : "Un correo enviado no se puede retirar."}</b><br />Revisa el grupo y el asunto una última vez. Mientras sale, deja abierta la página que sigue.</div></div>
             <label className="campo co-confirmar"><span className="lbl">Para confirmar, escribe cuántos lo reciben: {n(van)}</span><input className="input" inputMode="numeric" autoComplete="off" value={numero} disabled={ocupado} aria-invalid={Boolean(escrito) && !coincide && escrito.length >= String(van).length} onChange={(e) => setNumero(e.target.value)} />
               {escrito && !coincide && escrito.length >= String(van).length ? <span className="err" role="status">No coincide. Son {n(van)}.</span> : null}</label>

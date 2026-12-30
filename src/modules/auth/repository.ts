@@ -104,7 +104,13 @@ export type AccionAuditoria =
   | "final_cambio"
   | "final_confirmada"
   | "final_reabierta"
-  | "final_denegado";
+  | "final_denegado"
+  /** Contratos: plantillas, cupos que pasan y documentos unidos a mano. */
+  | "contratos_plantilla"
+  | "contratos_cupo"
+  | "contratos_unido"
+  | "contratos_whatsapp"
+  | "contratos_denegado";
 
 /**
  * Intentos fallidos de una clave ("u:<correo o usuario>" o "ip:<hash>"). Al llegar al máximo se bloquea un tiempo y

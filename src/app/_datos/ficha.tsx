@@ -7,6 +7,8 @@ import { nombreClave, partes } from "@/shared/correos/plantillas";
 import { leerFases } from "@/shared/convocatoria/fases";
 import { alcanceDe, puede } from "@/modules/auth/permisos";
 import type { UsuarioSesion } from "@/modules/auth/service";
+import { NOMBRE_ESTADO } from "@/modules/contratos/config";
+import { tramiteDe } from "@/modules/contratos/service";
 import { MOTIVO, motivoDe } from "@/modules/correos/reglas";
 import { mensajesDe } from "@/modules/correos/repository";
 import FichaEntrevista from "@/modules/entrevistas/components/FichaEntrevista";
@@ -26,7 +28,8 @@ import { armarLugares } from "@/modules/inscripcion/panel/paraSeleccion";
 import { nombreCiudad, nombreCompleto, valorCampo } from "@/modules/inscripcion/panel/presentacion";
 import type { Inscripcion } from "@/modules/inscripcion/repository";
 import FichaFase2 from "@/modules/seleccion/components/FichaFase2";
-import { recorridoDe } from "@/modules/seleccion/recorrido";
+import { recorridoDe, type ResultadoFinal } from "@/modules/seleccion/recorrido";
+import { fuenteContratos } from "./contratos";
 import { inscripciones, personas } from "./personas";
 
 const ESTADO: Record<EstadoCorreo, Chip> = {
@@ -34,14 +37,26 @@ const ESTADO: Record<EstadoCorreo, Chip> = {
 };
 const NOMBRE_CORREO: Record<TipoCorreo, string> = { confirmacion: "Confirmación de la inscripción", confirmacion_adulto: "Confirmación para el acudiente" };
 
+/** Su dirección sale del contrato, no de la inscripción. */
+const clave5 = (clave: string): boolean => clave === "f5-acu";
 /** El correo que tenía la persona en ese momento: pudo corregirse después. */
 export function correoEn(doc: Pick<Inscripcion, "correo" | "cambios">, en: number): string {
   return doc.cambios?.find((c) => c.campo === "correo" && c.en.getTime() > en)?.antes ?? doc.correo;
 }
 
+/** Lo que decidió la selección final y lo que pasó después con su cupo. */
+async function resultadoDe(id: string, pais: Inscripcion["pais"]): Promise<ResultadoFinal | null> {
+  const r = await confirmadoDe(id), t = r && r.grupo !== "bajo" ? await tramiteDe(fuenteContratos, id, pais) : null;
+  if (!r || !t) return r;
+  const fecha = t.en ? { fecha: fechaHora(aLocal(t.en, "col")) } : {}, quien = t.quien ? { quien: t.quien } : {};
+  const paso = t.cupo === "paso" ? { estado: "no" as const, resultado: "Pasó el cupo", motivo: t.detalle, ...fecha, ...quien } : t.cupo !== "con" ? undefined
+    : t.estado === "fir" ? { estado: "ok" as const, resultado: "Contrato firmado", ...fecha } : { estado: t.estado === "rec" || t.estado === "ven" ? ("espera" as const) : ("curso" as const), resultado: NOMBRE_ESTADO[t.estado].nombre, motivo: t.detalle };
+  return { ...r, despues: { cupo: t.cupo === "paso" ? "perdido" : t.cupo, deLista: t.deLista, ...(t.detalle ? { motivo: t.detalle } : {}), ...(t.quien ? { por: t.quien } : {}), ...(t.en ? { en: t.en } : {}), ...(paso ? { paso } : {}) } };
+}
+
 export async function datosFicha(u: UsuarioSesion, doc: Inscripcion): Promise<DatosFicha> {
   const alcance = alcanceDe(u), id = doc._id!.toHexString(), edita = puede(u.rol, "editar_inscritos");
-  const [formularios, { fases }, registros, repetidas, mensajes, final] = await Promise.all([leerFormularios(), leerFases(), correosDeInscripcion(doc._id!), repetidasEntre([id]), mensajesDe(id), confirmadoDe(id)]);
+  const [formularios, { fases }, registros, repetidas, mensajes, final] = await Promise.all([leerFormularios(), leerFases(), correosDeInscripcion(doc._id!), repetidasEntre([id]), mensajesDe(id), resultadoDe(id, doc.pais)]);
   const lugares = armarLugares(formularios), lugar = lugares.de(doc.pais, doc.sede);
   const r = await recorridoDe({ inscripciones, personas }, alcance, { id, pais: doc.pais, lugar }, fases, final);
   const cuando = (en: Date | number) => fechaHora(aLocal(typeof en === "number" ? en : en.getTime(), doc.pais));
@@ -68,7 +83,7 @@ export async function datosFicha(u: UsuarioSesion, doc: Inscripcion): Promise<Da
   for (const m of mensajes) {
     const { fase, grupo } = partes(m.clave), f = fases.find((x) => x.id === fase);
     correos.push({
-      id: m.clave, nombre: f ? nombreClave(f, grupo) : "Una fase que ya no está", para: grupo === "acu" ? (doc.cambios?.find((c) => c.campo === "acudienteCorreo" && c.en.getTime() > m.en)?.antes ?? adulto ?? "Acudiente") : correoEn(doc, m.en),
+      id: m.clave, nombre: f ? nombreClave(f, grupo) : "Una fase que ya no está", para: clave5(m.clave) ? "El acudiente que aparece en su contrato" : grupo === "acu" ? (doc.cambios?.find((c) => c.campo === "acudienteCorreo" && c.en.getTime() > m.en)?.antes ?? adulto ?? "Acudiente") : correoEn(doc, m.en),
       estado: ESTADO[m.estado], fecha: cuando(m.en), ...(m.estado === "fallido" ? { motivo: MOTIVO[motivoDe(m.error)] } : {}),
     });
   }

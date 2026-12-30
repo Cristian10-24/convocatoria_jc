@@ -203,7 +203,9 @@ async function aplicar(c: Contexto, fuente: Fuente, alcance: Alcance, actor: Act
     }
     case "reabrir": {
       if (!x.confirmada) return no(CONFLICTO, "conflicto");
-      if (await fuente.avisadas([...x.sel, ...x.esp].map((f) => f.id))) return no(`No se puede reabrir ${nombre}: ya se enviaron correos o contratos con este resultado.`, "conflicto");
+      // Todo el resultado guardado: a quien quedó bajo la nota mínima también se le escribe.
+      const todos = [...(await leerResultados([x.confirmada.resultado])).values()].flatMap((l) => l.map((f) => f.id));
+      if (await fuente.avisadas(todos)) return no(`No se puede reabrir ${nombre}: ya se enviaron correos o contratos con este resultado.`, "conflicto");
       return { estado: { confirmadas: sin(estado.confirmadas, id) }, aviso: `Reabriste ${nombre}. Confírmala otra vez cuando termines.`, cambio: `reabrió ${nombre}`, motivo: a.motivo };
     }
   }
@@ -254,6 +256,14 @@ export type Confirmado = { lugar: string; sel: string[]; esp: string[]; bajo: st
 export async function confirmado(): Promise<Confirmado[]> {
   const e = await leerFinal(), r = await leerResultados(Object.values(e.confirmadas).map((c) => c.resultado));
   return Object.entries(e.confirmadas).map(([lugar, c]) => { const l = r.get(c.resultado.toHexString()) ?? [], de = (g: string) => l.filter((f) => f.grupo === g).map((f) => f.id); return { lugar, sel: de("sel"), esp: de("esp"), bajo: de("bajo") }; });
+}
+/** Lo confirmado, persona por persona y en orden, para los contratos. `reservado`: el total solo lo ve quien ve datos sensibles. */
+export async function confirmadas(preguntas: readonly Pregunta[]): Promise<{ lugar: string; confirmacion: string; en: Date; cupos: Cupos; sel: FilaGuardada[]; esp: FilaGuardada[]; reservado: boolean }[]> {
+  const e = await leerFinal(), r = await leerResultados(Object.values(e.confirmadas).map((c) => c.resultado));
+  return Object.entries(e.confirmadas).map(([lugar, c]) => {
+    const confirmacion = c.resultado.toHexString(), l = r.get(confirmacion) ?? [];
+    return { lugar, confirmacion, en: c.en, cupos: c.cupos, sel: l.filter((f) => f.grupo === "sel"), esp: l.filter((f) => f.grupo === "esp"), reservado: totalReservado(c.formula, preguntas) };
+  });
 }
 /** El resultado de una persona, para su ficha. null: su ciudad no está confirmada, o no llegó a las entrevistas. */
 export async function confirmadoDe(id: string): Promise<{ grupo: Grupo; por: string; en: number } | null> {

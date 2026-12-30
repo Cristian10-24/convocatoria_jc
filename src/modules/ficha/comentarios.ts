@@ -20,7 +20,13 @@ export async function agregarComentario(inscripcion: string, texto: string, acto
   await (await coleccion()).insertOne({ convocatoria: entorno().CONVOCATORIA_ID, inscripcion, texto, por: actor.nombre, usuarioId: actor.id, en });
 }
 /** El más reciente primero. */
-export async function leerComentarios(inscripcion: string): Promise<Comentario[]> {
-  const docs = await (await coleccion()).find({ convocatoria: entorno().CONVOCATORIA_ID, inscripcion }).sort({ en: -1, _id: -1 }).toArray();
-  return docs.map((d) => ({ id: d._id.toHexString(), texto: d.texto, por: d.por, en: d.en.getTime() }));
+export const leerComentarios = async (inscripcion: string): Promise<Comentario[]> => (await comentariosDe([inscripcion])).get(inscripcion) ?? [];
+export async function comentariosDe(inscripciones: string[]): Promise<Map<string, Comentario[]>> {
+  const m = new Map<string, Comentario[]>();
+  if (!inscripciones.length) return m;
+  for (const d of await (await coleccion()).find({ convocatoria: entorno().CONVOCATORIA_ID, inscripcion: { $in: inscripciones } }, { batchSize: 5000 }).sort({ en: -1, _id: -1 }).toArray()) {
+    const c = { id: d._id.toHexString(), texto: d.texto, por: d.por, en: d.en.getTime() }, l = m.get(d.inscripcion);
+    if (l) l.push(c); else m.set(d.inscripcion, [c]);
+  }
+  return m;
 }

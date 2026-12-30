@@ -21,6 +21,9 @@ import { DIAS_ENTRE_RECORDATORIOS } from "@/modules/correos/reglas";
 import { citaHora, inicioTurno } from "@/modules/entrevistas/agenda";
 import { citaDe } from "@/modules/entrevistas/config";
 import { contexto, sinTurno, ultimoTurno, type SinTurno } from "@/modules/entrevistas/service";
+import { FalloFirma } from "@/modules/contratos/firma";
+import { alDia, antesDeEscribir, conNuevos, contexto as contextoContratos, cuposDeHoy, destinatarios, type AEscribir, type GrupoCorreo } from "@/modules/contratos/service";
+import { leerRegistros } from "@/modules/correos/repository";
 import type { Canal, Contexto, Destinatario, Fuente, Fuera, Persona, Registro } from "@/modules/correos/tipos";
 import { confirmado } from "@/modules/final/service";
 import { HORAS_SIN_ACTIVIDAD } from "@/modules/inscripcion/borradores/contrato";
@@ -29,6 +32,7 @@ import { borradoresIncompletos, recordar } from "@/modules/inscripcion/borradore
 import { acudientesPorIds, leerLugares } from "@/modules/inscripcion/panel/paraSeleccion";
 import { decididas, enlacePagina, incompletosFase2, paraAccesos, type Decididas } from "@/modules/seleccion/avisos";
 import type { Persona as PersonaSeleccion } from "@/modules/seleccion/tipos";
+import { fuenteContratos } from "./contratos";
 import { fuenteEntrevistas } from "./entrevistas";
 import { personas } from "./personas";
 
@@ -47,13 +51,15 @@ const una = <T>(f: () => Promise<T>) => { let p: Promise<T> | undefined; return 
 /** Una fuente por petición: comparte lo que lee entre los correos de una misma fase. */
 export function fuenteCorreos(): Fuente {
   const ahoraDe = Date.now();
-  const d1 = una(() => decididas(1, personas)), d2 = una(() => decididas(2, personas)), accesos = una(() => paraAccesos(personas, ahoraDe)), final = una(resultadoFinal);
+  const d1 = una(() => decididas(1, personas)), d2 = una(() => decididas(2, personas)), accesos = una(() => paraAccesos(personas, ahoraDe)), final = una(resultadoFinal), cupos = una(() => cuposDeHoy(fuenteContratos)), contratos = una(() => contextoContratos(fuenteContratos, { paises: PAISES }, ahoraDe));
   return async (clave, _fases, c, ahora) => {
     const { fase, grupo } = partes(clave);
     if (clave === INCOMPLETAS) return incompletas(c, ahora);
     if (clave === CITA) return citas(ahora);
-    // Solo ciudades confirmadas. A quien está en lista de espera no se le escribe hasta que su ciudad cierre.
+    // Solo ciudades confirmadas. A quien está en lista de espera no se le escribe hasta que en su ciudad todos firmen.
     if (clave === "f3-no" || clave === "f4-si" || clave === "f4-acu") { const r = await final(); return r ? porDecision(r, grupo, ahora) : NADIE; }
+    if (clave === "f4-no") return sinCupo(await cupos());
+    if (fase === "f5") return deContratos(await contratos(), grupo as GrupoCorreo, ahora);
     if (fase !== FASE_1 && fase !== FASE_2) return NADIE;
     if (fase === FASE_2 && grupo === "rec") return (await d1()) ? recordatorioFase2(ahora) : NADIE;
     const d = await (fase === FASE_1 ? d1 : d2)();
@@ -73,11 +79,11 @@ function trasElAcceso(c: Canal, registros: Awaited<ReturnType<typeof paraAccesos
   };
 }
 
-/** Con cupo, y quienes no llegaron a la nota mínima de entrevista. */
+/** Con cupo hoy (también quien lo recibió de la lista de espera), y quienes no llegaron a la nota mínima de entrevista. */
 async function resultadoFinal(): Promise<Decididas | null> {
   const l = await confirmado();
   if (!l.length) return null;
-  const pasan = l.flatMap((x) => x.sel), noPasan = l.flatMap((x) => x.bajo), gente = new Map((await personas.porIds([...pasan, ...noPasan])).map((p) => [p.id, p])), de = (ids: string[]) => ids.flatMap((id) => gente.get(id) ?? []);
+  const pasan = (await cuposDeHoy(fuenteContratos)).con, noPasan = l.flatMap((x) => x.bajo), gente = new Map((await personas.porIds([...pasan, ...noPasan])).map((p) => [p.id, p])), de = (ids: string[]) => ids.flatMap((id) => gente.get(id) ?? []);
   return { pasan: de(pasan), noPasan: de(noPasan), repetidas: new Set() };
 }
 
@@ -94,6 +100,36 @@ async function porDecision(d: Decididas, grupo: Grupo, ahora: number): Promise<C
     decidido: true,
     lista: lista.map((p) => { const a = acudientes.get(p.id)!; return { ...quien(p), para: a.correo, datos: { acudiente: a.nombre, nombre: p.nombres, ciudad: p.ciudad } }; }),
     fuera: [...fuera("Mayores de edad: no se le escribe a su familia", mayores), ...fuera("Sin correo del acudiente", sin), ...fuera("El acudiente usa el mismo correo que la persona", mismo), ...fuera(REPETIDA, repetidas)],
+  };
+}
+
+/** A la lista de espera se le dice que no quedaron cupos solo cuando en su ciudad todos firmaron. */
+async function sinCupo(c: Awaited<ReturnType<typeof cuposDeHoy>>): Promise<Canal> {
+  if (!c.con.length) return NADIE;
+  const gente = new Map((await personas.porIds([...c.sin, ...c.esperan, ...c.dejaron])).map((p) => [p.id, p])), de = (ids: string[]) => ids.flatMap((id) => gente.get(id) ?? []);
+  return { decidido: true, lista: de(c.sin).map(aEllos), fuera: [...fuera("En su ciudad todavía hay contratos por firmar", de(c.esperan)), ...fuera("Dejaron el cupo o no lo aceptaron", de(c.dejaron))] };
+}
+
+const CADA_MS = 24 * 3_600_000;
+/** Según ZapSign: quien ya firmó no recibe nada. Antes de cada correo se lee otra vez el contrato de esa persona. */
+async function deContratos(c: Awaited<ReturnType<typeof contextoContratos>>, grupo: GrupoCorreo, ahora: number): Promise<Canal> {
+  if (!c.todas.length) return NADIE;
+  const persona = (p: AEscribir["p"]): Persona => ({ id: p.id, radicado: p.radicado, nombre: p.nombre, pais: p.pais, ciudad: ciudades.get(p.id) ?? "" });
+  const ciudades = new Map(c.todas.flatMap((x) => x.s.titulares.map((t) => [t.f.id, x.lugar.nombre] as const))), d = destinatarios(c, grupo);
+  // Quien recibió su enlace hoy no recibe hoy mismo el recordatorio.
+  const enlaces = grupo === "rec" ? await leerRegistros("f5-si") : new Map<string, Registro>(), [lista, recientes] = separar(d.lista, (x) => { const r = enlaces.get(x.p.id); return r?.estado === "enviado" && r.en > ahora - CADA_MS; });
+  const de = new Map(lista.map((x) => [x.p.id, x])), irA = { href: "/admin/seleccion/contratos", texto: "Ir a Contratos" };
+  const bloqueo = c.limite !== null && ahora >= c.limite ? { titulo: "Se terminó el plazo para firmar", detalle: "Para seguir recibiendo firmas, cambia la fecha final de la fase de contratos.", enlace: { href: "/admin/fases", texto: "Ir a Fases" } }
+    // El primer enlace se puede enviar sin conexión: todavía nadie ha firmado. Un recordatorio, no.
+    : c.sinConexion ? (grupo === "si" ? null : { titulo: "ZapSign todavía no está conectado", detalle: "Sin su clave no se sabe quién ya firmó.", enlace: irA })
+      : alDia(c) ? null : { titulo: "Actualiza primero los estados de ZapSign", detalle: "Son de hace rato, y alguien pudo firmar mientras tanto.", enlace: irA };
+  // Una vez por tanda: alguien pudo llenar y firmar la plantilla después de la última lectura.
+  const fresco = una(async () => { try { return await conNuevos(fuenteContratos, { paises: PAISES }, c); } catch (e) { if (e instanceof FalloFirma) return null; throw e; } });
+  return {
+    decidido: true, ...(bloqueo ? { bloqueo } : {}), ...(grupo === "si" ? {} : { cadaMs: CADA_MS }), ...(grupo === "acu" ? { ajena: true } : {}),
+    lista: lista.map((x) => ({ ...persona(x.p), para: grupo === "acu" ? x.acudiente!.correo : x.p.correo, datos: { nombre: x.p.nombres, ciudad: x.lugar.nombre, ...(grupo === "acu" ? { acudiente: x.acudiente!.nombre } : {}) } })),
+    fuera: [...d.fuera.map((f) => ({ motivo: f.motivo, personas: f.personas.map(persona) })), ...(recientes.length ? [{ motivo: "Recibieron su enlace en las últimas 24 horas", personas: recientes.map((x) => persona(x.p)) }] : [])],
+    antes: async (x) => { const f = await fresco(); return f ? antesDeEscribir(f, grupo, de.get(x.id)!) : { falla: "ZapSign no respondió" }; },
   };
 }
 

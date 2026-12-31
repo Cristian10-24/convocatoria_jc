@@ -72,7 +72,7 @@ function Avisos({ vista: v, gestiona }: { vista: VistaFase1; gestiona: boolean }
   return (
     <>
       {v.confirmada?.lista ? (
-        <div className="aviso-panel ok"><CircleCheck /><div className="aviso-panel-texto"><span><b>Fase 1 confirmada el {cuando(v.confirmada.en)}, por {v.confirmada.por}.</b> Los criterios y las decisiones quedaron bloqueados. Todavía no se ha enviado ningún correo.</span>
+        <div className="aviso-panel ok"><CircleCheck /><div className="aviso-panel-texto"><span><b>Fase 1 confirmada el {cuando(v.confirmada.en)}, por {v.confirmada.por}.</b> Los criterios y las decisiones quedaron bloqueados. Los accesos y el resultado se envían desde Correos.</span>
           <Link className="btn btn-texto" href="/admin/seleccion/fase-2">Ir a la fase 2</Link></div></div>
       ) : v.confirmada ? (
         <div className="aviso-err" role="alert"><TriangleAlert /><span><b>La confirmación quedó a medias.</b> Los criterios ya están bloqueados, pero falta pasar personas a la fase 2. Entra a Resultado y toca «Terminar de confirmar».</span></div>

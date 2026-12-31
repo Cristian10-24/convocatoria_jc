@@ -5,7 +5,7 @@ import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
-import { LANDING_URUGUAY_2027 } from "@/modules/convocatoria/content/contenido";
+import { COHORTE, LANDING_URUGUAY_2027 } from "@/modules/convocatoria/content/contenido";
 import LandingUy2027 from "@/modules/convocatoria/uy2027/LandingUy2027";
 
 const env = process.env as Record<string, string | undefined>;
@@ -27,9 +27,12 @@ describe("landing de Uruguay 2027", () => {
   it("está activa y trae los textos del diseño nuevo", () => {
     expect(LANDING_URUGUAY_2027).toBe(true);
     const { texto } = pagina(ABIERTA);
-    for (const t of ["Convertite en", "desarrollador de software", "de marzo a octubre de 2027", "70 % virtual", "30 % presencial", "Mentores que te acompañan",
+    for (const t of ["Convertite en", "desarrollador de software", "de marzo a noviembre de 2027", "70 % virtual", "30 % presencial", "Mentores que te acompañan",
       "Tres cursos, un mismo camino", "Habilidades esenciales", "Charlas de fortalecimiento", "¿Cumplís con esto?", "Preinscripciones Abiertas",
       "Lo cuentan quienes ya pasaron por acá", "Lo que más nos preguntan", "¿Querés ser parte de la generación 2027?"]) expect(texto, t).toContain(t);
+    // La graduación es la misma en todos los países.
+    expect(texto).toContain(`Cierre y graduación ${COHORTE.fin}`);
+    expect(texto).not.toMatch(/octubre/i);
     expect(texto).not.toMatch(/FOTO PENDIENTE|\[[A-ZÁÉÍÓÚ]/);
   });
 

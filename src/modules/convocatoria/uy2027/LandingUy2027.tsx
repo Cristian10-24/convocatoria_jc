@@ -146,7 +146,7 @@ export default function LandingUy2027({ config: entorno = leerConfigEntorno() }:
 
               <p className="uy-lead uy-revelar" style={v("--retraso", ".6s")}>
                 Jóvenes creaTIvos en Uruguay: <strong>8 meses</strong> de formación en habilidades esenciales, emprendimiento y programación,
-                de marzo a octubre de 2027. <strong>Beca del 100 %.</strong>
+                de marzo a noviembre de 2027. <strong>Beca del 100 %.</strong>
               </p>
 
 
@@ -155,7 +155,7 @@ export default function LandingUy2027({ config: entorno = leerConfigEntorno() }:
               </div>
 
               <ul className="uy-datos uy-escalonado">
-                <li><strong><span data-contador="8">8</span> meses</strong><span>de marzo a octubre</span></li>
+                <li><strong><span data-contador="8">8</span> meses</strong><span>de marzo a noviembre</span></li>
                 <li><strong>{HORAS} h</strong><span>por semana</span></li>
                 <li><strong>Modalidad</strong><span>virtual + presencial</span></li>
               </ul>
@@ -183,7 +183,7 @@ export default function LandingUy2027({ config: entorno = leerConfigEntorno() }:
 
           <ol className="uy-fechas uy-revelar" aria-label="Fechas clave">
             <li className="uy-fechaDestacada"><span className="uy-fechaEtapa">{etapaM}</span><strong className="uy-fechaValor">{abierta ? "Abiertas" : config.estado === "cerrada" ? "Cerradas" : apertura ? `Abren el ${apertura}` : "Muy pronto"}</strong></li>
-            <li><span className="uy-fechaEtapa">Cierre y graduación</span><strong className="uy-fechaValor">Octubre de 2027</strong></li>
+            <li><span className="uy-fechaEtapa">Cierre y graduación</span><strong className="uy-fechaValor">Noviembre de 2027</strong></li>
           </ol>
 
           <div className="uy-ruta" data-ruta="">
@@ -443,7 +443,7 @@ export default function LandingUy2027({ config: entorno = leerConfigEntorno() }:
             </div>
             <div className="uy-faq">
               <h3 className="uy-faqTitulo"><button type="button" aria-expanded="false" aria-controls="faq-2" id="faq-b-2">¿Cuánto dura y cuándo empieza?<span className="uy-faqMas" aria-hidden="true">+</span></button></h3>
-              <div className="uy-faqCuerpo" id="faq-2" role="region" aria-labelledby="faq-b-2"><div><p>8 meses: de marzo a octubre de 2027. Necesitás unas {HORAS} horas a la semana.</p></div></div>
+              <div className="uy-faqCuerpo" id="faq-2" role="region" aria-labelledby="faq-b-2"><div><p>8 meses: de marzo a noviembre de 2027. Necesitás unas {HORAS} horas a la semana.</p></div></div>
             </div>
             <div className="uy-faq">
               <h3 className="uy-faqTitulo"><button type="button" aria-expanded="false" aria-controls="faq-3" id="faq-b-3">¿Es virtual o presencial?<span className="uy-faqMas" aria-hidden="true">+</span></button></h3>

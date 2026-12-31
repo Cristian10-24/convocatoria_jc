@@ -28,7 +28,7 @@ export function Marco({ activa, v, permisos, puede, acciones, children }: PropsV
       </div>
 
       {v.confirmada?.lista ? (
-        <div className="aviso-panel ok"><CircleCheck /><div className="aviso-panel-texto"><span><b>Fase 2 confirmada el {cuando(v.confirmada.en)}, por {v.confirmada.por}.</b> Los puntajes, las valoraciones y las decisiones quedaron bloqueados. Todavía no se ha enviado ningún correo con el resultado.</span></div></div>
+        <div className="aviso-panel ok"><CircleCheck /><div className="aviso-panel-texto"><span><b>Fase 2 confirmada el {cuando(v.confirmada.en)}, por {v.confirmada.por}.</b> Los puntajes, las valoraciones y las decisiones quedaron bloqueados. El resultado se avisa desde Correos.</span></div></div>
       ) : v.confirmada ? (
         <div className="aviso-err" role="alert"><TriangleAlert /><span><b>La confirmación quedó a medias.</b> La fase ya está bloqueada, pero falta pasar personas a entrevista. Entra a Resultado y toca «Terminar de confirmar».</span></div>
       ) : null}
